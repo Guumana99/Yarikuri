@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">年間やりくり帳</string>
+
+    <string name="tab_home">ホーム</string>
+    <string name="tab_year">年間表</string>
+    <string name="tab_actual">実績の入力</string>
+    <string name="tab_compare">比較</string>
+
+    <string name="settings_title">設定</string>
+    <string name="back">戻る</string>
+    <string name="coming_soon">準備中</string>
+
+    <string name="onboarding_title">初回の設定</string>
+    <string name="onboarding_step_month">1. 月の開始日と呼び方</string>
+    <string name="onboarding_step_account">2. 口座の登録</string>
+    <string name="onboarding_step_income">3. 収入の登録</string>
+    <string name="onboarding_later">あとで</string>
+
+    <!-- Initial categories, written into the database when it is created. -->
+    <string name="category_income">収入</string>
+    <string name="category_expense">支出</string>
+    <string name="category_investment">投資</string>
+    <string name="category_saving">貯蓄</string>
+</resources>
