@@ -1,0 +1,94 @@
+package com.studioguu.nenkanyarikuri.data.local
+
+import androidx.room.Entity
+import androidx.room.ForeignKey
+import androidx.room.Index
+import androidx.room.PrimaryKey
+import com.studioguu.nenkanyarikuri.domain.MonthNaming
+
+/** A single row (id = [SINGLE_ID]), created together with the database. */
+@Entity(tableName = "settings")
+data class SettingsEntity(
+    @PrimaryKey val id: Int = SINGLE_ID,
+    val monthStartDay: Int = 1,
+    val monthNaming: MonthNaming = MonthNaming.START_MONTH,
+    val cardEnabled: Boolean = false,
+    val onboardingDone: Boolean = false,
+) {
+    companion object {
+        const val SINGLE_ID = 1
+    }
+}
+
+@Entity(tableName = "account")
+data class AccountEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val name: String,
+    val sortOrder: Int,
+)
+
+enum class CategoryDirection { INCOME, OUTFLOW }
+
+@Entity(tableName = "category")
+data class CategoryEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val name: String,
+    val direction: CategoryDirection,
+    val sortOrder: Int,
+)
+
+@Entity(
+    tableName = "item",
+    foreignKeys = [
+        // A category that still has items cannot be deleted.
+        ForeignKey(
+            entity = CategoryEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["categoryId"],
+            onDelete = ForeignKey.RESTRICT,
+        ),
+        // Deleting an account only unlinks its items.
+        ForeignKey(
+            entity = AccountEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["accountId"],
+            onDelete = ForeignKey.SET_NULL,
+        ),
+    ],
+    indices = [Index("categoryId"), Index("accountId")],
+)
+data class ItemEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val name: String,
+    val categoryId: Long,
+    /** For a card, the account it is paid from. */
+    val accountId: Long? = null,
+    val isCard: Boolean = false,
+    val sortOrder: Int,
+    val isActive: Boolean = true,
+)
+
+enum class EntryKind { PLAN, ACTUAL }
+
+@Entity(
+    tableName = "entry",
+    foreignKeys = [
+        // An item with amounts cannot be deleted; it is switched off with isActive instead.
+        ForeignKey(
+            entity = ItemEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["itemId"],
+            onDelete = ForeignKey.RESTRICT,
+        ),
+    ],
+    indices = [Index(value = ["itemId", "yearMonth", "kind"], unique = true), Index("yearMonth")],
+)
+data class EntryEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val itemId: Long,
+    /** The budget month as yyyyMM (BudgetMonth.key); never a date. */
+    val yearMonth: Int,
+    val kind: EntryKind,
+    /** Yen. */
+    val amount: Long,
+)
