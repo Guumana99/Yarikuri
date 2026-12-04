@@ -1,4 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="Theme.Yarikuri" parent="android:Theme.Material.Light.NoActionBar" />
+
+    <!--
+      The splash screen, for every Android version (core-splashscreen): from Android 12 it is the
+      system's own splash kept on screen, so there is never a second one. Icon and colour are
+      temporary, the app icon's.
+    -->
+    <style name="Theme.Yarikuri.Splash" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/ic_launcher_background</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
+        <item name="postSplashScreenTheme">@style/Theme.Yarikuri</item>
+    </style>
 </resources>

@@ -1,8 +1,13 @@
 package com.studioguu.nenkanyarikuri.ui
 
 import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.List
@@ -28,13 +33,25 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
 import com.studioguu.nenkanyarikuri.R
 import com.studioguu.nenkanyarikuri.ui.screens.OnboardingScreen
 import com.studioguu.nenkanyarikuri.ui.screens.PlaceholderScreen
+import com.studioguu.nenkanyarikuri.ui.settings.AccountsSection
+import com.studioguu.nenkanyarikuri.ui.settings.CategoriesSection
+import com.studioguu.nenkanyarikuri.ui.settings.ItemEditor
+import com.studioguu.nenkanyarikuri.ui.settings.ItemsSection
+import com.studioguu.nenkanyarikuri.ui.settings.PeriodSection
+import com.studioguu.nenkanyarikuri.ui.settings.SettingsEntry
+import com.studioguu.nenkanyarikuri.ui.settings.SettingsMenuScreen
+import com.studioguu.nenkanyarikuri.ui.settings.SettingsUiState
+import com.studioguu.nenkanyarikuri.ui.settings.SettingsViewModel
+import com.studioguu.nenkanyarikuri.ui.support.LicensesScreen
 
 private enum class Tab(val route: String, @param:StringRes val label: Int) {
     HOME("home", R.string.tab_home),
@@ -52,32 +69,59 @@ private fun Tab.icon(): ImageVector = when (this) {
 }
 
 private const val SETTINGS_ROUTE = "settings"
+private const val PERIOD_ROUTE = "settings/period"
+private const val ACCOUNTS_ROUTE = "settings/accounts"
+private const val CATEGORIES_ROUTE = "settings/categories"
+private const val ITEMS_ROUTE = "settings/items"
+private const val LICENSES_ROUTE = "settings/licenses"
+private const val ITEM_ROUTE = "settings/item?id={id}"
+private const val ITEM_ID = "id"
+
+/** [id] 0 adds a new item. */
+private fun itemRoute(id: Long) = "settings/item?id=$id"
 
 @Composable
-fun AppRoot(viewModel: AppViewModel = hiltViewModel()) {
+fun AppRoot(viewModel: AppViewModel, settingsViewModel: SettingsViewModel = hiltViewModel()) {
     val onboardingDone by viewModel.onboardingDone.collectAsStateWithLifecycle()
+    val settingsState by settingsViewModel.state.collectAsStateWithLifecycle()
     Surface(Modifier.fillMaxSize()) {
         when (onboardingDone) {
             null -> Unit
-            false -> OnboardingScreen(onLater = viewModel::finishOnboarding)
-            true -> MainScaffold()
+            false -> settingsState?.let {
+                OnboardingScreen(it, settingsViewModel, onFinish = viewModel::finishOnboarding)
+            }
+            true -> MainScaffold(settingsState, settingsViewModel)
         }
     }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun MainScaffold(navController: NavHostController = rememberNavController()) {
+private fun MainScaffold(
+    state: SettingsUiState?,
+    viewModel: SettingsViewModel,
+    navController: NavHostController = rememberNavController(),
+) {
     val backStackEntry by navController.currentBackStackEntryAsState()
     val route = backStackEntry?.destination?.route
     val currentTab = Tab.entries.firstOrNull { it.route == route }
-    val inSettings = route == SETTINGS_ROUTE
+    val inSettings = route?.startsWith(SETTINGS_ROUTE) == true
+    val isNewItem = backStackEntry?.arguments?.getLong(ITEM_ID) == 0L
 
     Scaffold(
         topBar = {
             TopAppBar(
                 title = {
-                    val title = if (inSettings) R.string.settings_title else currentTab?.label
+                    val title = when (route) {
+                        SETTINGS_ROUTE -> R.string.settings_title
+                        PERIOD_ROUTE -> R.string.menu_period
+                        ACCOUNTS_ROUTE -> R.string.menu_accounts
+                        CATEGORIES_ROUTE -> R.string.menu_categories
+                        ITEMS_ROUTE -> R.string.menu_items
+                        LICENSES_ROUTE -> R.string.menu_licenses
+                        ITEM_ROUTE -> if (isNewItem) R.string.item_add_title else R.string.item_edit_title
+                        else -> currentTab?.label
+                    }
                     if (title != null) Text(stringResource(title))
                 },
                 navigationIcon = {
@@ -124,12 +168,63 @@ private fun MainScaffold(navController: NavHostController = rememberNavControlle
         NavHost(
             navController = navController,
             startDestination = Tab.HOME.route,
-            modifier = Modifier.padding(padding),
+            modifier = Modifier.padding(padding).consumeWindowInsets(padding).imePadding(),
         ) {
             Tab.entries.forEach { tab ->
                 composable(tab.route) { PlaceholderScreen() }
             }
-            composable(SETTINGS_ROUTE) { PlaceholderScreen() }
+            composable(SETTINGS_ROUTE) {
+                if (state != null) {
+                    SettingsMenuScreen(state, viewModel) { entry ->
+                        val target = when (entry) {
+                            SettingsEntry.PERIOD -> PERIOD_ROUTE
+                            SettingsEntry.ACCOUNTS -> ACCOUNTS_ROUTE
+                            SettingsEntry.CATEGORIES -> CATEGORIES_ROUTE
+                            SettingsEntry.ITEMS -> ITEMS_ROUTE
+                            SettingsEntry.LICENSES -> LICENSES_ROUTE
+                            else -> null
+                        }
+                        if (target != null) navController.navigate(target) { launchSingleTop = true }
+                    }
+                }
+            }
+            composable(PERIOD_ROUTE) {
+                SettingsPage(state) { PeriodSection(it.settings.monthRule, viewModel::setMonthRule) }
+            }
+            composable(ACCOUNTS_ROUTE) { SettingsPage(state) { AccountsSection(it, viewModel) } }
+            composable(CATEGORIES_ROUTE) { SettingsPage(state) { CategoriesSection(it, viewModel) } }
+            composable(ITEMS_ROUTE) {
+                SettingsPage(state) {
+                    ItemsSection(
+                        it,
+                        viewModel,
+                        onAdd = { navController.navigate(itemRoute(0)) { launchSingleTop = true } },
+                        onEdit = { id -> navController.navigate(itemRoute(id)) { launchSingleTop = true } },
+                    )
+                }
+            }
+            composable(
+                ITEM_ROUTE,
+                arguments = listOf(
+                    navArgument(ITEM_ID) {
+                        type = NavType.LongType
+                        defaultValue = 0L
+                    },
+                ),
+            ) { entry ->
+                val id = entry.arguments?.getLong(ITEM_ID)?.takeIf { it != 0L }
+                SettingsPage(state) {
+                    ItemEditor(it, viewModel, id, onDone = { navController.popBackStack(ITEM_ROUTE, inclusive = true) })
+                }
+            }
+            composable(LICENSES_ROUTE) { LicensesScreen() }
         }
     }
+}
+
+/** A settings screen: its content, scrolling, once the data has been read. */
+@Composable
+private fun SettingsPage(state: SettingsUiState?, content: @Composable (SettingsUiState) -> Unit) {
+    if (state == null) return
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) { content(state) }
 }
