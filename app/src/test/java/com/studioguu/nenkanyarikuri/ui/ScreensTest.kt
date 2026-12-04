@@ -1,0 +1,206 @@
+package com.studioguu.nenkanyarikuri.ui
+
+import android.app.Application
+import android.content.Context
+import android.content.Intent
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
+import androidx.room.Room
+import androidx.test.core.app.ApplicationProvider
+import com.studioguu.nenkanyarikuri.data.RegistryRepository
+import com.studioguu.nenkanyarikuri.data.SettingsRepository
+import com.studioguu.nenkanyarikuri.data.backup.NoImportBackupStore
+import com.studioguu.nenkanyarikuri.data.local.AppDatabase
+import com.studioguu.nenkanyarikuri.data.local.InitialData
+import com.studioguu.nenkanyarikuri.ui.settings.ITEM_AMOUNT_TAG
+import com.studioguu.nenkanyarikuri.ui.settings.ITEM_NAME_TAG
+import com.studioguu.nenkanyarikuri.ui.settings.ITEM_SAVE_TAG
+import com.studioguu.nenkanyarikuri.ui.settings.SettingsViewModel
+import com.studioguu.nenkanyarikuri.ui.support.contactMailIntent
+import com.studioguu.nenkanyarikuri.ui.theme.YarikuriTheme
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+/** The first-run setup and the settings, driven on the JVM against a real (in-memory) database. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35], application = Application::class, qualifiers = "w411dp-h891dp")
+class ScreensTest {
+    @get:Rule
+    val compose = createComposeRule()
+
+    private val context: Context = ApplicationProvider.getApplicationContext()
+    private val db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java)
+        .addCallback(InitialData(context))
+        .allowMainThreadQueries()
+        .build()
+    private val settings = SettingsRepository(db)
+    private val registry = RegistryRepository(db)
+
+    private fun start() {
+        val app = AppViewModel(settings)
+        val viewModel = SettingsViewModel(settings, registry, NoImportBackupStore())
+        compose.setContent { YarikuriTheme { AppRoot(app, viewModel) } }
+    }
+
+    private fun waitFor(text: String) = compose.waitUntil(10_000) {
+        compose.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty()
+    }
+
+    private fun waitUntilTrue(check: suspend () -> Boolean) =
+        compose.waitUntil(10_000) { runBlocking { check() } }
+
+    private fun text(text: String): SemanticsNodeInteraction {
+        waitFor(text)
+        return compose.onAllNodesWithText(text).onFirst()
+    }
+
+    /** Presses a button even where it lies below the fold. */
+    private fun SemanticsNodeInteraction.tap() = performSemanticsAction(SemanticsActions.OnClick)
+
+    private fun openSettings() {
+        runBlocking { settings.setOnboardingDone() }
+        start()
+        waitFor("準備中")
+        compose.onNodeWithContentDescription("設定").performClick()
+        waitFor("月の区切り")
+    }
+
+    @Test
+    fun firstRunSetupRegistersAnAccountAndAnIncome() {
+        start()
+        waitFor("初回の設定")
+        // Saved directly: a dialog holding a text field never goes idle under Robolectric (a bare
+        // AlertDialog with one does the same), so the name dialog has to be tried on a device.
+        waitFor("口座を追加")
+        runBlocking { registry.addAccount("みどり銀行") }
+        waitFor("ひも付いている項目 0件")
+
+        text("収入を追加").performScrollTo().performClick()
+        compose.onNodeWithTag(ITEM_NAME_TAG).performTextInput("給料")
+        compose.onNodeWithTag(ITEM_AMOUNT_TAG).performScrollTo().performTextInput("250000")
+        compose.onNodeWithTag(ITEM_SAVE_TAG).performScrollTo().performClick()
+        waitFor("3. 収入の登録")
+        waitFor("給料")
+
+        text("完了").performClick()
+        waitFor("実績の入力")
+        runBlocking {
+            assertTrue(settings.settings.first().onboardingDone)
+            assertEquals(12, db.entryDao().observeBetween(200001, 210012).first().size)
+        }
+    }
+
+    @Test
+    fun laterAlsoEndsTheSetup() {
+        start()
+        text("あとで").performClick()
+        waitFor("実績の入力")
+        runBlocking { assertTrue(settings.settings.first().onboardingDone) }
+    }
+
+    @Test
+    fun theMenuShowsItsGroupsAndTheUndoRowIsOff() {
+        openSettings()
+        listOf("基本", "登録", "データ", "サポート", "このアプリについて", "1日始まり・休みの日はそのまま", "±10%", "1.0.0")
+            .forEach { waitFor(it) }
+        waitFor("戻せる取り込みはありません")
+        compose.onNode(hasText("取り込む前に戻す")).assertIsNotEnabled()
+        compose.onNode(hasText("お問い合わせ")).assertIsEnabled()
+    }
+
+    @Test
+    fun changingTheMonthRuleChangesTheSummaryAndShowsTheNaming() {
+        openSettings()
+        text("月の区切り").performClick()
+        waitFor("今月は")
+        assertEquals(0, compose.onAllNodesWithText("終わりの月で呼ぶ").fetchSemanticsNodes().size)
+        text("前の営業日").performScrollTo().performClick()
+        text("終わりの月で呼ぶ").performScrollTo().performClick()
+        waitUntilTrue { settings.settings.first().monthNaming.name == "END_MONTH" }
+    }
+
+    @Test
+    fun theCardFieldFollowsTheCardSwitch() {
+        runBlocking { registry.addAccount("銀行") }
+        openSettings()
+        text("項目").performScrollTo().performClick()
+        text("項目を追加").performClick()
+        waitFor("ひも付く口座")
+        assertEquals(0, compose.onAllNodesWithText("カード").fetchSemanticsNodes().size)
+
+        runBlocking { settings.setCardEnabled(true) }
+        // Income, the first category, is never a card.
+        text("収入").performClick()
+        text("支出").performClick()
+        waitFor("ひも付く口座が引き落としの口座になります")
+        compose.onNodeWithContentDescription("カード").performScrollTo().performClick()
+        waitFor("カードは引き落としの口座を選んでください")
+        compose.onNodeWithTag(ITEM_NAME_TAG).performScrollTo().performTextInput("買い物")
+        compose.onNodeWithTag(ITEM_SAVE_TAG).performScrollTo().assertIsNotEnabled()
+    }
+
+    @Test
+    fun accountsStopAtTen() {
+        runBlocking { (1..10).forEach { registry.addAccount("口座$it") } }
+        openSettings()
+        text("口座").performScrollTo().performClick()
+        waitFor("口座は10件まで")
+        compose.onNode(hasText("口座を追加")).assertIsNotEnabled()
+    }
+
+    @Test
+    fun holdingAndDraggingReordersAccounts() {
+        runBlocking { listOf("一", "二", "三").forEach { registry.addAccount(it) } }
+        openSettings()
+        text("口座").performScrollTo().performClick()
+        waitFor("長押しして動かすと")
+        text("一").performTouchInput {
+            down(center)
+            advanceEventTime(viewConfiguration.longPressTimeoutMillis + 100)
+            repeat(20) { moveBy(androidx.compose.ui.geometry.Offset(0f, 20f)) }
+            up()
+        }
+        waitUntilTrue { db.accountDao().all().first().name != "一" }
+        runBlocking { assertEquals("二", db.accountDao().all().first().name) }
+    }
+
+    @Test
+    fun theLastIncomeCategoryCannotBeDeleted() {
+        openSettings()
+        text("項目の種類").performScrollTo().performClick()
+        waitFor("収入の種類は最低1つ必要です")
+        compose.onNodeWithContentDescription("削除：収入").assertIsNotEnabled()
+        compose.onNodeWithContentDescription("削除：支出").assertIsEnabled()
+    }
+
+    @Test
+    fun theContactMailIsFilledIn() {
+        val intent = contactMailIntent(context, "1.0.0")
+        assertEquals(Intent.ACTION_SENDTO, intent.action)
+        assertEquals("mailto:", intent.dataString)
+        assertEquals("golphable.deve7@gmail.com", intent.getStringArrayExtra(Intent.EXTRA_EMAIL)!!.single())
+        assertEquals("年間やりくり帳へのお問い合わせ", intent.getStringExtra(Intent.EXTRA_SUBJECT))
+        assertTrue(intent.getStringExtra(Intent.EXTRA_TEXT)!!.contains("アプリの版：1.0.0"))
+    }
+}
