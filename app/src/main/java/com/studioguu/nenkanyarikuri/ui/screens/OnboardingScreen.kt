@@ -31,6 +31,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.studioguu.nenkanyarikuri.R
 import com.studioguu.nenkanyarikuri.ui.common.Note
+import com.studioguu.nenkanyarikuri.ui.common.ScrollingPage
 import com.studioguu.nenkanyarikuri.ui.common.SectionHeader
 import com.studioguu.nenkanyarikuri.ui.settings.AccountsSection
 import com.studioguu.nenkanyarikuri.ui.settings.ItemEditor
@@ -75,7 +76,7 @@ fun OnboardingScreen(state: SettingsUiState, viewModel: SettingsViewModel, onFin
                 )
             }
         } else {
-            Column(Modifier.weight(1f).verticalScroll(scroll)) {
+            ScrollingPage(Modifier.weight(1f), scroll) {
                 Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
                     Text(stringResource(R.string.onboarding_title), style = MaterialTheme.typography.headlineMedium)
                     Note(stringResource(R.string.onboarding_note))

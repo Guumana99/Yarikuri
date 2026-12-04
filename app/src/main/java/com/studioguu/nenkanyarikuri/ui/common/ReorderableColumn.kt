@@ -1,11 +1,14 @@
 package com.studioguu.nenkanyarikuri.ui.common
 
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
@@ -14,10 +17,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
@@ -27,10 +34,14 @@ import androidx.compose.ui.zIndex
 import com.studioguu.nenkanyarikuri.R
 import com.studioguu.nenkanyarikuri.domain.Rules
 
+private val SCROLL_EDGE = 72.dp
+private val SCROLL_PER_FRAME = 10.dp
+
 /**
  * A short list whose rows are moved by holding one and dragging it. For screen readers each row
  * also offers "up" and "down". The rows themselves must not be clickable as a whole (their buttons
- * may be), or the click and the long press would get in each other's way.
+ * may be), or the click and the long press would get in each other's way. Inside a
+ * [ScrollingPage], dragging to its top or bottom edge scrolls it.
  */
 @Composable
 fun <T> ReorderableColumn(
@@ -53,16 +64,59 @@ fun <T> ReorderableColumn(
         order = Rules.move(order, from, to)
     }
 
+    // Past the middle of a neighbour, the dragged row and it change places.
+    fun settle(itemId: Long) {
+        var at = order.indexOfFirst { id(it) == itemId }
+        while (at < order.lastIndex) {
+            val height = heights[id(order[at + 1])] ?: break
+            if (offset <= height / 2f) break
+            step(at, at + 1)
+            offset -= height
+            at++
+        }
+        while (at > 0) {
+            val height = heights[id(order[at - 1])] ?: break
+            if (offset >= -height / 2f) break
+            step(at, at - 1)
+            offset += height
+            at--
+        }
+    }
+
+    // Held at an edge of the page, the dragged row makes the page scroll under it.
+    val page = LocalDragScroll.current
+    var finger by remember { mutableFloatStateOf(0f) }
+    val edge = with(LocalDensity.current) { SCROLL_EDGE.toPx() }
+    val speed = with(LocalDensity.current) { SCROLL_PER_FRAME.toPx() }
+    fun scrollStep(): Float =
+        if (page == null || dragged == null) 0f
+        else autoScrollStep(finger, page.top, page.bottom, edge, speed)
+    val atEdge by remember(items, page) { derivedStateOf { scrollStep() != 0f } }
+    LaunchedEffect(items, atEdge) {
+        val itemId = dragged ?: return@LaunchedEffect
+        while (atEdge && page != null) {
+            withFrameNanos { }
+            // The row stays under the finger: what the page moved is added to its offset.
+            val moved = page.state.scrollBy(scrollStep())
+            if (moved != 0f) {
+                offset += moved
+                settle(itemId)
+            }
+        }
+    }
+
     Column(modifier) {
         order.forEachIndexed { index, item ->
             val itemId = id(item)
             key(itemId) {
                 val isDragged = dragged == itemId
+                var coordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
                 Box(
                     Modifier
                         .zIndex(if (isDragged) 1f else 0f)
                         .graphicsLayer { translationY = if (dragged == itemId) offset else 0f }
                         .onSizeChanged { heights[itemId] = it.height }
+                        .onGloballyPositioned { coordinates = it }
                         .semantics {
                             customActions = buildList {
                                 fun moveAction(label: String, to: Int) = add(
@@ -78,29 +132,16 @@ fun <T> ReorderableColumn(
                         }
                         .pointerInput(itemId, items) {
                             detectDragGesturesAfterLongPress(
-                                onDragStart = {
+                                onDragStart = { start ->
+                                    finger = coordinates?.localToWindow(start)?.y ?: 0f
                                     dragged = itemId
                                     offset = 0f
                                 },
                                 onDrag = { change, amount ->
                                     change.consume()
+                                    finger += amount.y
                                     offset += amount.y
-                                    var at = order.indexOfFirst { id(it) == itemId }
-                                    // Past the middle of a neighbour, the two change places.
-                                    while (at < order.lastIndex) {
-                                        val height = heights[id(order[at + 1])] ?: break
-                                        if (offset <= height / 2f) break
-                                        step(at, at + 1)
-                                        offset -= height
-                                        at++
-                                    }
-                                    while (at > 0) {
-                                        val height = heights[id(order[at - 1])] ?: break
-                                        if (offset >= -height / 2f) break
-                                        step(at, at - 1)
-                                        offset += height
-                                        at--
-                                    }
+                                    settle(itemId)
                                 },
                                 onDragEnd = {
                                     dragged = null

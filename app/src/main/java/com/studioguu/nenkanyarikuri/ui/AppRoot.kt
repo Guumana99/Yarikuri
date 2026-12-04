@@ -1,13 +1,10 @@
 package com.studioguu.nenkanyarikuri.ui
 
 import androidx.annotation.StringRes
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.List
@@ -40,6 +37,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.studioguu.nenkanyarikuri.R
+import com.studioguu.nenkanyarikuri.ui.common.ScrollingPage
 import com.studioguu.nenkanyarikuri.ui.screens.OnboardingScreen
 import com.studioguu.nenkanyarikuri.ui.screens.PlaceholderScreen
 import com.studioguu.nenkanyarikuri.ui.settings.AccountsSection
@@ -226,5 +224,5 @@ private fun MainScaffold(
 @Composable
 private fun SettingsPage(state: SettingsUiState?, content: @Composable (SettingsUiState) -> Unit) {
     if (state == null) return
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) { content(state) }
+    ScrollingPage(Modifier.fillMaxSize()) { content(state) }
 }

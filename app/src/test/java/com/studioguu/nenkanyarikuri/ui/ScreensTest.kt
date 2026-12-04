@@ -3,6 +3,7 @@ package com.studioguu.nenkanyarikuri.ui
 import android.app.Application
 import android.content.Context
 import android.content.Intent
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsEnabled
@@ -14,6 +15,7 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
@@ -21,6 +23,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
+import com.studioguu.nenkanyarikuri.data.ItemDraft
 import com.studioguu.nenkanyarikuri.data.RegistryRepository
 import com.studioguu.nenkanyarikuri.data.SettingsRepository
 import com.studioguu.nenkanyarikuri.data.backup.NoImportBackupStore
@@ -178,11 +181,63 @@ class ScreensTest {
         text("一").performTouchInput {
             down(center)
             advanceEventTime(viewConfiguration.longPressTimeoutMillis + 100)
-            repeat(20) { moveBy(androidx.compose.ui.geometry.Offset(0f, 20f)) }
+            repeat(20) { moveBy(Offset(0f, 20f)) }
             up()
         }
         waitUntilTrue { db.accountDao().all().first().name != "一" }
         runBlocking { assertEquals("二", db.accountDao().all().first().name) }
+    }
+
+    @Test
+    fun anAccountWithACardSaysWhyItStays() {
+        runBlocking {
+            registry.addAccount("銀行")
+            val bank = db.accountDao().all().single().id
+            val expense = db.categoryDao().all().first { it.name == "支出" }.id
+            registry.addItem(ItemDraft("カードA", expense, bank, isCard = true))
+        }
+        openSettings()
+        text("口座").performScrollTo().performClick()
+        waitFor("ひも付いている項目 1件")
+        compose.onNodeWithContentDescription("削除：銀行").performClick()
+        waitFor("カードの引き落とし口座を先に変えてください")
+        text("OK").performClick()
+        runBlocking { assertEquals(1, db.accountDao().all().size) }
+    }
+
+    @Test
+    fun holdingARowAtTheBottomScrollsTheList() {
+        runBlocking {
+            val expense = db.categoryDao().all().first { it.name == "支出" }.id
+            (1..30).forEach { registry.addItem(ItemDraft("項目$it", expense)) }
+        }
+        openSettings()
+        text("項目").performScrollTo().performClick()
+        waitFor("項目30")
+        val row = text("項目1")
+        val screen = compose.onRoot().fetchSemanticsNode().size.height
+        val from = row.fetchSemanticsNode().positionInRoot.y
+        compose.mainClock.autoAdvance = false
+        row.performTouchInput {
+            down(center)
+        }
+        compose.mainClock.advanceTimeBy(1_000)
+        row.performTouchInput { moveBy(Offset(0f, 20f)) }
+        compose.mainClock.advanceTimeByFrame()
+        row.performTouchInput { moveBy(Offset(0f, screen - from)) }
+        // Held still at the bottom edge: only the scrolling moves the list now. In slices, reading the
+        // tree between them, which is what makes Robolectric lay the screen out.
+        repeat(60) {
+            compose.mainClock.advanceTimeBy(100)
+            compose.onRoot().fetchSemanticsNode()
+        }
+        row.performTouchInput { up() }
+        compose.mainClock.autoAdvance = true
+        // Lets the new order be saved.
+        compose.waitForIdle()
+        waitUntilTrue {
+            db.itemDao().all().sortedBy { it.sortOrder }.indexOfFirst { it.name == "項目1" } == 29
+        }
     }
 
     @Test
