@@ -1,0 +1,253 @@
+package com.studioguu.nenkanyarikuri.ui.settings
+
+import android.widget.Toast
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Button
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import com.studioguu.nenkanyarikuri.R
+import com.studioguu.nenkanyarikuri.data.ItemDraft
+import com.studioguu.nenkanyarikuri.data.isIncome
+import com.studioguu.nenkanyarikuri.domain.MonthPeriod
+import com.studioguu.nenkanyarikuri.domain.PlanInput
+import com.studioguu.nenkanyarikuri.domain.Rules
+import com.studioguu.nenkanyarikuri.domain.SaveError
+import com.studioguu.nenkanyarikuri.ui.common.ChoiceField
+import com.studioguu.nenkanyarikuri.ui.common.ConfirmDialog
+import com.studioguu.nenkanyarikuri.ui.common.Note
+import com.studioguu.nenkanyarikuri.ui.common.NumberField
+import com.studioguu.nenkanyarikuri.ui.common.RadioRow
+import com.studioguu.nenkanyarikuri.ui.common.SettingRow
+import com.studioguu.nenkanyarikuri.ui.common.message
+import java.time.LocalDate
+
+private const val NO_ACCOUNT = 0L
+private const val AMOUNT_DIGITS = 10
+
+/** Test tags of the editor's fields. */
+const val ITEM_NAME_TAG = "item_name"
+const val ITEM_AMOUNT_TAG = "item_amount"
+const val ITEM_SAVE_TAG = "item_save"
+
+/**
+ * Adding an item (with its planned amounts) or changing one.
+ *
+ * @param itemId null to add.
+ * @param incomeOnly offers only the income categories (the first-run setup).
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun ItemEditor(
+    state: SettingsUiState,
+    viewModel: SettingsViewModel,
+    itemId: Long?,
+    onDone: () -> Unit,
+    incomeOnly: Boolean = false,
+    today: LocalDate = LocalDate.now(),
+) {
+    val item = itemId?.let { id -> state.items.find { it.id == id } }
+    // Gone (just deleted): the screen is about to close.
+    if (itemId != null && item == null) return
+    val categories = if (incomeOnly) state.incomeCategories else state.categories
+    val context = LocalContext.current
+
+    var name by rememberSaveable { mutableStateOf(item?.name.orEmpty()) }
+    var chosenCategory by rememberSaveable { mutableLongStateOf(item?.categoryId ?: 0L) }
+    var chosenAccount by rememberSaveable { mutableLongStateOf(item?.accountId ?: NO_ACCOUNT) }
+    var card by rememberSaveable { mutableStateOf(item?.isCard ?: false) }
+    var active by rememberSaveable { mutableStateOf(item?.isActive ?: true) }
+    var amountText by rememberSaveable { mutableStateOf("") }
+    var everyMonth by rememberSaveable { mutableStateOf(true) }
+    // The chosen months as bits 1..12.
+    var monthBits by rememberSaveable { mutableIntStateOf(0) }
+    var refused by remember { mutableStateOf<SaveError?>(null) }
+    var saving by remember { mutableStateOf(false) }
+    var confirmDelete by rememberSaveable { mutableStateOf(false) }
+
+    val category = categories.find { it.id == chosenCategory } ?: categories.firstOrNull() ?: return
+    val accountId = chosenAccount.takeIf { id -> state.accounts.any { it.id == id } }
+    // Income is never a card.
+    val isCard = card && !category.isIncome
+    val year = remember(state.settings.monthRule, today) {
+        MonthPeriod(state.settings.monthRule).budgetMonthOf(today).year
+    }
+    val months = (1..12).filter { monthBits and (1 shl it) != 0 }.toSet()
+    val amount = Rules.parseAmount(amountText)
+
+    val nameError = Rules.nameError(name, state.itemsIn(category.id).filter { it.id != itemId }.map { it.name })
+    val cardError = Rules.cardError(isCard, accountId, category.isIncome)
+    val amountError = SaveError.AMOUNT_OUT_OF_RANGE.takeIf { item == null && amountText.isNotEmpty() && amount == null }
+    val needsMonths = item == null && amount != null && !everyMonth && months.isEmpty()
+    val blocker = nameError ?: cardError ?: amountError
+
+    Column(
+        Modifier.fillMaxWidth().padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        // A name not typed yet is reason enough for the button being off, without a complaint.
+        val shownNameError = nameError.takeUnless { it == SaveError.NAME_EMPTY && item == null && name.isEmpty() }
+        OutlinedTextField(
+            value = name,
+            onValueChange = {
+                name = it
+                refused = null
+            },
+            label = { Text(stringResource(R.string.item_name)) },
+            singleLine = true,
+            isError = shownNameError != null,
+            supportingText = shownNameError?.let { { Text(stringResource(it.message())) } },
+            modifier = Modifier.fillMaxWidth().testTag(ITEM_NAME_TAG),
+        )
+        ChoiceField(
+            label = stringResource(R.string.item_category),
+            selected = category,
+            choices = categories,
+            text = { it.name },
+            onChoose = {
+                chosenCategory = it.id
+                refused = null
+            },
+        )
+        val none = stringResource(R.string.item_no_account)
+        ChoiceField(
+            label = stringResource(R.string.item_account),
+            selected = accountId ?: NO_ACCOUNT,
+            choices = listOf(NO_ACCOUNT) + state.accounts.map { it.id },
+            text = { id -> state.accounts.find { it.id == id }?.name ?: none },
+            onChoose = {
+                chosenAccount = it
+                refused = null
+            },
+        )
+        if (cardError == SaveError.CARD_NEEDS_ACCOUNT) Note(stringResource(cardError.message()))
+
+        if (state.settings.cardEnabled && !category.isIncome) {
+            val label = stringResource(R.string.item_card)
+            // With no account to pay from, a card cannot be made (but can still be unmade).
+            val canSwitch = state.accounts.isNotEmpty() || isCard
+            SettingRow(
+                title = label,
+                note = stringResource(
+                    if (canSwitch) R.string.item_card_account_note else R.string.item_card_no_accounts,
+                ),
+                enabled = canSwitch,
+                trailing = {
+                    Switch(
+                        checked = isCard,
+                        enabled = canSwitch,
+                        onCheckedChange = { card = it },
+                        modifier = Modifier.semantics { contentDescription = label },
+                    )
+                },
+            )
+        }
+
+        if (item != null) {
+            val label = stringResource(R.string.item_active)
+            SettingRow(
+                title = label,
+                trailing = {
+                    Switch(
+                        checked = active,
+                        onCheckedChange = { active = it },
+                        modifier = Modifier.semantics { contentDescription = label },
+                    )
+                },
+            )
+        } else {
+            Text(stringResource(R.string.plan_title, year))
+            NumberField(
+                amountText,
+                { amountText = it },
+                stringResource(R.string.plan_amount),
+                AMOUNT_DIGITS,
+                Modifier.testTag(ITEM_AMOUNT_TAG),
+            )
+            RadioRow(stringResource(R.string.plan_every_month), selected = everyMonth) { everyMonth = true }
+            RadioRow(stringResource(R.string.plan_selected_months), selected = !everyMonth) { everyMonth = false }
+            if (!everyMonth) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    (1..12).forEach { month ->
+                        FilterChip(
+                            selected = month in months,
+                            onClick = { monthBits = monthBits xor (1 shl month) },
+                            label = { Text(stringResource(R.string.plan_month, month)) },
+                        )
+                    }
+                }
+            }
+        }
+
+        val reason = refused ?: amountError
+        if (reason != null) Note(stringResource(reason.message()))
+        if (needsMonths) Note(stringResource(R.string.plan_choose_months))
+        Button(
+            enabled = blocker == null && !needsMonths && !saving,
+            onClick = {
+                saving = true
+                val draft = ItemDraft(name, category.id, accountId, isCard, active)
+                val result: SaveResult = { error ->
+                    saving = false
+                    if (error == null) onDone() else refused = error
+                }
+                if (item == null) {
+                    val plan = amount?.let {
+                        if (everyMonth) PlanInput.EveryMonth(it, year) else PlanInput.SelectedMonths(it, year, months)
+                    }
+                    viewModel.addItem(draft, plan, result)
+                } else {
+                    viewModel.updateItem(item.id, draft, result)
+                }
+            },
+            modifier = Modifier.fillMaxWidth().testTag(ITEM_SAVE_TAG),
+        ) { Text(stringResource(R.string.action_save)) }
+
+        if (item != null) {
+            val deleteError = Rules.itemDeleteError(item.id in state.itemsWithAmounts)
+            OutlinedButton(
+                onClick = { confirmDelete = true },
+                enabled = deleteError == null,
+                modifier = Modifier.fillMaxWidth(),
+            ) { Text(stringResource(R.string.action_delete)) }
+            if (deleteError != null) Note(stringResource(deleteError.message()))
+        }
+    }
+
+    if (confirmDelete && item != null) {
+        ConfirmDialog(
+            title = stringResource(R.string.item_delete_title, item.name),
+            message = null,
+            confirm = stringResource(R.string.action_delete),
+            onConfirm = {
+                viewModel.deleteItem(item.id) { error ->
+                    if (error == null) onDone()
+                    else Toast.makeText(context, error.message(), Toast.LENGTH_SHORT).show()
+                }
+            },
+            onDismiss = { confirmDelete = false },
+        )
+    }
+}

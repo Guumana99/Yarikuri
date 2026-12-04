@@ -1,0 +1,103 @@
+package com.studioguu.nenkanyarikuri.ui.settings
+
+import android.widget.Toast
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material3.Icon
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import com.studioguu.nenkanyarikuri.R
+import com.studioguu.nenkanyarikuri.domain.Rules
+import com.studioguu.nenkanyarikuri.ui.common.ConfirmDialog
+import com.studioguu.nenkanyarikuri.ui.common.DeleteButton
+import com.studioguu.nenkanyarikuri.ui.common.EditButton
+import com.studioguu.nenkanyarikuri.ui.common.NameDialog
+import com.studioguu.nenkanyarikuri.ui.common.Note
+import com.studioguu.nenkanyarikuri.ui.common.ReorderableColumn
+import com.studioguu.nenkanyarikuri.ui.common.SettingRow
+import com.studioguu.nenkanyarikuri.ui.common.message
+
+private const val NONE = -1L
+private const val NEW = 0L
+
+/** The accounts: add, rename, reorder, delete; also the second step of the first-run setup. */
+@Composable
+fun AccountsSection(state: SettingsUiState, viewModel: SettingsViewModel) {
+    val context = LocalContext.current
+    var editing by rememberSaveable { mutableStateOf(NONE) }
+    var deleting by rememberSaveable { mutableStateOf(NONE) }
+
+    Column(Modifier.fillMaxWidth()) {
+        if (state.accounts.isEmpty()) {
+            Note(stringResource(R.string.account_empty), Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+        }
+        ReorderableColumn(state.accounts, id = { it.id }, onReorder = viewModel::reorderAccounts) { account ->
+            SettingRow(
+                title = account.name,
+                summary = stringResource(R.string.account_linked, state.items.count { it.accountId == account.id }),
+                trailing = {
+                    EditButton(account.name) { editing = account.id }
+                    DeleteButton(account.name) { deleting = account.id }
+                },
+            )
+        }
+        if (state.accounts.size > 1) {
+            Note(stringResource(R.string.reorder_hint), Modifier.padding(horizontal = 16.dp))
+        }
+        val canAdd = Rules.canAddAccount(state.accounts.size)
+        OutlinedButton(
+            onClick = { editing = NEW },
+            enabled = canAdd,
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+        ) {
+            Icon(Icons.Filled.Add, contentDescription = null)
+            Text(stringResource(R.string.account_add))
+        }
+        if (!canAdd) Note(stringResource(R.string.account_limit), Modifier.padding(horizontal = 16.dp))
+    }
+
+    val edited = state.accounts.find { it.id == editing }
+    if (editing == NEW || edited != null) {
+        NameDialog(
+            title = stringResource(if (edited == null) R.string.account_add else R.string.account_rename),
+            label = stringResource(R.string.account_name),
+            initial = edited?.name.orEmpty(),
+            taken = state.accounts.filter { it.id != editing }.map { it.name },
+            onConfirm = { name, onResult ->
+                if (edited == null) viewModel.addAccount(name, onResult)
+                else viewModel.renameAccount(edited.id, name, onResult)
+            },
+            onDismiss = { editing = NONE },
+        )
+    }
+
+    state.accounts.find { it.id == deleting }?.let { account ->
+        val linked = state.items.filter { it.accountId == account.id }
+        val message = stringResource(R.string.account_delete_message, linked.size)
+        val cards = linked.count { it.isCard }
+        val cardNote = stringResource(R.string.account_delete_cards, cards)
+        ConfirmDialog(
+            title = stringResource(R.string.account_delete_title, account.name),
+            message = if (cards > 0) "$message\n$cardNote" else message,
+            confirm = stringResource(R.string.action_delete),
+            onConfirm = {
+                viewModel.deleteAccount(account.id) { error ->
+                    if (error != null) Toast.makeText(context, error.message(), Toast.LENGTH_SHORT).show()
+                }
+            },
+            onDismiss = { deleting = NONE },
+        )
+    }
+}
