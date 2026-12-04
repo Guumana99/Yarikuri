@@ -1,0 +1,99 @@
+package com.studioguu.nenkanyarikuri.data
+
+import android.app.Application
+import android.content.Context
+import android.database.sqlite.SQLiteDatabase
+import androidx.room.Room
+import androidx.test.core.app.ApplicationProvider
+import com.studioguu.nenkanyarikuri.data.local.AppDatabase
+import com.studioguu.nenkanyarikuri.data.local.InitialData
+import com.studioguu.nenkanyarikuri.data.local.MIGRATION_1_2
+import com.studioguu.nenkanyarikuri.domain.HolidayShift
+import com.studioguu.nenkanyarikuri.domain.MonthNaming
+import java.io.File
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import org.json.JSONObject
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35], application = Application::class)
+class MigrationTest {
+    private val context: Context = ApplicationProvider.getApplicationContext()
+    private val name = "migration-test.db"
+
+    /** A database as version 1 made it, built from the exported schema. */
+    private fun createVersion1(fill: SQLiteDatabase.() -> Unit) {
+        val schema = JSONObject(
+            File("schemas/com.studioguu.nenkanyarikuri.data.local.AppDatabase/1.json").readText(),
+        ).getJSONObject("database")
+        val file = context.getDatabasePath(name).also { it.parentFile?.mkdirs() }
+        val db = SQLiteDatabase.openOrCreateDatabase(file, null)
+        val entities = schema.getJSONArray("entities")
+        for (i in 0 until entities.length()) {
+            val entity = entities.getJSONObject(i)
+            val table = entity.getString("tableName")
+            db.execSQL(entity.getString("createSql").replace("\${TABLE_NAME}", table))
+            val indices = entity.optJSONArray("indices") ?: continue
+            for (j in 0 until indices.length()) {
+                db.execSQL(indices.getJSONObject(j).getString("createSql").replace("\${TABLE_NAME}", table))
+            }
+        }
+        val setup = schema.getJSONArray("setupQueries")
+        for (i in 0 until setup.length()) db.execSQL(setup.getString(i))
+        db.fill()
+        db.version = 1
+        db.close()
+    }
+
+    private fun open() = Room.databaseBuilder(context, AppDatabase::class.java, name)
+        .addCallback(InitialData(context))
+        .addMigrations(MIGRATION_1_2)
+        .allowMainThreadQueries()
+        .build()
+
+    @Test
+    fun version1DataSurvivesAndNewColumnsGetTheirFirstValues() = runBlocking {
+        createVersion1 {
+            execSQL("INSERT INTO settings VALUES (1, 25, 'END_MONTH', 1, 1)")
+            execSQL("INSERT INTO account (id, name, sortOrder) VALUES (1, '銀行', 0)")
+            execSQL("INSERT INTO category (id, name, direction, sortOrder) VALUES (1, '収入', 'INCOME', 0)")
+            execSQL("INSERT INTO item VALUES (1, '給料', 1, 1, 0, 0, 1)")
+            execSQL("INSERT INTO entry VALUES (1, 1, 202612, 'PLAN', 300000)")
+        }
+        // Opening validates the migrated tables and indices against version 2.
+        val db = open()
+        val settings = db.settingsDao().get()!!
+        assertEquals(25, settings.monthStartDay)
+        assertEquals(MonthNaming.END_MONTH, settings.monthNaming)
+        assertEquals(true, settings.cardEnabled)
+        assertEquals(true, settings.onboardingDone)
+        assertEquals(HolidayShift.NONE, settings.holidayShift)
+        assertEquals(10, settings.compareThreshold)
+        assertEquals(0, settings.useDays)
+        assertEquals(listOf("銀行"), db.accountDao().all().map { it.name })
+        assertEquals(listOf("給料"), db.itemDao().all().map { it.name })
+        assertEquals(300000L, db.entryDao().observeBetween(202601, 202612).first().single().amount)
+        // The new unique index is in force.
+        assertThrows(Exception::class.java) {
+            db.openHelper.writableDatabase.execSQL("INSERT INTO account (name, sortOrder) VALUES ('銀行', 1)")
+        }
+        db.close()
+    }
+
+    @Test
+    fun aNewDatabaseStartsWithTheSettingsRowAndFourCategories() = runBlocking {
+        val db = open()
+        val settings = db.settingsDao().get()!!
+        assertEquals(1, settings.monthStartDay)
+        assertEquals(HolidayShift.NONE, settings.holidayShift)
+        assertEquals(10, settings.compareThreshold)
+        assertEquals(listOf("収入", "支出", "投資", "貯蓄"), db.categoryDao().all().map { it.name })
+        db.close()
+    }
+}

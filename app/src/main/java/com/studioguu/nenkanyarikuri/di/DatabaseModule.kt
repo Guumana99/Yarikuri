@@ -2,8 +2,11 @@ package com.studioguu.nenkanyarikuri.di
 
 import android.content.Context
 import androidx.room.Room
+import com.studioguu.nenkanyarikuri.data.backup.ImportBackupStore
+import com.studioguu.nenkanyarikuri.data.backup.NoImportBackupStore
 import com.studioguu.nenkanyarikuri.data.local.AppDatabase
 import com.studioguu.nenkanyarikuri.data.local.InitialData
+import com.studioguu.nenkanyarikuri.data.local.MIGRATION_1_2
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -19,20 +22,9 @@ object DatabaseModule {
     fun database(@ApplicationContext context: Context): AppDatabase =
         Room.databaseBuilder(context, AppDatabase::class.java, AppDatabase.NAME)
             .addCallback(InitialData(context))
+            .addMigrations(MIGRATION_1_2)
             .build()
 
     @Provides
-    fun settingsDao(db: AppDatabase) = db.settingsDao()
-
-    @Provides
-    fun accountDao(db: AppDatabase) = db.accountDao()
-
-    @Provides
-    fun categoryDao(db: AppDatabase) = db.categoryDao()
-
-    @Provides
-    fun itemDao(db: AppDatabase) = db.itemDao()
-
-    @Provides
-    fun entryDao(db: AppDatabase) = db.entryDao()
+    fun importBackupStore(store: NoImportBackupStore): ImportBackupStore = store
 }

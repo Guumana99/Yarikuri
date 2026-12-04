@@ -1,10 +1,14 @@
 package com.studioguu.nenkanyarikuri.data.local
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
+import com.studioguu.nenkanyarikuri.domain.HolidayShift
 import com.studioguu.nenkanyarikuri.domain.MonthNaming
+import com.studioguu.nenkanyarikuri.domain.MonthRule
+import com.studioguu.nenkanyarikuri.domain.Rules
 
 /** A single row (id = [SINGLE_ID]), created together with the database. */
 @Entity(tableName = "settings")
@@ -14,13 +18,26 @@ data class SettingsEntity(
     val monthNaming: MonthNaming = MonthNaming.START_MONTH,
     val cardEnabled: Boolean = false,
     val onboardingDone: Boolean = false,
+    // Version 2.
+    @ColumnInfo(defaultValue = "NONE") val holidayShift: HolidayShift = HolidayShift.NONE,
+    /** Percent. */
+    @ColumnInfo(defaultValue = "10") val compareThreshold: Int = Rules.DEFAULT_THRESHOLD,
+    /** On how many different days the app has been opened; for the review request. */
+    @ColumnInfo(defaultValue = "0") val useDays: Int = 0,
+    /** The last such day, as an epoch day. */
+    @ColumnInfo(defaultValue = "0") val lastUseDay: Long = 0,
+    /** When the app last asked for a review on its own, epoch millis; 0 = never. */
+    @ColumnInfo(defaultValue = "0") val reviewAskedAt: Long = 0,
 ) {
+    /** [monthStartDay] is 1..30, or 31 for "month end" (MonthRule.MONTH_END). */
+    val monthRule: MonthRule get() = MonthRule(monthStartDay, holidayShift, monthNaming)
+
     companion object {
         const val SINGLE_ID = 1
     }
 }
 
-@Entity(tableName = "account")
+@Entity(tableName = "account", indices = [Index(value = ["name"], unique = true)])
 data class AccountEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val name: String,
@@ -29,7 +46,7 @@ data class AccountEntity(
 
 enum class CategoryDirection { INCOME, OUTFLOW }
 
-@Entity(tableName = "category")
+@Entity(tableName = "category", indices = [Index(value = ["name"], unique = true)])
 data class CategoryEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val name: String,
@@ -55,7 +72,7 @@ data class CategoryEntity(
             onDelete = ForeignKey.SET_NULL,
         ),
     ],
-    indices = [Index("categoryId"), Index("accountId")],
+    indices = [Index(value = ["categoryId", "name"], unique = true), Index("accountId")],
 )
 data class ItemEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
