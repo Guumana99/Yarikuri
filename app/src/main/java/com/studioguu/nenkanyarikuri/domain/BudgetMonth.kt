@@ -1,5 +1,7 @@
 package com.studioguu.nenkanyarikuri.domain
 
+import java.time.YearMonth
+
 /** A budget month, "month M of year Y". It is not a date: its days depend on the settings. */
 data class BudgetMonth(val year: Int, val month: Int) : Comparable<BudgetMonth> {
     init {
@@ -9,9 +11,13 @@ data class BudgetMonth(val year: Int, val month: Int) : Comparable<BudgetMonth> 
     /** The stored form, yyyyMM (202612 = December 2026). */
     val key: Int get() = year * 100 + month
 
+    fun plusMonths(months: Long): BudgetMonth = of(YearMonth.of(year, month).plusMonths(months))
+
     override fun compareTo(other: BudgetMonth): Int = key.compareTo(other.key)
 
     companion object {
+        fun of(calendar: YearMonth): BudgetMonth = BudgetMonth(calendar.year, calendar.monthValue)
+
         fun fromKey(key: Int): BudgetMonth = BudgetMonth(key / 100, key % 100)
     }
 }
