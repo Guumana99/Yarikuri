@@ -6,6 +6,7 @@ enum class SaveError {
     NAME_TOO_LONG,
     NAME_DUPLICATE,
     ACCOUNT_LIMIT,
+    ACCOUNT_HAS_CARDS,
     CATEGORY_HAS_ITEMS,
     CATEGORY_DIRECTION_LOCKED,
     LAST_INCOME_CATEGORY,
@@ -41,6 +42,10 @@ object Rules {
     }
 
     fun canAddAccount(count: Int): Boolean = count < MAX_ACCOUNTS
+
+    /** An account that cards are paid from stays until those cards are given another one. */
+    fun accountDeleteError(linkedCards: Int): SaveError? =
+        if (linkedCards > 0) SaveError.ACCOUNT_HAS_CARDS else null
 
     /** A category goes only when it is empty and is not the last one for income. */
     fun categoryDeleteError(itemCount: Int, isIncome: Boolean, incomeCategories: Int): SaveError? = when {

@@ -31,6 +31,12 @@ class RulesTest {
     }
 
     @Test
+    fun anAccountWithCardsStays() {
+        assertNull(Rules.accountDeleteError(0))
+        assertEquals(SaveError.ACCOUNT_HAS_CARDS, Rules.accountDeleteError(1))
+    }
+
+    @Test
     fun categoryRules() {
         assertNull(Rules.categoryDeleteError(0, isIncome = false, incomeCategories = 1))
         assertEquals(SaveError.CATEGORY_HAS_ITEMS, Rules.categoryDeleteError(1, false, 1))

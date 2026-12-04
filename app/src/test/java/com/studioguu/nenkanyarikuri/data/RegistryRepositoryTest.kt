@@ -122,20 +122,35 @@ class RegistryRepositoryTest {
     }
 
     @Test
-    fun cardsNeedAnAccountAndLoseOnlyTheLinkWithIt() = runBlocking {
+    fun cardsNeedAnAccount() = runBlocking {
         val expense = category("支出")
         val income = category("収入")
         assertEquals(SaveError.CARD_NEEDS_ACCOUNT, registry.addItem(ItemDraft("カードA", expense.id, isCard = true)))
         registry.addAccount("銀行")
         val bank = accounts().single().id
         assertEquals(SaveError.CARD_ON_INCOME, registry.addItem(ItemDraft("給料", income.id, bank, isCard = true)))
-        assertNull(registry.addItem(ItemDraft("カードA", expense.id, bank, isCard = true), PlanInput.EveryMonth(1, 2026)))
+        assertEquals(0, items().size)
+    }
+
+    @Test
+    fun anAccountCardsArePaidFromCannotBeDeleted() = runBlocking {
+        val expense = category("支出")
+        registry.addAccount("銀行")
+        registry.addAccount("別の銀行")
+        val (bank, other) = accounts().map { it.id }
+        registry.addItem(ItemDraft("カードA", expense.id, bank, isCard = true), PlanInput.EveryMonth(1, 2026))
+        registry.addItem(ItemDraft("家賃", expense.id, bank))
+        // Even a card no longer in use keeps it, and nothing is unlinked.
+        val card = items().first { it.isCard }
+        registry.updateItem(card.id, ItemDraft("カードA", expense.id, bank, isCard = true, isActive = false))
+        assertEquals(SaveError.ACCOUNT_HAS_CARDS, registry.deleteAccount(bank))
+        assertEquals(2, accounts().size)
+        assertEquals(listOf(bank, bank), items().map { it.accountId })
+        // With the card moved, the account goes and the other items are only unlinked.
+        assertNull(registry.updateItem(card.id, ItemDraft("カードA", expense.id, other, isCard = true)))
         assertNull(registry.deleteAccount(bank))
-        val card = items().single()
-        assertNull(card.accountId)
-        assertEquals(true, card.isCard)
+        assertEquals(listOf(other, null), items().map { it.accountId })
         assertEquals(12, entries().size)
-        assertEquals(SaveError.CARD_NEEDS_ACCOUNT, registry.updateItem(card.id, ItemDraft("カードA", expense.id, isCard = true)))
     }
 
     @Test

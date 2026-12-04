@@ -56,6 +56,7 @@ fun SaveError.message(): Int = when (this) {
     SaveError.NAME_TOO_LONG -> R.string.error_name_too_long
     SaveError.NAME_DUPLICATE -> R.string.error_name_duplicate
     SaveError.ACCOUNT_LIMIT -> R.string.account_limit
+    SaveError.ACCOUNT_HAS_CARDS -> R.string.error_account_has_cards
     SaveError.CATEGORY_HAS_ITEMS -> R.string.error_category_has_items
     SaveError.CATEGORY_DIRECTION_LOCKED -> R.string.error_direction_locked
     SaveError.LAST_INCOME_CATEGORY -> R.string.error_last_income
@@ -243,6 +244,16 @@ fun NameDialog(
             ) { Text(stringResource(R.string.action_save)) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
+    )
+}
+
+/** Says why something was not done. */
+@Composable
+fun NoticeDialog(message: String, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        text = { Text(message) },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_ok)) } },
     )
 }
 

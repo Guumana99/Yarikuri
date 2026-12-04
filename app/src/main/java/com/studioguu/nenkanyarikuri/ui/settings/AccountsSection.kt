@@ -24,6 +24,7 @@ import com.studioguu.nenkanyarikuri.ui.common.ConfirmDialog
 import com.studioguu.nenkanyarikuri.ui.common.DeleteButton
 import com.studioguu.nenkanyarikuri.ui.common.EditButton
 import com.studioguu.nenkanyarikuri.ui.common.NameDialog
+import com.studioguu.nenkanyarikuri.ui.common.NoticeDialog
 import com.studioguu.nenkanyarikuri.ui.common.Note
 import com.studioguu.nenkanyarikuri.ui.common.ReorderableColumn
 import com.studioguu.nenkanyarikuri.ui.common.SettingRow
@@ -85,19 +86,22 @@ fun AccountsSection(state: SettingsUiState, viewModel: SettingsViewModel) {
 
     state.accounts.find { it.id == deleting }?.let { account ->
         val linked = state.items.filter { it.accountId == account.id }
-        val message = stringResource(R.string.account_delete_message, linked.size)
-        val cards = linked.count { it.isCard }
-        val cardNote = stringResource(R.string.account_delete_cards, cards)
-        ConfirmDialog(
-            title = stringResource(R.string.account_delete_title, account.name),
-            message = if (cards > 0) "$message\n$cardNote" else message,
-            confirm = stringResource(R.string.action_delete),
-            onConfirm = {
-                viewModel.deleteAccount(account.id) { error ->
-                    if (error != null) Toast.makeText(context, error.message(), Toast.LENGTH_SHORT).show()
-                }
-            },
-            onDismiss = { deleting = NONE },
-        )
+        // Cards count even while the card feature hides them: their account must not vanish.
+        val refusal = Rules.accountDeleteError(linked.count { it.isCard })
+        if (refusal != null) {
+            NoticeDialog(stringResource(refusal.message()), onDismiss = { deleting = NONE })
+        } else {
+            ConfirmDialog(
+                title = stringResource(R.string.account_delete_title, account.name),
+                message = stringResource(R.string.account_delete_message, linked.size),
+                confirm = stringResource(R.string.action_delete),
+                onConfirm = {
+                    viewModel.deleteAccount(account.id) { error ->
+                        if (error != null) Toast.makeText(context, error.message(), Toast.LENGTH_SHORT).show()
+                    }
+                },
+                onDismiss = { deleting = NONE },
+            )
+        }
     }
 }

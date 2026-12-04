@@ -60,9 +60,11 @@ class RegistryRepository @Inject constructor(private val db: AppDatabase) {
         null
     }
 
-    /** The account's items stay, unlinked (a card among them needs a new account when next edited). */
+    /** Refused while a card is paid from the account; other items stay, unlinked. */
     suspend fun deleteAccount(id: Long): SaveError? = db.withTransaction {
         val account = accountDao.all().find { it.id == id } ?: return@withTransaction SaveError.NOT_FOUND
+        Rules.accountDeleteError(itemDao.all().count { it.accountId == id && it.isCard })
+            ?.let { return@withTransaction it }
         accountDao.delete(account)
         null
     }

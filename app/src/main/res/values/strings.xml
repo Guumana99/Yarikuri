@@ -80,7 +80,6 @@
     <string name="account_linked">ひも付いている項目 %1$d件</string>
     <string name="account_delete_title">「%1$s」を削除しますか？</string>
     <string name="account_delete_message">ひも付いている項目%1$d件のひも付けが外れます（項目と金額は残ります）</string>
-    <string name="account_delete_cards">カードの項目%1$d件は、引き落としの口座を選び直してください</string>
 
     <!-- Categories -->
     <string name="category_add">種類を追加</string>
@@ -116,6 +115,7 @@
     <string name="plan_choose_months">月を選んでください</string>
 
     <!-- Why something cannot be done -->
+    <string name="error_account_has_cards">カードの引き落とし口座を先に変えてください</string>
     <string name="error_name_empty">名前を入れてください</string>
     <string name="error_name_too_long">名前は20文字までです</string>
     <string name="error_name_duplicate">同じ名前が登録されています</string>
