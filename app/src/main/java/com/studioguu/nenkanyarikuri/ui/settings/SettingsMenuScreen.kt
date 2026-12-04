@@ -1,8 +1,5 @@
 package com.studioguu.nenkanyarikuri.ui.settings
 
-import android.app.Activity
-import android.content.Context
-import android.content.ContextWrapper
 import android.widget.Toast
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Column
@@ -29,7 +26,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import com.studioguu.nenkanyarikuri.BuildConfig
 import com.studioguu.nenkanyarikuri.R
-import com.studioguu.nenkanyarikuri.data.review.StoreReviewManager
 import com.studioguu.nenkanyarikuri.domain.Rules
 import com.studioguu.nenkanyarikuri.ui.common.ConfirmDialog
 import com.studioguu.nenkanyarikuri.ui.common.NumberField
@@ -72,7 +68,6 @@ fun SettingsMenuScreen(
     onOpen: (SettingsEntry) -> Unit,
 ) {
     val context = LocalContext.current
-    val activity = context.findActivity()
     var editThreshold by rememberSaveable { mutableStateOf(false) }
     var confirmRestore by rememberSaveable { mutableStateOf(false) }
     fun comingSoon() = Toast.makeText(context, R.string.coming_soon, Toast.LENGTH_SHORT).show()
@@ -146,12 +141,9 @@ fun SettingsMenuScreen(
                         R.string.menu_contact,
                         onClick = { openContactMail(context, BuildConfig.VERSION_NAME) },
                     )
-                    SettingsEntry.RATE -> Row(
-                        R.string.menu_rate,
-                        onClick = {
-                            if (activity != null) StoreReviewManager.ask(activity) { openStorePage(activity) }
-                        },
-                    )
+                    // Straight to the store page, as in PocketGarden: Google asks that the in-app
+                    // review sheet not be tied to a button (Play may show nothing).
+                    SettingsEntry.RATE -> Row(R.string.menu_rate, onClick = { openStorePage(context) })
                     SettingsEntry.TERMS -> Row(R.string.menu_terms, onClick = ::comingSoon)
                     SettingsEntry.PRIVACY -> Row(R.string.menu_privacy, onClick = ::comingSoon)
                     SettingsEntry.LICENSES -> Row(R.string.menu_licenses, opensScreen = entry)
@@ -205,10 +197,4 @@ private fun ThresholdDialog(current: Int, onSave: (Int) -> Unit, onDismiss: () -
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
     )
-}
-
-private tailrec fun Context.findActivity(): Activity? = when (this) {
-    is Activity -> this
-    is ContextWrapper -> baseContext.findActivity()
-    else -> null
 }
