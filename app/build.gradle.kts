@@ -6,6 +6,7 @@ plugins {
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
     alias(libs.plugins.hilt)
+    alias(libs.plugins.oss.licenses)
 }
 
 android {
@@ -39,6 +40,12 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
+    }
+
+    testOptions {
+        // Compose UI tests run under Robolectric and need the app's strings and themes.
+        unitTests.isIncludeAndroidResources = true
     }
 
     packaging {
@@ -67,6 +74,7 @@ androidComponents {
 
 dependencies {
     // Core / Lifecycle
+    implementation(libs.androidx.core.splashscreen)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
@@ -98,6 +106,14 @@ dependencies {
     // Coroutines
     implementation(libs.kotlinx.coroutines.android)
 
+    // Store review. The open-source licence list is written at build time by the oss-licenses plugin.
+    implementation(libs.play.review)
+
     // Test
     testImplementation(libs.junit)
+    testImplementation(libs.robolectric)
+    testImplementation(platform(libs.androidx.compose.bom))
+    testImplementation(libs.androidx.compose.ui.test.junit4)
+    // The empty activity the Compose test rule shows its content in; debug builds only.
+    debugImplementation(libs.androidx.compose.ui.test.manifest)
 }

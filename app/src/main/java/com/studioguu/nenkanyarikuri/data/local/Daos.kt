@@ -13,17 +13,20 @@ interface SettingsDao {
     @Query("SELECT * FROM settings WHERE id = 1")
     fun observe(): Flow<SettingsEntity?>
 
+    @Query("SELECT * FROM settings WHERE id = 1")
+    suspend fun get(): SettingsEntity?
+
     @Upsert
     suspend fun upsert(settings: SettingsEntity)
-
-    @Query("UPDATE settings SET onboardingDone = 1 WHERE id = 1")
-    suspend fun setOnboardingDone()
 }
 
 @Dao
 interface AccountDao {
     @Query("SELECT * FROM account ORDER BY sortOrder, id")
     fun observeAll(): Flow<List<AccountEntity>>
+
+    @Query("SELECT * FROM account ORDER BY sortOrder, id")
+    suspend fun all(): List<AccountEntity>
 
     @Insert
     suspend fun insert(account: AccountEntity): Long
@@ -33,12 +36,18 @@ interface AccountDao {
 
     @Delete
     suspend fun delete(account: AccountEntity)
+
+    @Query("UPDATE account SET sortOrder = :sortOrder WHERE id = :id")
+    suspend fun setOrder(id: Long, sortOrder: Int)
 }
 
 @Dao
 interface CategoryDao {
     @Query("SELECT * FROM category ORDER BY sortOrder, id")
     fun observeAll(): Flow<List<CategoryEntity>>
+
+    @Query("SELECT * FROM category ORDER BY sortOrder, id")
+    suspend fun all(): List<CategoryEntity>
 
     @Insert
     suspend fun insert(category: CategoryEntity): Long
@@ -48,12 +57,18 @@ interface CategoryDao {
 
     @Delete
     suspend fun delete(category: CategoryEntity)
+
+    @Query("UPDATE category SET sortOrder = :sortOrder WHERE id = :id")
+    suspend fun setOrder(id: Long, sortOrder: Int)
 }
 
 @Dao
 interface ItemDao {
     @Query("SELECT * FROM item ORDER BY sortOrder, id")
     fun observeAll(): Flow<List<ItemEntity>>
+
+    @Query("SELECT * FROM item ORDER BY sortOrder, id")
+    suspend fun all(): List<ItemEntity>
 
     @Insert
     suspend fun insert(item: ItemEntity): Long
@@ -63,6 +78,9 @@ interface ItemDao {
 
     @Delete
     suspend fun delete(item: ItemEntity)
+
+    @Query("UPDATE item SET sortOrder = :sortOrder WHERE id = :id")
+    suspend fun setOrder(id: Long, sortOrder: Int)
 }
 
 @Dao
@@ -70,6 +88,13 @@ interface EntryDao {
     /** Both ends included, as yyyyMM; a year is 202601..202612. */
     @Query("SELECT * FROM entry WHERE yearMonth BETWEEN :from AND :to ORDER BY yearMonth, itemId")
     fun observeBetween(from: Int, to: Int): Flow<List<EntryEntity>>
+
+    /** The items that have any amount, planned or actual. */
+    @Query("SELECT DISTINCT itemId FROM entry")
+    fun observeItemsWithAmounts(): Flow<List<Long>>
+
+    @Query("SELECT COUNT(*) FROM entry WHERE itemId = :itemId")
+    suspend fun countOf(itemId: Long): Int
 
     /** Writes the amount of an item, month and kind, replacing the one already there. */
     @Query(

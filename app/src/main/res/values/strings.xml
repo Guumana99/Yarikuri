@@ -6,16 +6,147 @@
     <string name="tab_year">年間表</string>
     <string name="tab_actual">実績の入力</string>
     <string name="tab_compare">比較</string>
-
-    <string name="settings_title">設定</string>
     <string name="back">戻る</string>
     <string name="coming_soon">準備中</string>
 
+    <string name="action_ok">OK</string>
+    <string name="action_cancel">キャンセル</string>
+    <string name="action_close">閉じる</string>
+    <string name="action_save">保存</string>
+    <string name="action_delete">削除</string>
+    <string name="action_edit">変更</string>
+    <string name="action_move_up">上へ</string>
+    <string name="action_move_down">下へ</string>
+    <string name="reorder_hint">長押しして動かすと並び替えられます</string>
+    <string name="label_with_name">%1$s：%2$s</string>
+
+    <!-- Settings menu -->
+    <string name="settings_title">設定</string>
+    <string name="group_basic">基本</string>
+    <string name="group_registry">登録</string>
+    <string name="group_data">データ</string>
+    <string name="group_support">サポート</string>
+    <string name="group_about">このアプリについて</string>
+    <string name="menu_period">月の区切り</string>
+    <string name="menu_card">カードの機能</string>
+    <string name="menu_card_summary">カードの引き落としを項目として管理します</string>
+    <string name="menu_threshold">比較のしきい値</string>
+    <string name="menu_accounts">口座</string>
+    <string name="menu_categories">項目の種類</string>
+    <string name="menu_items">項目</string>
+    <string name="menu_export">CSV で書き出す</string>
+    <string name="menu_export_summary">表の形／すべてのデータ</string>
+    <string name="menu_import">CSV を取り込む</string>
+    <string name="menu_restore">取り込む前に戻す</string>
+    <string name="restore_available">%1$s の取り込みの前に戻せます</string>
+    <string name="restore_unavailable">戻せる取り込みはありません</string>
+    <string name="restore_confirm">%1$s の取り込みの前に戻します。取り込みのあとに入力・変更した内容も消えます。</string>
+    <string name="restore_action">戻す</string>
+    <string name="menu_contact">お問い合わせ</string>
+    <string name="menu_rate">アプリを評価</string>
+    <string name="menu_terms">利用規約</string>
+    <string name="menu_privacy">プライバシーポリシー</string>
+    <string name="menu_licenses">オープンソースライセンス</string>
+    <string name="menu_version">バージョン</string>
+    <string name="count_items">%1$d件</string>
+    <string name="threshold_value">±%1$d%%</string>
+    <string name="threshold_field">しきい値（%%）</string>
+    <string name="threshold_range">1〜100 の整数を入れてください</string>
+
+    <!-- Month rule -->
+    <string name="start_day_label">開始日</string>
+    <string name="start_day_number">%1$d日</string>
+    <string name="start_day_month_end">月末</string>
+    <string name="start_day_note">その月にない日は、その月の最後の日になります</string>
+    <string name="shift_label">休みの日の扱い</string>
+    <string name="shift_note">休みの日は、土日・祝日・12/31〜1/3 です</string>
+    <string name="shift_none">そのまま</string>
+    <string name="shift_previous">前の営業日</string>
+    <string name="shift_next">次の営業日</string>
+    <string name="naming_label">呼び方</string>
+    <string name="naming_start">始まりの月で呼ぶ</string>
+    <string name="naming_end">終わりの月で呼ぶ</string>
+    <string name="period_summary">%1$s始まり・休みの日は%2$s・%3$s</string>
+    <string name="period_summary_calendar">%1$s始まり・休みの日は%2$s</string>
+    <string name="period_example">今月は %1$d月分（%2$s〜%3$s）</string>
+    <string name="period_change_note">入力済みの金額は同じ「○月分」のまま、日付の区切りだけが変わります</string>
+
+    <!-- Accounts -->
+    <string name="account_add">口座を追加</string>
+    <string name="account_rename">口座の名前を変更</string>
+    <string name="account_name">口座の名前</string>
+    <string name="account_limit">口座は10件まで</string>
+    <string name="account_empty">口座はまだありません</string>
+    <string name="account_linked">ひも付いている項目 %1$d件</string>
+    <string name="account_delete_title">「%1$s」を削除しますか？</string>
+    <string name="account_delete_message">ひも付いている項目%1$d件のひも付けが外れます（項目と金額は残ります）</string>
+
+    <!-- Categories -->
+    <string name="category_add">種類を追加</string>
+    <string name="category_edit">種類を変更</string>
+    <string name="category_name">種類の名前</string>
+    <string name="direction_income">収入</string>
+    <string name="direction_outflow">出ていくお金</string>
+    <string name="category_detail">%1$s・項目 %2$d件</string>
+    <string name="category_delete_title">「%1$s」を削除しますか？</string>
+
+    <!-- Items -->
+    <string name="item_add">項目を追加</string>
+    <string name="item_add_title">項目の追加</string>
+    <string name="item_edit_title">項目の変更</string>
+    <string name="item_name">項目の名前</string>
+    <string name="item_category">種類</string>
+    <string name="item_account">ひも付く口座</string>
+    <string name="item_no_account">なし</string>
+    <string name="item_card">カード</string>
+    <string name="item_card_account_note">ひも付く口座が引き落としの口座になります</string>
+    <string name="item_card_no_accounts">先に口座を登録してください</string>
+    <string name="item_active">使用中</string>
+    <string name="item_show_inactive">使用していない項目も表示</string>
+    <string name="item_inactive">使用していません</string>
+    <string name="item_none">項目はありません</string>
+    <string name="item_cards_hidden">カードの機能がオフのため、カードの項目%1$d件を表示していません</string>
+    <string name="item_delete_title">「%1$s」を削除しますか？</string>
+    <string name="plan_title">%1$d年の計画の金額（空欄でもよい）</string>
+    <string name="plan_amount">金額（円）</string>
+    <string name="plan_every_month">毎月同じ額</string>
+    <string name="plan_selected_months">月を選んで入れる</string>
+    <string name="plan_month">%1$d月分</string>
+    <string name="plan_choose_months">月を選んでください</string>
+
+    <!-- Why something cannot be done -->
+    <string name="error_account_has_cards">カードの引き落とし口座を先に変えてください</string>
+    <string name="error_account_has_cards_off">この口座はカードの引き落とし口座になっています。設定でカードの機能をオンにして、引き落とし口座を変えてください</string>
+    <string name="error_name_empty">名前を入れてください</string>
+    <string name="error_name_too_long">名前は20文字までです</string>
+    <string name="error_name_duplicate">同じ名前が登録されています</string>
+    <string name="error_category_has_items">項目を先に別の種類に移すか削除してください</string>
+    <string name="error_direction_locked">項目があるため「収入／出ていくお金」は変えられません</string>
+    <string name="error_last_income">収入の種類は最低1つ必要です</string>
+    <string name="error_item_has_amounts">金額が入っているため削除できません。「使用中」を外すと隠せます</string>
+    <string name="error_card_needs_account">カードは引き落としの口座を選んでください</string>
+    <string name="error_card_on_income">収入の項目はカードにできません</string>
+    <string name="error_amount">金額は99億9999万9999円までです</string>
+    <string name="error_not_found">対象が見つかりません。画面を開き直してください</string>
+
+    <!-- First-run setup -->
     <string name="onboarding_title">初回の設定</string>
-    <string name="onboarding_step_month">1. 月の開始日と呼び方</string>
+    <string name="onboarding_note">あとから設定画面でいつでも変更できます</string>
+    <string name="onboarding_step_month">1. 月の区切り</string>
     <string name="onboarding_step_account">2. 口座の登録</string>
     <string name="onboarding_step_income">3. 収入の登録</string>
+    <string name="onboarding_add_income">収入を追加</string>
+    <string name="onboarding_no_income">収入はまだありません</string>
     <string name="onboarding_later">あとで</string>
+    <string name="onboarding_done">完了</string>
+
+    <!-- Support (as in PocketGarden) -->
+    <string name="contact_email" translatable="false">golphable.deve7@gmail.com</string>
+    <string name="contact_subject">年間やりくり帳へのお問い合わせ</string>
+    <string name="contact_body">（ここにご用件をお書きください）\n\n\n--- 以下は変更しないでください ---\nアプリの版：%1$s\n機種：%2$s\nAndroid の版：%3$s</string>
+    <string name="contact_no_mail_app">メールアプリが見つかりませんでした</string>
+    <string name="store_unavailable">Google Play を開けませんでした</string>
+    <string name="licenses_empty">ライセンスの一覧がありません</string>
 
     <!-- Initial categories, written into the database when it is created. -->
     <string name="category_income">収入</string>
