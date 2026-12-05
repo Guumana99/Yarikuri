@@ -4,10 +4,12 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.widget.Toast
+import com.studioguu.nenkanyarikuri.R
 
 /**
  * Opens this app's page in the Play Store app; with no store app, the same page in the browser.
- * A device with neither simply does nothing.
+ * A device with neither is told so.
  */
 fun openStorePage(context: Context) {
     val id = context.packageName
@@ -20,4 +22,5 @@ fun openStorePage(context: Context) {
             // Try the next way in.
         }
     }
+    Toast.makeText(context, R.string.store_unavailable, Toast.LENGTH_SHORT).show()
 }

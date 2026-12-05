@@ -89,7 +89,9 @@ fun AccountsSection(state: SettingsUiState, viewModel: SettingsViewModel) {
         // Cards count even while the card feature hides them: their account must not vanish.
         val refusal = Rules.accountDeleteError(linked.count { it.isCard })
         if (refusal != null) {
-            NoticeDialog(stringResource(refusal.message()), onDismiss = { deleting = NONE })
+            // With the feature off the cards are out of sight, so the way to them is spelled out.
+            val reason = if (state.settings.cardEnabled) refusal.message() else R.string.error_account_has_cards_off
+            NoticeDialog(stringResource(reason), onDismiss = { deleting = NONE })
         } else {
             ConfirmDialog(
                 title = stringResource(R.string.account_delete_title, account.name),

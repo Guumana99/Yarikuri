@@ -116,6 +116,7 @@
 
     <!-- Why something cannot be done -->
     <string name="error_account_has_cards">カードの引き落とし口座を先に変えてください</string>
+    <string name="error_account_has_cards_off">この口座はカードの引き落とし口座になっています。設定でカードの機能をオンにして、引き落とし口座を変えてください</string>
     <string name="error_name_empty">名前を入れてください</string>
     <string name="error_name_too_long">名前は20文字までです</string>
     <string name="error_name_duplicate">同じ名前が登録されています</string>
@@ -144,6 +145,7 @@
     <string name="contact_subject">年間やりくり帳へのお問い合わせ</string>
     <string name="contact_body">（ここにご用件をお書きください）\n\n\n--- 以下は変更しないでください ---\nアプリの版：%1$s\n機種：%2$s\nAndroid の版：%3$s</string>
     <string name="contact_no_mail_app">メールアプリが見つかりませんでした</string>
+    <string name="store_unavailable">Google Play を開けませんでした</string>
     <string name="licenses_empty">ライセンスの一覧がありません</string>
 
     <!-- Initial categories, written into the database when it is created. -->

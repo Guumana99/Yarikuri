@@ -34,6 +34,7 @@ import com.studioguu.nenkanyarikuri.ui.settings.ITEM_NAME_TAG
 import com.studioguu.nenkanyarikuri.ui.settings.ITEM_SAVE_TAG
 import com.studioguu.nenkanyarikuri.ui.settings.SettingsViewModel
 import com.studioguu.nenkanyarikuri.ui.support.contactMailIntent
+import com.studioguu.nenkanyarikuri.ui.support.openStorePage
 import com.studioguu.nenkanyarikuri.ui.theme.YarikuriTheme
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -43,7 +44,9 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowToast
 
 /** The first-run setup and the settings, driven on the JVM against a real (in-memory) database. */
 @RunWith(RobolectricTestRunner::class)
@@ -191,6 +194,7 @@ class ScreensTest {
     @Test
     fun anAccountWithACardSaysWhyItStays() {
         runBlocking {
+            settings.setCardEnabled(true)
             registry.addAccount("銀行")
             val bank = db.accountDao().all().single().id
             val expense = db.categoryDao().all().first { it.name == "支出" }.id
@@ -203,6 +207,28 @@ class ScreensTest {
         waitFor("カードの引き落とし口座を先に変えてください")
         text("OK").performClick()
         runBlocking { assertEquals(1, db.accountDao().all().size) }
+    }
+
+    @Test
+    fun withCardsOffTheRefusalSaysToTurnThemOn() {
+        runBlocking {
+            registry.addAccount("銀行")
+            val bank = db.accountDao().all().single().id
+            val expense = db.categoryDao().all().first { it.name == "支出" }.id
+            registry.addItem(ItemDraft("カードA", expense, bank, isCard = true))
+        }
+        openSettings()
+        text("口座").performScrollTo().performClick()
+        waitFor("ひも付いている項目 1件")
+        compose.onNodeWithContentDescription("削除：銀行").performClick()
+        waitFor("設定でカードの機能をオンにして")
+    }
+
+    @Test
+    fun withNoStoreAndNoBrowserTheUserIsTold() {
+        shadowOf(context as Application).checkActivities(true)
+        openStorePage(context)
+        assertEquals("Google Play を開けませんでした", ShadowToast.getTextOfLatestToast())
     }
 
     @Test
