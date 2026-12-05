@@ -13,6 +13,9 @@ data class BudgetMonth(val year: Int, val month: Int) : Comparable<BudgetMonth> 
 
     fun plusMonths(months: Long): BudgetMonth = of(YearMonth.of(year, month).plusMonths(months))
 
+    /** How many months [other] lies after this one (negative when before). */
+    fun monthsUntil(other: BudgetMonth): Int = (other.year - year) * 12 + other.month - month
+
     override fun compareTo(other: BudgetMonth): Int = key.compareTo(other.key)
 
     companion object {

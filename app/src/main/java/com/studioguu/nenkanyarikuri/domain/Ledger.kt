@@ -35,8 +35,16 @@ data class Amounts(val plan: Long = 0, val expected: Long = 0) {
     operator fun minus(other: Amounts) = Amounts(plan - other.plan, expected - other.expected)
 }
 
-/** Actual against plan. Only confirmed cells and cells of months that are over are compared. */
-data class Comparison(val plan: Long, val actual: Long, private val threshold: Int) {
+/** Whether a difference is welcome. */
+enum class Tone { NEUTRAL, GOOD, BAD }
+
+/**
+ * Actual against plan. Only confirmed cells are compared.
+ *
+ * @param isIncome whether more than planned is the welcome direction: income and the free
+ *   allowance; for money going out it is less than planned.
+ */
+data class Comparison(val plan: Long, val actual: Long, private val threshold: Int, val isIncome: Boolean) {
     val difference: Long get() = actual - plan
 
     /** Actual as a share of plan, in whole percent; null when there is no positive plan to divide by. */
@@ -46,7 +54,15 @@ data class Comparison(val plan: Long, val actual: Long, private val threshold: I
     val exceeds: Boolean get() = plan > 0 && abs(difference) * 100 > plan * threshold
 
     /** Money moved where none was planned. */
-    val isUnplanned: Boolean get() = plan == 0L && actual != 0L
+    val isUnplanned: Boolean get() = plan == 0L && actual > 0L
+
+    /** What colour the difference deserves: none within the threshold. */
+    val tone: Tone
+        get() = when {
+            !exceeds && !isUnplanned -> Tone.NEUTRAL
+            (difference > 0) == isIncome -> Tone.GOOD
+            else -> Tone.BAD
+        }
 }
 
 /**
@@ -136,21 +152,25 @@ class Ledger(
     fun unconfirmedCount(of: List<LedgerItem>, month: BudgetMonth): Int =
         of.count { it.isActive && !cell(it.id, month).isConfirmed }
 
-    // Comparison.
+    // Comparison. Only confirmed cells take part: a month that went by without being entered counts
+    // as nothing in what is expected, but is not held against the plan.
 
-    /** Null where there is nothing to compare: not confirmed and not over, or neither amount. */
+    /** Null where the item has not been confirmed for the month. */
     fun compare(itemId: Long, month: BudgetMonth): Comparison? {
-        val cell = target(itemId, month) ?: return null
-        return Comparison(cell.plan ?: 0L, cell.actual ?: 0L, threshold)
+        val item = byId[itemId] ?: return null
+        return compare(listOf(item), listOf(month), isIncome(item))
     }
 
-    /** Several items over several months, adding up only the cells that are compared. */
-    fun compare(of: List<LedgerItem>, months: List<BudgetMonth>): Comparison? {
+    /**
+     * Several items over several months, adding up the confirmed cells only, their plans and their
+     * actuals alike; null when nothing is confirmed.
+     */
+    fun compare(of: List<LedgerItem>, months: List<BudgetMonth>, isIncome: Boolean): Comparison? {
         val totals = totals(of, months) ?: return null
-        return Comparison(totals.first, totals.second, threshold)
+        return Comparison(totals.first, totals.second, threshold, isIncome)
     }
 
-    /** The free allowance as planned against as it turned out, over the compared cells. */
+    /** The free allowance as planned against as it turned out, over the confirmed cells. */
     fun compareFree(months: List<BudgetMonth>): Comparison? {
         val income = totals(incomeItems, months)
         val outflow = totals(outflowItems, months)
@@ -159,31 +179,42 @@ class Ledger(
             (income?.first ?: 0L) - (outflow?.first ?: 0L),
             (income?.second ?: 0L) - (outflow?.second ?: 0L),
             threshold,
+            isIncome = true,
         )
     }
 
-    private fun target(itemId: Long, month: BudgetMonth): Cell? {
-        if (itemId !in byId) return null
+    /** A planned amount whose month went by without an actual being entered. */
+    fun isNotEntered(itemId: Long, month: BudgetMonth): Boolean {
+        if (itemId !in byId) return false
         val cell = cell(itemId, month)
-        val compared = cell.isConfirmed || cell.isPast
-        return cell.takeIf { compared && (it.plan != null || it.actual != null) }
+        return cell.isPast && !cell.isConfirmed && cell.plan != null
     }
 
-    /** Planned and actual sums of the compared cells; null when there are none. */
+    /** Planned and actual sums of the confirmed cells; null when there are none. */
     private fun totals(of: List<LedgerItem>, months: List<BudgetMonth>): Pair<Long, Long>? {
         var plan = 0L
         var actual = 0L
         var any = false
         for (item in of) {
+            if (item.id !in byId) continue
             for (month in months) {
-                val cell = target(item.id, month) ?: continue
+                val cell = cell(item.id, month)
+                val entered = cell.actual ?: continue
                 any = true
                 plan += cell.plan ?: 0L
-                actual += cell.actual ?: 0L
+                actual += entered
             }
         }
         return if (any) plan to actual else null
     }
+
+    // Confirming.
+
+    /** The rows of the actual-amounts screen still to be confirmed, with the amount their plan gives. */
+    fun planToConfirm(month: BudgetMonth): Map<Long, Long> =
+        categories.flatMap { shownItemsOf(it.id) }
+            .filter { !cell(it.id, month).isConfirmed }
+            .associate { it.id to (cell(it.id, month).plan ?: 0L) }
 
     // A new year's plan.
 
