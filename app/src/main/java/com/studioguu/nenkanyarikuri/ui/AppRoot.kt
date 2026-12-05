@@ -1,5 +1,6 @@
 package com.studioguu.nenkanyarikuri.ui
 
+import android.widget.Toast
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -24,6 +25,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -38,6 +40,9 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.studioguu.nenkanyarikuri.R
 import com.studioguu.nenkanyarikuri.ui.common.ScrollingPage
+import com.studioguu.nenkanyarikuri.ui.home.HomeScreen
+import com.studioguu.nenkanyarikuri.ui.ledger.LedgerViewModel
+import com.studioguu.nenkanyarikuri.ui.ledger.rememberToday
 import com.studioguu.nenkanyarikuri.ui.screens.OnboardingScreen
 import com.studioguu.nenkanyarikuri.ui.screens.PlaceholderScreen
 import com.studioguu.nenkanyarikuri.ui.settings.AccountsSection
@@ -50,6 +55,7 @@ import com.studioguu.nenkanyarikuri.ui.settings.SettingsMenuScreen
 import com.studioguu.nenkanyarikuri.ui.settings.SettingsUiState
 import com.studioguu.nenkanyarikuri.ui.settings.SettingsViewModel
 import com.studioguu.nenkanyarikuri.ui.support.LicensesScreen
+import com.studioguu.nenkanyarikuri.ui.year.YearScreen
 
 private enum class Tab(val route: String, @param:StringRes val label: Int) {
     HOME("home", R.string.tab_home),
@@ -79,7 +85,11 @@ private const val ITEM_ID = "id"
 private fun itemRoute(id: Long) = "settings/item?id=$id"
 
 @Composable
-fun AppRoot(viewModel: AppViewModel, settingsViewModel: SettingsViewModel = hiltViewModel()) {
+fun AppRoot(
+    viewModel: AppViewModel,
+    settingsViewModel: SettingsViewModel = hiltViewModel(),
+    ledgerViewModel: LedgerViewModel = hiltViewModel(),
+) {
     val onboardingDone by viewModel.onboardingDone.collectAsStateWithLifecycle()
     val settingsState by settingsViewModel.state.collectAsStateWithLifecycle()
     Surface(Modifier.fillMaxSize()) {
@@ -88,7 +98,7 @@ fun AppRoot(viewModel: AppViewModel, settingsViewModel: SettingsViewModel = hilt
             false -> settingsState?.let {
                 OnboardingScreen(it, settingsViewModel, onFinish = viewModel::finishOnboarding)
             }
-            true -> MainScaffold(settingsState, settingsViewModel)
+            true -> MainScaffold(settingsState, settingsViewModel, ledgerViewModel)
         }
     }
 }
@@ -98,8 +108,11 @@ fun AppRoot(viewModel: AppViewModel, settingsViewModel: SettingsViewModel = hilt
 private fun MainScaffold(
     state: SettingsUiState?,
     viewModel: SettingsViewModel,
+    ledgerViewModel: LedgerViewModel,
     navController: NavHostController = rememberNavController(),
 ) {
+    val ledger by ledgerViewModel.data.collectAsStateWithLifecycle()
+    val context = LocalContext.current
     val backStackEntry by navController.currentBackStackEntryAsState()
     val route = backStackEntry?.destination?.route
     val currentTab = Tab.entries.firstOrNull { it.route == route }
@@ -168,9 +181,24 @@ private fun MainScaffold(
             startDestination = Tab.HOME.route,
             modifier = Modifier.padding(padding).consumeWindowInsets(padding).imePadding(),
         ) {
-            Tab.entries.forEach { tab ->
-                composable(tab.route) { PlaceholderScreen() }
+            composable(Tab.HOME.route) {
+                val today = rememberToday()
+                ledger?.let { data ->
+                    HomeScreen(
+                        data,
+                        today,
+                        onOpenSettings = { navController.navigate(SETTINGS_ROUTE) { launchSingleTop = true } },
+                        // The actual-amounts screen is not built yet; it will open at this month.
+                        onEnterActuals = { Toast.makeText(context, R.string.coming_soon, Toast.LENGTH_SHORT).show() },
+                    )
+                }
             }
+            composable(Tab.YEAR.route) {
+                val today = rememberToday()
+                ledger?.let { YearScreen(it, today, ledgerViewModel) }
+            }
+            composable(Tab.ACTUAL.route) { PlaceholderScreen() }
+            composable(Tab.COMPARE.route) { PlaceholderScreen() }
             composable(SETTINGS_ROUTE) {
                 if (state != null) {
                     SettingsMenuScreen(state, viewModel) { entry ->
