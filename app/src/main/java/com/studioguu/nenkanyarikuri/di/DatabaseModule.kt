@@ -6,7 +6,7 @@ import com.studioguu.nenkanyarikuri.data.backup.ImportBackupStore
 import com.studioguu.nenkanyarikuri.data.backup.NoImportBackupStore
 import com.studioguu.nenkanyarikuri.data.local.AppDatabase
 import com.studioguu.nenkanyarikuri.data.local.InitialData
-import com.studioguu.nenkanyarikuri.data.local.MIGRATION_1_2
+import com.studioguu.nenkanyarikuri.data.local.ALL_MIGRATIONS
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -22,7 +22,7 @@ object DatabaseModule {
     fun database(@ApplicationContext context: Context): AppDatabase =
         Room.databaseBuilder(context, AppDatabase::class.java, AppDatabase.NAME)
             .addCallback(InitialData(context))
-            .addMigrations(MIGRATION_1_2)
+            .addMigrations(*ALL_MIGRATIONS)
             .build()
 
     @Provides

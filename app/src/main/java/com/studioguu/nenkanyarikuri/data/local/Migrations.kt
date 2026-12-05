@@ -19,3 +19,14 @@ val MIGRATION_1_2 = object : Migration(1, 2) {
         )
     }
 }
+
+/** The years whose plan the user chose not to copy from the year before. */
+val MIGRATION_2_3 = object : Migration(2, 3) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `skipped_copy_year` (`year` INTEGER NOT NULL, PRIMARY KEY(`year`))",
+        )
+    }
+}
+
+val ALL_MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3)

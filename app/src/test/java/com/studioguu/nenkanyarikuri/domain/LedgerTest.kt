@@ -1,0 +1,253 @@
+package com.studioguu.nenkanyarikuri.domain
+
+import com.studioguu.nenkanyarikuri.domain.HolidayShift.NEXT_BUSINESS_DAY
+import com.studioguu.nenkanyarikuri.domain.HolidayShift.PREVIOUS_BUSINESS_DAY
+import java.time.LocalDate
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class LedgerTest {
+    private val pay = LedgerCategory(1, "収入", true, 0)
+    private val spend = LedgerCategory(2, "支出", false, 1)
+    private val save = LedgerCategory(3, "貯蓄", false, 2)
+    private val bank = LedgerAccount(1, "銀行", 0)
+    private val other = LedgerAccount(2, "別の銀行", 1)
+
+    private val salary = LedgerItem(1, "給料", 1, accountId = 1)
+    private val rent = LedgerItem(2, "家賃", 2, accountId = 1, sortOrder = 0)
+    private val card = LedgerItem(3, "カード", 2, accountId = 1, isCard = true, sortOrder = 1)
+    private val old = LedgerItem(4, "やめた保険", 2, accountId = 2, isActive = false, sortOrder = 2)
+    private val fund = LedgerItem(5, "積立", 3, accountId = 2)
+    private val allItems = listOf(salary, rent, card, old, fund)
+
+    private val november = BudgetMonth(2026, 11)
+    private val december = BudgetMonth(2026, 12)
+    private val january = BudgetMonth(2027, 1)
+
+    private fun plan(item: LedgerItem, month: BudgetMonth, amount: Long) = LedgerEntry(item.id, month, false, amount)
+
+    private fun actual(item: LedgerItem, month: BudgetMonth, amount: Long) = LedgerEntry(item.id, month, true, amount)
+
+    /** November to January, the same plan each month. */
+    private val plans = listOf(november, december, january).flatMap {
+        listOf(plan(salary, it, 300_000), plan(rent, it, 80_000), plan(card, it, 30_000), plan(old, it, 5_000), plan(fund, it, 20_000))
+    }
+
+    private fun ledger(
+        entries: List<LedgerEntry> = plans,
+        today: LocalDate = LocalDate.of(2026, 12, 5),
+        rule: MonthRule = MonthRule(),
+        cards: Boolean = true,
+        threshold: Int = 10,
+        items: List<LedgerItem> = allItems,
+    ) = Ledger(listOf(pay, spend, save), listOf(bank, other), items, entries, rule, today, cards, threshold)
+
+    @Test
+    fun unconfirmedIsThePlanNowAndLaterButNothingOnceOver() {
+        val l = ledger()
+        assertEquals(0L, l.cell(rent.id, november).expected)
+        assertEquals(80_000L, l.cell(rent.id, december).expected)
+        assertEquals(80_000L, l.cell(rent.id, january).expected)
+        // The plan itself is untouched.
+        assertEquals(80_000L, l.cell(rent.id, november).plan)
+    }
+
+    @Test
+    fun anActualWinsInAnyMonthAndZeroIsAnActual() {
+        val l = ledger(plans + actual(rent, november, 81_000) + actual(rent, december, 0) + actual(rent, january, 90_000))
+        assertEquals(81_000L, l.cell(rent.id, november).expected)
+        assertEquals(0L, l.cell(rent.id, december).expected)
+        assertTrue(l.cell(rent.id, december).isConfirmed)
+        assertEquals(90_000L, l.cell(rent.id, january).expected)
+    }
+
+    @Test
+    fun anEmptyPlanCountsAsNothing() {
+        val l = ledger(emptyList())
+        assertNull(l.cell(rent.id, december).plan)
+        assertEquals(0L, l.cell(rent.id, december).expected)
+        assertEquals(Amounts(), l.free(december))
+    }
+
+    @Test
+    fun theCurrentMonthFollowsTheStartDayAndItsShift() {
+        // 25th, named after the starting month: on 12/24 it is still November.
+        val plain = MonthRule(25)
+        assertEquals(november, ledger(today = LocalDate.of(2026, 12, 24), rule = plain).currentMonth)
+        assertEquals(december, ledger(today = LocalDate.of(2026, 12, 25), rule = plain).currentMonth)
+        // 2027/12/25 is a Saturday: moved back, December begins on the 24th; moved on, on the 27th.
+        val earlier = MonthRule(25, PREVIOUS_BUSINESS_DAY)
+        val later = MonthRule(25, NEXT_BUSINESS_DAY)
+        val day = LocalDate.of(2027, 12, 24)
+        assertEquals(BudgetMonth(2027, 12), ledger(today = day, rule = earlier).currentMonth)
+        assertEquals(BudgetMonth(2027, 11), ledger(today = day, rule = later).currentMonth)
+        assertTrue(ledger(today = day, rule = earlier).isPast(BudgetMonth(2027, 11)))
+        assertFalse(ledger(today = day, rule = later).isPast(BudgetMonth(2027, 11)))
+    }
+
+    @Test
+    fun theLastDayOfAMonthIsStillNotOver() {
+        val end = MonthRule(MonthRule.MONTH_END)
+        val l = ledger(today = LocalDate.of(2026, 12, 30), rule = end)
+        assertEquals(november, l.currentMonth)
+        assertEquals(80_000L, l.cell(rent.id, november).expected)
+        assertEquals(0L, ledger(today = LocalDate.of(2026, 12, 31), rule = end).cell(rent.id, november).expected)
+    }
+
+    @Test
+    fun totalsByCategoryIncomeOutflowAndFree() {
+        val l = ledger(plans + actual(rent, december, 85_000))
+        assertEquals(Amounts(115_000, 120_000), l.amounts(l.itemsOf(spend.id), december))
+        assertEquals(Amounts(300_000, 300_000), l.amounts(l.income(), december))
+        assertEquals(Amounts(135_000, 140_000), l.amounts(l.outflow(), december))
+        assertEquals(Amounts(165_000, 160_000), l.free(december))
+        // Over and unconfirmed: nothing happened.
+        assertEquals(Amounts(165_000, 0), l.free(november))
+    }
+
+    @Test
+    fun theFreeAllowanceMayBeNegative() {
+        val l = ledger(listOf(plan(salary, december, 10), plan(rent, december, 30)))
+        assertEquals(Amounts(-20, -20), l.free(december))
+    }
+
+    @Test
+    fun accountsTakeWhatIsPaidFromThemCardsIncluded() {
+        val l = ledger()
+        // Rent and the card bill; the salary arriving there is not part of what has to be moved in.
+        assertEquals(Amounts(110_000, 110_000), l.amounts(l.paidFrom(bank.id), december))
+        assertEquals(Amounts(25_000, 25_000), l.amounts(l.paidFrom(other.id), december))
+    }
+
+    @Test
+    fun withCardsOffTheyLeaveEverySum() {
+        val l = ledger(plans + actual(card, november, 40_000), cards = false)
+        assertEquals(listOf(rent, old), l.itemsOf(spend.id))
+        assertEquals(Amounts(105_000, 105_000), l.amounts(l.outflow(), december))
+        assertEquals(Amounts(195_000, 195_000), l.free(december))
+        assertEquals(Amounts(80_000, 80_000), l.amounts(l.paidFrom(bank.id), december))
+        assertTrue(l.cards().isEmpty())
+        assertNull(l.compare(card.id, november))
+        assertEquals(2, l.unconfirmedCount(l.outflow(), december))
+    }
+
+    @Test
+    fun itemsNoLongerInUseCountButAreNotShownOrWaitedFor() {
+        val l = ledger()
+        assertEquals(listOf(rent, card), l.shownItemsOf(spend.id))
+        assertEquals(115_000L, l.amounts(l.itemsOf(spend.id), december).plan)
+        assertEquals(25_000L, l.amounts(l.paidFrom(other.id), december).expected)
+        assertEquals(3, l.unconfirmedCount(l.outflow(), december))
+    }
+
+    @Test
+    fun yearTotalsAddTwelveMonths() {
+        val year = (1..12).map { plan(rent, BudgetMonth(2026, it), 1_000) } + actual(rent, BudgetMonth(2026, 1), 700)
+        val l = ledger(year)
+        // January confirmed, February to November over and unconfirmed, December still to come.
+        assertEquals(Amounts(12_000, 1_700), l.yearAmounts(2026) { l.amounts(listOf(rent), it) })
+    }
+
+    @Test
+    fun onlyConfirmedAndPastCellsAreCompared() {
+        val l = ledger(plans + actual(rent, december, 100_000))
+        assertNull(l.compare(salary.id, december))
+        assertNull(l.compare(salary.id, january))
+        val over = l.compare(salary.id, november)!!
+        assertEquals(-300_000L, over.difference)
+        assertEquals(0L, over.percent)
+        assertTrue(over.exceeds)
+        val confirmed = l.compare(rent.id, december)!!
+        assertEquals(20_000L, confirmed.difference)
+        assertEquals(125L, confirmed.percent)
+    }
+
+    @Test
+    fun aPastCellWithNoAmountsAtAllIsNotCompared() {
+        assertNull(ledger(emptyList()).compare(rent.id, november))
+    }
+
+    @Test
+    fun theThresholdIsPassedOnlyBeyondIt() {
+        fun of(amount: Long, threshold: Int = 10) =
+            ledger(listOf(plan(rent, december, 1_000), actual(rent, december, amount)), threshold = threshold)
+                .compare(rent.id, december)!!
+        assertFalse(of(1_100).exceeds)
+        assertTrue(of(1_101).exceeds)
+        assertFalse(of(900).exceeds)
+        assertTrue(of(899).exceeds)
+        assertFalse(of(1_250, threshold = 25).exceeds)
+    }
+
+    @Test
+    fun withoutAPlanThereIsADifferenceButNoShare() {
+        for (planned in listOf(null, 0L)) {
+            val entries = listOfNotNull(planned?.let { plan(rent, december, it) }, actual(rent, december, 500))
+            val result = ledger(entries).compare(rent.id, december)!!
+            assertEquals(500L, result.difference)
+            assertNull(result.percent)
+            assertFalse(result.exceeds)
+            assertTrue(result.isUnplanned)
+        }
+    }
+
+    @Test
+    fun sumsAreComparedOverTheComparedCellsOnly() {
+        val l = ledger(plans + actual(rent, december, 90_000))
+        // November: all three spending items, being over. December: rent alone, being confirmed.
+        val month = l.compare(l.itemsOf(spend.id), listOf(december))!!
+        assertEquals(80_000L, month.plan)
+        assertEquals(90_000L, month.actual)
+        val year = l.compare(l.itemsOf(spend.id), Ledger.monthsOf(2026))!!
+        assertEquals(195_000L, year.plan)
+        assertEquals(90_000L, year.actual)
+        assertNull(l.compare(l.itemsOf(spend.id), listOf(january)))
+        val free = l.compareFree(listOf(december))!!
+        assertEquals(-80_000L, free.plan)
+        assertEquals(-90_000L, free.actual)
+        assertNull(free.percent)
+        assertNull(l.compareFree(listOf(january)))
+    }
+
+    @Test
+    fun lastYearsPlanIsOfferedOnlyToAnEmptyYear() {
+        val l = ledger()
+        // 2027 already has January.
+        assertFalse(l.offersCopyInto(2027, emptySet(), allItems))
+        assertTrue(l.offersCopyInto(2028, emptySet(), allItems))
+        assertFalse(l.offersCopyInto(2028, setOf(2028), allItems))
+        assertFalse(l.offersCopyInto(2029, emptySet(), allItems))
+        // Nothing to copy when only items no longer in use were planned.
+        assertFalse(ledger(listOf(plan(old, december, 1))).offersCopyInto(2027, emptySet(), allItems))
+        // Actual amounts are not a plan.
+        assertTrue(ledger(plans + actual(rent, BudgetMonth(2028, 1), 1)).offersCopyInto(2028, emptySet(), allItems))
+    }
+
+    @Test
+    fun planScopes() {
+        val from = BudgetMonth(2026, 10)
+        assertEquals(listOf(from), PlanScope.THIS_MONTH.months(from))
+        assertEquals(listOf(10, 11, 12), PlanScope.TO_DECEMBER.months(from).map { it.month })
+        assertEquals((1..12).toList(), PlanScope.WHOLE_YEAR.months(from).map { it.month })
+    }
+
+    @Test
+    fun amountsAreWrittenWithCommas() {
+        assertEquals("12,345円", formatYen(12_345))
+        assertEquals("−12,345円", formatYen(-12_345))
+        assertEquals("0円", formatYen(0))
+        assertEquals("+1,200", formatDifference(1_200))
+        assertEquals("−300", formatDifference(-300))
+        assertEquals("0", formatDifference(0))
+    }
+
+    @Test
+    fun theSplashIsCountedFromTheStartOfTheLaunch() {
+        assertEquals(2_000L, splashRemaining(launchStartedAt = 100, now = 100))
+        assertEquals(1_200L, splashRemaining(100, 900))
+        assertEquals(0L, splashRemaining(100, 5_000))
+    }
+}

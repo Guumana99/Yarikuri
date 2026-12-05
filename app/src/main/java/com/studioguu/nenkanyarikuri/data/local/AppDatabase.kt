@@ -10,8 +10,9 @@ import androidx.room.RoomDatabase
         CategoryEntity::class,
         ItemEntity::class,
         EntryEntity::class,
+        SkippedCopyYearEntity::class,
     ],
-    version = 2,
+    version = 3,
     exportSchema = true,
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -20,6 +21,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun categoryDao(): CategoryDao
     abstract fun itemDao(): ItemDao
     abstract fun entryDao(): EntryDao
+    abstract fun skippedCopyYearDao(): SkippedCopyYearDao
 
     companion object {
         const val NAME = "yarikuri.db"

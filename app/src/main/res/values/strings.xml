@@ -20,6 +20,59 @@
     <string name="reorder_hint">長押しして動かすと並び替えられます</string>
     <string name="label_with_name">%1$s：%2$s</string>
 
+    <!-- Home -->
+    <string name="home_month">%1$d月分</string>
+    <string name="home_period">%1$d年・%2$s〜%3$s</string>
+    <string name="home_previous">前の月</string>
+    <string name="home_next">次の月</string>
+    <string name="home_back_to_current">今月に戻る</string>
+    <string name="home_free">自由枠の残り（見込み）</string>
+    <string name="home_free_plan">計画 %1$s</string>
+    <string name="home_by_category">種類ごと</string>
+    <string name="home_by_account">口座ごとの移す金額</string>
+    <string name="home_cards">カードの引き落とし予定</string>
+    <string name="home_no_cards">カードの項目はありません</string>
+    <string name="home_plan">計画</string>
+    <string name="home_expected">見込み</string>
+    <string name="home_unconfirmed">未確定 %1$d件</string>
+    <string name="home_unconfirmed_all">未確定の項目 %1$d件</string>
+    <string name="home_enter_actuals">実績を入力</string>
+    <string name="home_card_account">引き落とし：%1$s</string>
+    <string name="home_setup_needed">口座と項目を登録すると、ここに集計が出ます</string>
+    <string name="home_open_settings">設定を開く</string>
+
+    <!-- Yearly table -->
+    <string name="year_value">%1$d年</string>
+    <string name="year_previous">前の年</string>
+    <string name="year_next">次の年</string>
+    <string name="year_mode_plan">計画</string>
+    <string name="year_mode_actual">実績</string>
+    <string name="year_mode_compare">比較</string>
+    <string name="year_item">項目</string>
+    <string name="year_total">合計</string>
+    <string name="year_subtotal">小計</string>
+    <string name="year_summary">まとめ</string>
+    <string name="year_income">収入合計</string>
+    <string name="year_outflow">出ていくお金の合計</string>
+    <string name="year_free">自由枠</string>
+    <string name="year_account">入金：%1$s</string>
+    <string name="year_unplanned">計画外</string>
+    <string name="year_percent">%1$d%%</string>
+    <string name="year_edit_title">%1$s・%2$d年%3$d月分</string>
+    <string name="plan_scope_month">この月だけ</string>
+    <string name="plan_scope_to_december">この月から12月まで</string>
+    <string name="plan_scope_year">12か月すべて</string>
+    <string name="plan_blank_note">空欄で保存すると、選んだ範囲の計画を消します</string>
+    <string name="actual_amount">実績の金額（円）</string>
+    <string name="actual_plan_note">計画：%1$s</string>
+    <string name="actual_no_plan_note">計画はありません</string>
+    <string name="actual_confirm_note">保存すると確定になります（0円も確定）</string>
+    <string name="actual_unconfirm">確定を取り消す</string>
+    <string name="copy_title">前の年の計画をコピーしますか？</string>
+    <string name="copy_message">%1$d年の計画を、%2$d年の同じ月にコピーします。使用中の項目だけで、実績はコピーしません。</string>
+    <string name="copy_yes">コピーする</string>
+    <string name="copy_no">コピーしない</string>
+
     <!-- Settings menu -->
     <string name="settings_title">設定</string>
     <string name="group_basic">基本</string>

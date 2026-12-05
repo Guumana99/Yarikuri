@@ -1,0 +1,94 @@
+package com.studioguu.nenkanyarikuri.ui
+
+import com.studioguu.nenkanyarikuri.domain.BudgetMonth
+import com.studioguu.nenkanyarikuri.domain.Ledger
+import com.studioguu.nenkanyarikuri.domain.LedgerAccount
+import com.studioguu.nenkanyarikuri.domain.LedgerCategory
+import com.studioguu.nenkanyarikuri.domain.LedgerEntry
+import com.studioguu.nenkanyarikuri.domain.LedgerItem
+import com.studioguu.nenkanyarikuri.domain.MonthRule
+import com.studioguu.nenkanyarikuri.ui.year.CellView
+import com.studioguu.nenkanyarikuri.ui.year.TableMode.ACTUAL
+import com.studioguu.nenkanyarikuri.ui.year.TableMode.COMPARE
+import com.studioguu.nenkanyarikuri.ui.year.TableMode.PLAN
+import com.studioguu.nenkanyarikuri.ui.year.TableRow
+import com.studioguu.nenkanyarikuri.ui.year.cellView
+import com.studioguu.nenkanyarikuri.ui.year.tableRows
+import java.time.LocalDate
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+/** What the cells of the yearly table say. Today is in December 2026. */
+class TableModelTest {
+    private val pay = LedgerCategory(1, "収入", true, 0)
+    private val spend = LedgerCategory(2, "支出", false, 1)
+    private val bank = LedgerAccount(1, "銀行", 0)
+    private val rent = LedgerItem(1, "家賃", 2, accountId = 1)
+    private val old = LedgerItem(2, "やめた保険", 2, accountId = 1, isActive = false, sortOrder = 1)
+    private val card = LedgerItem(3, "カード", 2, accountId = 1, isCard = true, sortOrder = 2)
+
+    private fun month(n: Int) = BudgetMonth(2026, n)
+
+    private fun ledger(cards: Boolean = true) = Ledger(
+        listOf(pay, spend),
+        listOf(bank),
+        listOf(rent, old, card),
+        listOf(
+            LedgerEntry(1, month(10), false, 80_000),
+            LedgerEntry(1, month(11), false, 80_000),
+            LedgerEntry(1, month(11), true, 0),
+            LedgerEntry(1, month(12), false, 80_000),
+            LedgerEntry(2, month(12), false, 5_000),
+            LedgerEntry(3, month(12), false, 1_000),
+        ),
+        MonthRule(),
+        LocalDate.of(2026, 12, 5),
+        cards,
+        10,
+    )
+
+    private fun view(row: TableRow, mode: com.studioguu.nenkanyarikuri.ui.year.TableMode, n: Int?, cards: Boolean = true) =
+        cellView(ledger(cards), row, mode, 2026, n?.let(::month))
+
+    @Test
+    fun rowsLeaveOutItemsNotInUseAndCardsWhenOff() {
+        fun names(cards: Boolean) = tableRows(ledger(cards)).filterIsInstance<TableRow.Item>().map { it.item.name }
+        assertEquals(listOf("家賃", "カード"), names(true))
+        assertEquals(listOf("家賃"), names(false))
+    }
+
+    @Test
+    fun planCells() {
+        assertEquals("80,000", view(TableRow.Item(rent), PLAN, 10).text)
+        assertEquals(CellView(), view(TableRow.Item(rent), PLAN, 9))
+        assertEquals("240,000", view(TableRow.Item(rent), PLAN, null).text)
+        // The item no longer in use is in the sums all the same.
+        assertEquals("86,000", view(TableRow.Subtotal(spend), PLAN, 12).text)
+        assertEquals("85,000", view(TableRow.Subtotal(spend), PLAN, 12, cards = false).text)
+        assertEquals("−86,000", view(TableRow.Free, PLAN, 12).text)
+        assertEquals(true, view(TableRow.Free, PLAN, 12).negative)
+        assertEquals("86,000", view(TableRow.Account(bank), PLAN, 12).text)
+    }
+
+    @Test
+    fun actualCells() {
+        // Over and unconfirmed: blank. Confirmed, zero too: the amount. Still to come: the plan, faint.
+        assertEquals(CellView(), view(TableRow.Item(rent), ACTUAL, 10))
+        assertEquals(CellView("0"), view(TableRow.Item(rent), ACTUAL, 11))
+        assertEquals(CellView("80,000", faded = true), view(TableRow.Item(rent), ACTUAL, 12))
+        assertEquals("80,000", view(TableRow.Item(rent), ACTUAL, null).text)
+        assertEquals("86,000", view(TableRow.Outflow, ACTUAL, 12).text)
+        assertEquals("0", view(TableRow.Outflow, ACTUAL, 10).text)
+    }
+
+    @Test
+    fun comparisonCells() {
+        val past = view(TableRow.Item(rent), COMPARE, 10)
+        assertEquals("−80,000", past.text)
+        assertEquals(0L, past.percent)
+        assertEquals(true, past.exceeds)
+        assertEquals(CellView(), view(TableRow.Item(rent), COMPARE, 12))
+        assertEquals("−160,000", view(TableRow.Item(rent), COMPARE, null).text)
+        assertEquals(CellView(), view(TableRow.Income, COMPARE, 10))
+    }
+}

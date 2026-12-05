@@ -7,7 +7,7 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.studioguu.nenkanyarikuri.data.local.AppDatabase
 import com.studioguu.nenkanyarikuri.data.local.InitialData
-import com.studioguu.nenkanyarikuri.data.local.MIGRATION_1_2
+import com.studioguu.nenkanyarikuri.data.local.ALL_MIGRATIONS
 import com.studioguu.nenkanyarikuri.domain.HolidayShift
 import com.studioguu.nenkanyarikuri.domain.MonthNaming
 import java.io.File
@@ -27,10 +27,10 @@ class MigrationTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
     private val name = "migration-test.db"
 
-    /** A database as version 1 made it, built from the exported schema. */
-    private fun createVersion1(fill: SQLiteDatabase.() -> Unit) {
+    /** A database as an earlier version made it, built from the exported schema. */
+    private fun createVersion(version: Int, fill: SQLiteDatabase.() -> Unit) {
         val schema = JSONObject(
-            File("schemas/com.studioguu.nenkanyarikuri.data.local.AppDatabase/1.json").readText(),
+            File("schemas/com.studioguu.nenkanyarikuri.data.local.AppDatabase/$version.json").readText(),
         ).getJSONObject("database")
         val file = context.getDatabasePath(name).also { it.parentFile?.mkdirs() }
         val db = SQLiteDatabase.openOrCreateDatabase(file, null)
@@ -47,26 +47,26 @@ class MigrationTest {
         val setup = schema.getJSONArray("setupQueries")
         for (i in 0 until setup.length()) db.execSQL(setup.getString(i))
         db.fill()
-        db.version = 1
+        db.version = version
         db.close()
     }
 
     private fun open() = Room.databaseBuilder(context, AppDatabase::class.java, name)
         .addCallback(InitialData(context))
-        .addMigrations(MIGRATION_1_2)
+        .addMigrations(*ALL_MIGRATIONS)
         .allowMainThreadQueries()
         .build()
 
     @Test
     fun version1DataSurvivesAndNewColumnsGetTheirFirstValues() = runBlocking {
-        createVersion1 {
+        createVersion(1) {
             execSQL("INSERT INTO settings VALUES (1, 25, 'END_MONTH', 1, 1)")
             execSQL("INSERT INTO account (id, name, sortOrder) VALUES (1, '銀行', 0)")
             execSQL("INSERT INTO category (id, name, direction, sortOrder) VALUES (1, '収入', 'INCOME', 0)")
             execSQL("INSERT INTO item VALUES (1, '給料', 1, 1, 0, 0, 1)")
             execSQL("INSERT INTO entry VALUES (1, 1, 202612, 'PLAN', 300000)")
         }
-        // Opening validates the migrated tables and indices against version 2.
+        // Opening validates the migrated tables and indices against the current version.
         val db = open()
         val settings = db.settingsDao().get()!!
         assertEquals(25, settings.monthStartDay)
@@ -83,6 +83,23 @@ class MigrationTest {
         assertThrows(Exception::class.java) {
             db.openHelper.writableDatabase.execSQL("INSERT INTO account (name, sortOrder) VALUES ('銀行', 1)")
         }
+        db.close()
+    }
+
+    @Test
+    fun version2GainsTheTableOfDeclinedYears() = runBlocking {
+        createVersion(2) {
+            execSQL("INSERT INTO settings VALUES (1, 31, 'END_MONTH', 1, 1, 'NEXT_BUSINESS_DAY', 25, 3, 20000, 0)")
+            execSQL("INSERT INTO category (id, name, direction, sortOrder) VALUES (1, '支出', 'OUTFLOW', 0)")
+            execSQL("INSERT INTO item VALUES (1, '家賃', 1, NULL, 0, 0, 1)")
+            execSQL("INSERT INTO entry VALUES (1, 1, 202612, 'ACTUAL', 80000)")
+        }
+        val db = open()
+        assertEquals(25, db.settingsDao().get()!!.compareThreshold)
+        assertEquals(80000L, db.entryDao().observeAll().first().single().amount)
+        assertEquals(emptyList<Int>(), db.skippedCopyYearDao().observeAll().first())
+        db.skippedCopyYearDao().add(2027)
+        assertEquals(listOf(2027), db.skippedCopyYearDao().observeAll().first())
         db.close()
     }
 

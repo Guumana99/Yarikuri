@@ -23,12 +23,14 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
+import com.studioguu.nenkanyarikuri.data.AmountRepository
 import com.studioguu.nenkanyarikuri.data.ItemDraft
 import com.studioguu.nenkanyarikuri.data.RegistryRepository
 import com.studioguu.nenkanyarikuri.data.SettingsRepository
 import com.studioguu.nenkanyarikuri.data.backup.NoImportBackupStore
 import com.studioguu.nenkanyarikuri.data.local.AppDatabase
 import com.studioguu.nenkanyarikuri.data.local.InitialData
+import com.studioguu.nenkanyarikuri.ui.ledger.LedgerViewModel
 import com.studioguu.nenkanyarikuri.ui.settings.ITEM_AMOUNT_TAG
 import com.studioguu.nenkanyarikuri.ui.settings.ITEM_NAME_TAG
 import com.studioguu.nenkanyarikuri.ui.settings.ITEM_SAVE_TAG
@@ -66,7 +68,8 @@ class ScreensTest {
     private fun start() {
         val app = AppViewModel(settings)
         val viewModel = SettingsViewModel(settings, registry, NoImportBackupStore())
-        compose.setContent { YarikuriTheme { AppRoot(app, viewModel) } }
+        val ledger = LedgerViewModel(settings, registry, AmountRepository(db))
+        compose.setContent { YarikuriTheme { AppRoot(app, viewModel, ledger) } }
     }
 
     private fun waitFor(text: String) = compose.waitUntil(10_000) {
@@ -87,7 +90,7 @@ class ScreensTest {
     private fun openSettings() {
         runBlocking { settings.setOnboardingDone() }
         start()
-        waitFor("準備中")
+        waitFor("自由枠の残り")
         compose.onNodeWithContentDescription("設定").performClick()
         waitFor("月の区切り")
     }
