@@ -37,6 +37,9 @@ interface AccountDao {
     @Delete
     suspend fun delete(account: AccountEntity)
 
+    @Query("DELETE FROM account")
+    suspend fun deleteAll()
+
     @Query("UPDATE account SET sortOrder = :sortOrder WHERE id = :id")
     suspend fun setOrder(id: Long, sortOrder: Int)
 }
@@ -57,6 +60,9 @@ interface CategoryDao {
 
     @Delete
     suspend fun delete(category: CategoryEntity)
+
+    @Query("DELETE FROM category")
+    suspend fun deleteAll()
 
     @Query("UPDATE category SET sortOrder = :sortOrder WHERE id = :id")
     suspend fun setOrder(id: Long, sortOrder: Int)
@@ -79,6 +85,9 @@ interface ItemDao {
     @Delete
     suspend fun delete(item: ItemEntity)
 
+    @Query("DELETE FROM item")
+    suspend fun deleteAll()
+
     @Query("UPDATE item SET sortOrder = :sortOrder WHERE id = :id")
     suspend fun setOrder(id: Long, sortOrder: Int)
 }
@@ -95,6 +104,12 @@ interface EntryDao {
 
     @Query("SELECT * FROM entry")
     fun observeAll(): Flow<List<EntryEntity>>
+
+    @Query("SELECT * FROM entry")
+    suspend fun all(): List<EntryEntity>
+
+    @Query("DELETE FROM entry")
+    suspend fun deleteAll()
 
     @Query("DELETE FROM entry WHERE itemId = :itemId AND yearMonth = :yearMonth AND kind = :kind")
     suspend fun remove(itemId: Long, yearMonth: Int, kind: EntryKind)
@@ -124,6 +139,12 @@ interface EntryDao {
 interface SkippedCopyYearDao {
     @Query("SELECT year FROM skipped_copy_year")
     fun observeAll(): Flow<List<Int>>
+
+    @Query("SELECT year FROM skipped_copy_year ORDER BY year")
+    suspend fun all(): List<Int>
+
+    @Query("DELETE FROM skipped_copy_year")
+    suspend fun deleteAll()
 
     @Query("INSERT OR IGNORE INTO skipped_copy_year (year) VALUES (:year)")
     suspend fun add(year: Int)
