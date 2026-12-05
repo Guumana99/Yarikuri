@@ -47,6 +47,8 @@ import com.studioguu.nenkanyarikuri.R
 import com.studioguu.nenkanyarikuri.domain.Rules
 import com.studioguu.nenkanyarikuri.domain.SaveError
 
+private val MENU_MAX_HEIGHT = 336.dp
+
 /** How faint something that cannot be chosen is drawn. */
 const val DISABLED_ALPHA = 0.38f
 
@@ -155,7 +157,13 @@ fun <T> ChoiceField(
                 Text(text(selected), modifier = Modifier.weight(1f))
                 Icon(Icons.Filled.ArrowDropDown, contentDescription = label)
             }
-            DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            // Held low: a long menu (the start days) otherwise runs under the bottom of the screen,
+            // out of reach of its last entries.
+            DropdownMenu(
+                expanded = open,
+                onDismissRequest = { open = false },
+                modifier = Modifier.heightIn(max = MENU_MAX_HEIGHT),
+            ) {
                 choices.forEach { choice ->
                     DropdownMenuItem(
                         text = { Text(text(choice)) },
