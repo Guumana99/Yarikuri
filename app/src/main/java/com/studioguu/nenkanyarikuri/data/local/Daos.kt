@@ -93,6 +93,16 @@ interface EntryDao {
     @Query("SELECT DISTINCT itemId FROM entry")
     fun observeItemsWithAmounts(): Flow<List<Long>>
 
+    @Query("SELECT * FROM entry")
+    fun observeAll(): Flow<List<EntryEntity>>
+
+    @Query("DELETE FROM entry WHERE itemId = :itemId AND yearMonth = :yearMonth AND kind = :kind")
+    suspend fun remove(itemId: Long, yearMonth: Int, kind: EntryKind)
+
+    /** Plans of the months [from]..[to] (yyyyMM). */
+    @Query("SELECT * FROM entry WHERE kind = 'PLAN' AND yearMonth BETWEEN :from AND :to")
+    suspend fun plansBetween(from: Int, to: Int): List<EntryEntity>
+
     @Query("SELECT COUNT(*) FROM entry WHERE itemId = :itemId")
     suspend fun countOf(itemId: Long): Int
 
@@ -105,4 +115,13 @@ interface EntryDao {
 
     @Delete
     suspend fun delete(entry: EntryEntity)
+}
+
+@Dao
+interface SkippedCopyYearDao {
+    @Query("SELECT year FROM skipped_copy_year")
+    fun observeAll(): Flow<List<Int>>
+
+    @Query("INSERT OR IGNORE INTO skipped_copy_year (year) VALUES (:year)")
+    suspend fun add(year: Int)
 }

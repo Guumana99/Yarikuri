@@ -109,3 +109,9 @@ data class EntryEntity(
     /** Yen. */
     val amount: Long,
 )
+
+/** A year the user declined to copy last year's plan into; it is not offered again. */
+@Entity(tableName = "skipped_copy_year")
+data class SkippedCopyYearEntity(
+    @PrimaryKey(autoGenerate = false) val year: Int,
+)
