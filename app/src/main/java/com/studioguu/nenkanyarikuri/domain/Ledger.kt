@@ -170,10 +170,15 @@ class Ledger(
         return Comparison(totals.first, totals.second, threshold, isIncome)
     }
 
-    /** The free allowance as planned against as it turned out, over the confirmed cells. */
+    /**
+     * The free allowance as planned against as it turned out. Only the months with everything
+     * confirmed take part: a month entered in part would show an allowance nobody has. Null when
+     * there is no such month.
+     */
     fun compareFree(months: List<BudgetMonth>): Comparison? {
-        val income = totals(incomeItems, months)
-        val outflow = totals(outflowItems, months)
+        val complete = months.filter(::isFreeComplete)
+        val income = totals(incomeItems, complete)
+        val outflow = totals(outflowItems, complete)
         if (income == null && outflow == null) return null
         return Comparison(
             (income?.first ?: 0L) - (outflow?.first ?: 0L),
@@ -182,6 +187,28 @@ class Ledger(
             isIncome = true,
         )
     }
+
+    /**
+     * Whether every item with a figure in [month], planned or actual, is confirmed. Items no longer
+     * in use count too; items with neither figure do not.
+     */
+    fun isFreeComplete(month: BudgetMonth): Boolean {
+        val cells = figures(month)
+        return cells.isNotEmpty() && cells.all { it.isConfirmed }
+    }
+
+    /**
+     * Whether the comparison of the free allowance of [month] is held back, and said to be: some
+     * item is still unconfirmed, in a month that is over or has been entered in part. A month from
+     * now on with nothing entered yet is simply not compared.
+     */
+    fun isFreeIncomplete(month: BudgetMonth): Boolean {
+        val cells = figures(month)
+        return cells.any { !it.isConfirmed } && (isPast(month) || cells.any { it.isConfirmed })
+    }
+
+    private fun figures(month: BudgetMonth): List<Cell> =
+        items.map { cell(it.id, month) }.filter { it.plan != null || it.actual != null }
 
     /** A planned amount whose month went by without an actual being entered. */
     fun isNotEntered(itemId: Long, month: BudgetMonth): Boolean {

@@ -186,10 +186,63 @@ class LedgerTest {
         assertEquals(80_000L, rentYear.plan)
         assertEquals(70_000L, rentYear.actual)
         assertNull(l.compare(l.income(), Ledger.monthsOf(2026), true))
-        val free = l.compareFree(listOf(november))!!
-        assertEquals(-80_000L, free.plan)
-        assertEquals(-70_000L, free.actual)
+        // The free allowance waits for the whole month.
+        assertNull(l.compareFree(listOf(november)))
         assertNull(l.compareFree(listOf(january)))
+    }
+
+    private fun confirmedAll(month: BudgetMonth, items: List<LedgerItem> = allItems) = items.map {
+        actual(it, month, plans.first { p -> p.itemId == it.id && p.month == month }.amount)
+    }
+
+    @Test
+    fun theFreeAllowanceIsNotComparedUntilTheWholeMonthIsConfirmed() {
+        // All but the item no longer in use: it counts too.
+        val partly = ledger(plans + confirmedAll(november, allItems - old))
+        assertFalse(partly.isFreeComplete(november))
+        assertTrue(partly.isFreeIncomplete(november))
+        assertNull(partly.compareFree(listOf(november)))
+
+        val whole = ledger(plans + confirmedAll(november))
+        assertTrue(whole.isFreeComplete(november))
+        assertFalse(whole.isFreeIncomplete(november))
+        val free = whole.compareFree(listOf(november))!!
+        assertEquals(165_000L, free.plan)
+        assertEquals(165_000L, free.actual)
+    }
+
+    @Test
+    fun withTheCardFeatureOffCardsDoNotHoldTheFreeAllowanceBack() {
+        val entries = plans + confirmedAll(november, allItems - card)
+        assertNull(ledger(entries).compareFree(listOf(november)))
+        assertEquals(195_000L, ledger(entries, cards = false).compareFree(listOf(november))!!.actual)
+    }
+
+    @Test
+    fun itemsWithNeitherPlanNorActualAreNotWaitedFor() {
+        val l = ledger(listOf(plan(salary, november, 1_000), actual(salary, november, 1_000), actual(rent, november, 400)))
+        assertTrue(l.isFreeComplete(november))
+        assertEquals(600L, l.compareFree(listOf(november))!!.actual)
+        // A month without any figure has nothing to compare and nothing to wait for.
+        assertFalse(l.isFreeComplete(january))
+        assertFalse(l.isFreeIncomplete(january))
+    }
+
+    @Test
+    fun aMonthFromNowOnIsSaidToBeIncompleteOnlyOnceEntryHasBegun() {
+        assertTrue(ledger().isFreeIncomplete(november))
+        assertFalse(ledger().isFreeIncomplete(december))
+        assertFalse(ledger().isFreeIncomplete(january))
+        assertTrue(ledger(plans + actual(rent, december, 80_000)).isFreeIncomplete(december))
+    }
+
+    @Test
+    fun theYearsFreeAllowanceAddsUpTheWholeMonthsOnly() {
+        val l = ledger(plans + confirmedAll(november) + actual(rent, december, 0))
+        val year = l.compareFree(Ledger.monthsOf(2026))!!
+        assertEquals(165_000L, year.plan)
+        assertEquals(165_000L, year.actual)
+        assertNull(ledger(plans + actual(rent, december, 0)).compareFree(Ledger.monthsOf(2026)))
     }
 
     private fun toneOf(item: LedgerItem, planned: Long?, entered: Long, threshold: Int = 10): Tone {

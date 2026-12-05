@@ -14,6 +14,8 @@ data class CompareLine(
     val actual: String? = null,
     /** A planned month went by without an actual amount. */
     val notEntered: Boolean = false,
+    /** The free allowance of a month is held back while something is unconfirmed. */
+    val incomplete: Boolean = false,
     val difference: String? = null,
     val percent: Long? = null,
     val unplanned: Boolean = false,
@@ -36,6 +38,9 @@ fun compareLine(ledger: Ledger, row: TableRow, months: List<BudgetMonth>): Compa
             unplanned = row is TableRow.Item && result.isUnplanned,
             tone = result.tone,
         )
+    }
+    if (row == TableRow.Free) {
+        return CompareLine(incomplete = months.singleOrNull()?.let(ledger::isFreeIncomplete) == true)
     }
     if (row !is TableRow.Item) return CompareLine()
     val plan = months.singleOrNull()?.let { ledger.cell(row.item.id, it).plan }

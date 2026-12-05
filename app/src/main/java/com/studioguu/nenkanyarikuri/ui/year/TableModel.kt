@@ -58,6 +58,8 @@ data class CellView(
     val tone: Tone = Tone.NEUTRAL,
     /** In the comparison, a month that went by without an actual amount. */
     val notEntered: Boolean = false,
+    /** In the comparison, a free allowance held back while something is unconfirmed. */
+    val incomplete: Boolean = false,
 )
 
 /** The items a row sums up. */
@@ -94,7 +96,8 @@ fun cellView(ledger: Ledger, row: TableRow, mode: TableMode, year: Int, month: B
         val result = rowComparison(ledger, row, months)
         if (result != null) return comparisonView(result, isItem = row is TableRow.Item)
         val missed = row is TableRow.Item && month != null && ledger.isNotEntered(row.item.id, month)
-        return CellView(notEntered = missed, faded = missed)
+        val incomplete = row == TableRow.Free && month != null && ledger.isFreeIncomplete(month)
+        return CellView(notEntered = missed, incomplete = incomplete, faded = missed || incomplete)
     }
     val items = itemsOf(ledger, row)
     if (row is TableRow.Item) return itemView(ledger, row.item, mode, months, isTotal = month == null)
