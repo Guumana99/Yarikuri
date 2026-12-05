@@ -103,6 +103,9 @@ interface EntryDao {
     @Query("SELECT * FROM entry WHERE kind = 'PLAN' AND yearMonth BETWEEN :from AND :to")
     suspend fun plansBetween(from: Int, to: Int): List<EntryEntity>
 
+    @Query("SELECT COUNT(*) FROM entry WHERE itemId = :itemId AND yearMonth = :yearMonth AND kind = :kind")
+    suspend fun countOf(itemId: Long, yearMonth: Int, kind: EntryKind): Int
+
     @Query("SELECT COUNT(*) FROM entry WHERE itemId = :itemId")
     suspend fun countOf(itemId: Long): Int
 

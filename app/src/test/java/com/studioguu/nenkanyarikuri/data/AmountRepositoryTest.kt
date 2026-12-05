@@ -11,10 +11,14 @@ import com.studioguu.nenkanyarikuri.data.local.InitialData
 import com.studioguu.nenkanyarikuri.domain.BudgetMonth
 import com.studioguu.nenkanyarikuri.domain.PlanScope
 import com.studioguu.nenkanyarikuri.domain.SaveError
+import com.studioguu.nenkanyarikuri.domain.StoreReviewRule
+import java.time.LocalDate
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
@@ -118,6 +122,28 @@ class AmountRepositoryTest {
         amounts.setPlan(rent, BudgetMonth(2027, 3), PlanScope.THIS_MONTH, 11)
         amounts.copyPlanInto(2027)
         assertEquals(11L, stored(PLAN)[202703])
+    }
+
+    @Test
+    fun confirmingTheRestLeavesWhatIsConfirmed() = runBlocking {
+        amounts.confirm(rent, october, 5)
+        assertEquals(1, amounts.confirmAll(october, mapOf(rent to 80_000L, old to 0L)))
+        assertEquals(mapOf(202610 to 5L), stored(ACTUAL))
+        assertEquals(mapOf(202610 to 0L), stored(ACTUAL, old))
+        assertEquals(0, amounts.confirmAll(october, mapOf(rent to 80_000L, old to 0L)))
+    }
+
+    @Test
+    fun aReviewIsAskedForOnceAfterEnoughDaysOfUse() = runBlocking {
+        val settings = SettingsRepository(db)
+        settings.setOnboardingDone()
+        val now = 100L * StoreReviewRule.PAUSE_MILLIS
+        (1..4).forEach { settings.prepare(LocalDate.of(2026, 12, it)) }
+        assertFalse(settings.claimReviewRequest(now))
+        settings.prepare(LocalDate.of(2026, 12, 5))
+        assertTrue(settings.claimReviewRequest(now))
+        assertFalse(settings.claimReviewRequest(now + 1))
+        assertTrue(settings.claimReviewRequest(now + StoreReviewRule.PAUSE_MILLIS))
     }
 
     @Test
