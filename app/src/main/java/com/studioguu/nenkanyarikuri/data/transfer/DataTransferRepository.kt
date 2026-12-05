@@ -118,7 +118,9 @@ class DataTransferRepository @Inject constructor(
         val settings = db.settingsDao().get() ?: SettingsEntity()
         val accounts = db.accountDao().all()
         val categories = db.categoryDao().all()
-        val items = db.itemDao().all()
+        // Category by category, as the screens list them, so that the file reads that way too.
+        val categoryPosition = categories.withIndex().associate { it.value.id to it.index }
+        val items = db.itemDao().all().sortedBy { categoryPosition[it.categoryId] }
         val accountNames = accounts.associate { it.id to it.name }
         val categoryNames = categories.associate { it.id to it.name }
         val position = items.withIndex().associate { it.value.id to it.index }
