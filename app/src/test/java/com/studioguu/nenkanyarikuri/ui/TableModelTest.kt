@@ -7,6 +7,9 @@ import com.studioguu.nenkanyarikuri.domain.LedgerCategory
 import com.studioguu.nenkanyarikuri.domain.LedgerEntry
 import com.studioguu.nenkanyarikuri.domain.LedgerItem
 import com.studioguu.nenkanyarikuri.domain.MonthRule
+import com.studioguu.nenkanyarikuri.domain.Tone
+import com.studioguu.nenkanyarikuri.ui.compare.CompareLine
+import com.studioguu.nenkanyarikuri.ui.compare.compareLine
 import com.studioguu.nenkanyarikuri.ui.year.CellView
 import com.studioguu.nenkanyarikuri.ui.year.TableMode.ACTUAL
 import com.studioguu.nenkanyarikuri.ui.year.TableMode.COMPARE
@@ -83,12 +86,36 @@ class TableModelTest {
 
     @Test
     fun comparisonCells() {
-        val past = view(TableRow.Item(rent), COMPARE, 10)
-        assertEquals("−80,000", past.text)
-        assertEquals(0L, past.percent)
-        assertEquals(true, past.exceeds)
+        // October went by without being entered; November was confirmed at zero.
+        assertEquals(CellView(faded = true, notEntered = true), view(TableRow.Item(rent), COMPARE, 10))
+        val confirmed = view(TableRow.Item(rent), COMPARE, 11)
+        assertEquals("−80,000", confirmed.text)
+        assertEquals(0L, confirmed.percent)
+        // Less going out than planned is welcome.
+        assertEquals(Tone.GOOD, confirmed.tone)
+        assertEquals(false, confirmed.negative)
         assertEquals(CellView(), view(TableRow.Item(rent), COMPARE, 12))
-        assertEquals("−160,000", view(TableRow.Item(rent), COMPARE, null).text)
+        // Sums and totals take the confirmed month alone.
+        assertEquals("−80,000", view(TableRow.Item(rent), COMPARE, null).text)
+        assertEquals(CellView(), view(TableRow.Subtotal(spend), COMPARE, 10))
+        assertEquals("−80,000", view(TableRow.Outflow, COMPARE, null).text)
+        assertEquals(Tone.GOOD, view(TableRow.Account(bank), COMPARE, 11).tone)
+        // More left over than planned is welcome too.
+        assertEquals("+80,000", view(TableRow.Free, COMPARE, 11).text)
         assertEquals(CellView(), view(TableRow.Income, COMPARE, 10))
+    }
+
+    @Test
+    fun comparisonLines() {
+        val l = ledger()
+        assertEquals(CompareLine(plan = "80,000", notEntered = true), compareLine(l, TableRow.Item(rent), listOf(month(10))))
+        // Still to come: the plan, and no actual to speak of.
+        assertEquals(CompareLine(plan = "80,000"), compareLine(l, TableRow.Item(rent), listOf(month(12))))
+        val year = compareLine(l, TableRow.Item(rent), Ledger.monthsOf(2026))
+        assertEquals("80,000", year.plan)
+        assertEquals("0", year.actual)
+        assertEquals("−80,000", year.difference)
+        assertEquals(CompareLine(), compareLine(l, TableRow.Subtotal(spend), listOf(month(10))))
+        assertEquals(CompareLine(notEntered = true), compareLine(l, TableRow.Item(rent), Ledger.monthsOf(2026).take(10)))
     }
 }

@@ -73,6 +73,33 @@
     <string name="copy_yes">コピーする</string>
     <string name="copy_no">コピーしない</string>
 
+    <!-- Actual amounts -->
+    <string name="actual_remaining">未確定 %1$d件</string>
+    <string name="actual_confirm_all">残りをまとめて確定</string>
+    <string name="actual_confirm_all_message">未確定の%1$d件を計画の値で確定します</string>
+    <string name="actual_confirm_all_action">確定する</string>
+    <string name="actual_nothing_left">未確定の項目はありません</string>
+    <string name="actual_plan">計画 %1$s</string>
+    <string name="actual_no_plan">計画なし</string>
+    <string name="actual_confirmed">確定</string>
+    <string name="actual_unconfirmed">未確定</string>
+    <string name="actual_check">確定：%1$s</string>
+    <string name="actual_unconfirm_message">入力した実績 %1$s は消えます</string>
+    <string name="actual_add_unplanned">計画にない支出を追加</string>
+    <string name="actual_add_title">項目の追加</string>
+
+    <!-- Comparison -->
+    <string name="compare_by_month">月</string>
+    <string name="compare_by_year">年</string>
+    <string name="compare_back_to_year">今年に戻る</string>
+    <string name="compare_note">確定した月の計画と実績を比べます（金額は円）</string>
+    <string name="compare_plan">計画</string>
+    <string name="compare_actual">実績</string>
+    <string name="compare_difference">差額</string>
+    <string name="compare_percent">割合</string>
+    <string name="not_entered">未入力</string>
+    <string name="none_mark">−</string>
+
     <!-- Settings menu -->
     <string name="settings_title">設定</string>
     <string name="group_basic">基本</string>

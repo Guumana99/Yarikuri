@@ -29,9 +29,12 @@ import com.studioguu.nenkanyarikuri.domain.SaveError
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.LocalDate
 import javax.inject.Inject
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -65,7 +68,7 @@ data class LedgerData(
 
 @HiltViewModel
 class LedgerViewModel @Inject constructor(
-    settings: SettingsRepository,
+    private val settings: SettingsRepository,
     registry: RegistryRepository,
     private val amounts: AmountRepository,
 ) : ViewModel() {
@@ -88,8 +91,28 @@ class LedgerViewModel @Inject constructor(
         viewModelScope.launch { onResult(amounts.setPlan(itemId, month, scope, amount)) }
     }
 
+    private val reviews = Channel<Unit>(Channel.CONFLATED)
+
+    /** Sends when the store's review sheet is to be asked for. */
+    val reviewRequests: Flow<Unit> = reviews.receiveAsFlow()
+
     fun confirm(itemId: Long, month: BudgetMonth, amount: Long, onResult: (SaveError?) -> Unit = {}) {
-        viewModelScope.launch { onResult(amounts.confirm(itemId, month, amount)) }
+        viewModelScope.launch {
+            val error = amounts.confirm(itemId, month, amount)
+            if (error == null) afterConfirming()
+            onResult(error)
+        }
+    }
+
+    /** Confirms everything listed at once; one moment to ask after, however many there were. */
+    fun confirmAll(month: BudgetMonth, planned: Map<Long, Long>) {
+        viewModelScope.launch {
+            if (amounts.confirmAll(month, planned) > 0) afterConfirming()
+        }
+    }
+
+    private suspend fun afterConfirming() {
+        if (settings.claimReviewRequest()) reviews.send(Unit)
     }
 
     fun unconfirm(itemId: Long, month: BudgetMonth) {

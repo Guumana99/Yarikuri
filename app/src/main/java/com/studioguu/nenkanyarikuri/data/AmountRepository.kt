@@ -35,6 +35,19 @@ class AmountRepository @Inject constructor(private val db: AppDatabase) {
     suspend fun confirm(itemId: Long, month: BudgetMonth, amount: Long): SaveError? =
         save(itemId, amount) { entryDao.put(itemId, month.key, EntryKind.ACTUAL, amount) }
 
+    /**
+     * Confirms each item of [planned] at the amount given, leaving alone what has been confirmed
+     * meanwhile. Returns how many were confirmed.
+     */
+    suspend fun confirmAll(month: BudgetMonth, planned: Map<Long, Long>): Int = db.withTransaction {
+        var count = 0
+        for ((itemId, amount) in planned) {
+            if (entryDao.countOf(itemId, month.key, EntryKind.ACTUAL) > 0) continue
+            if (confirm(itemId, month, amount) == null) count++
+        }
+        count
+    }
+
     suspend fun unconfirm(itemId: Long, month: BudgetMonth) =
         entryDao.remove(itemId, month.key, EntryKind.ACTUAL)
 

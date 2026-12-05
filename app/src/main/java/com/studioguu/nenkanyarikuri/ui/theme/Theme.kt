@@ -14,6 +14,7 @@ private val LightColors = lightColorScheme(
 )
 private val DarkColors = darkColorScheme(
     primary = Color(0xFF95D5B2),
+    onPrimary = Color(0xFF06371F),
     primaryContainer = Color(0xFF22543D),
     onPrimaryContainer = Color(0xFFCDEEDB),
 )

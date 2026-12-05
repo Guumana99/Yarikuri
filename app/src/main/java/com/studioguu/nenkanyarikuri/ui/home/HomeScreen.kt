@@ -1,6 +1,5 @@
 package com.studioguu.nenkanyarikuri.ui.home
 
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -10,14 +9,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -29,7 +23,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -39,16 +32,16 @@ import com.studioguu.nenkanyarikuri.R
 import com.studioguu.nenkanyarikuri.domain.BudgetMonth
 import com.studioguu.nenkanyarikuri.domain.Ledger
 import com.studioguu.nenkanyarikuri.domain.formatYen
+import com.studioguu.nenkanyarikuri.ui.common.MonthStepper
 import com.studioguu.nenkanyarikuri.ui.common.Note
 import com.studioguu.nenkanyarikuri.ui.common.SectionHeader
+import com.studioguu.nenkanyarikuri.ui.common.swipeToMove
 import com.studioguu.nenkanyarikuri.ui.ledger.LedgerData
 import java.time.LocalDate
-import java.time.format.DateTimeFormatter
 
 const val HOME_TAG = "home"
 const val HOME_FREE_TAG = "home_free"
 
-private val SWIPE_DISTANCE = 64.dp
 private val AMOUNT_WIDTH = 112.dp
 
 /** This month at a glance, and the months around it. */
@@ -68,24 +61,11 @@ fun HomeScreen(
         Modifier
             .fillMaxSize()
             .testTag(HOME_TAG)
-            .pointerInput(Unit) {
-                var dragged = 0f
-                detectHorizontalDragGestures(
-                    onDragStart = { dragged = 0f },
-                    onDragEnd = {
-                        // Pulled to the left, the next month comes in.
-                        if (dragged < -SWIPE_DISTANCE.toPx()) offset++
-                        else if (dragged > SWIPE_DISTANCE.toPx()) offset--
-                    },
-                ) { change, amount ->
-                    change.consume()
-                    dragged += amount
-                }
-            }
+            .swipeToMove(onPrevious = { offset-- }, onNext = { offset++ })
             .verticalScroll(rememberScrollState())
             .padding(bottom = 24.dp),
     ) {
-        MonthHeader(ledger, month, onPrevious = { offset-- }, onNext = { offset++ })
+        MonthStepper(ledger.period, month, onPrevious = { offset-- }, onNext = { offset++ })
         if (offset != 0) {
             TextButton(onClick = { offset = 0 }, modifier = Modifier.align(Alignment.CenterHorizontally)) {
                 Text(stringResource(R.string.home_back_to_current))
@@ -122,31 +102,6 @@ fun HomeScreen(
             Button(onClick = { onEnterActuals(month) }, modifier = Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.home_enter_actuals))
             }
-        }
-    }
-}
-
-@Composable
-private fun MonthHeader(ledger: Ledger, month: BudgetMonth, onPrevious: () -> Unit, onNext: () -> Unit) {
-    val period = remember(ledger, month) { ledger.period.periodOf(month) }
-    val format = DateTimeFormatter.ofPattern("M/d")
-    Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        IconButton(onClick = onPrevious) {
-            Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, stringResource(R.string.home_previous))
-        }
-        Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(stringResource(R.string.home_month, month.month), style = MaterialTheme.typography.headlineSmall)
-            Note(
-                stringResource(
-                    R.string.home_period,
-                    month.year,
-                    period.start.format(format),
-                    period.endInclusive.format(format),
-                ),
-            )
-        }
-        IconButton(onClick = onNext) {
-            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, stringResource(R.string.home_next))
         }
     }
 }
