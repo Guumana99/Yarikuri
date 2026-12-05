@@ -322,7 +322,11 @@ private fun ValueCell(view: CellView, current: Boolean, strong: Boolean, tag: St
         view.faded -> colors.onSurface.copy(alpha = DISABLED_ALPHA)
         else -> colors.onSurface
     }
-    val text = if (view.notEntered) stringResource(R.string.not_entered) else view.text
+    val text = when {
+        view.notEntered -> stringResource(R.string.not_entered)
+        view.incomplete -> stringResource(R.string.free_incomplete)
+        else -> view.text
+    }
     Column(
         Modifier
             .width(CELL_WIDTH)

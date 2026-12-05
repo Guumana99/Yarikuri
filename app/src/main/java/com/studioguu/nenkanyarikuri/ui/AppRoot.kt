@@ -1,6 +1,7 @@
 package com.studioguu.nenkanyarikuri.ui
 
 import android.content.res.Configuration
+import android.widget.Toast
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -51,8 +52,13 @@ import androidx.navigation.navArgument
 import com.studioguu.nenkanyarikuri.R
 import com.studioguu.nenkanyarikuri.data.review.StoreReviewManager
 import com.studioguu.nenkanyarikuri.ui.actual.ActualScreen
+import com.studioguu.nenkanyarikuri.ui.common.NoticeDialog
 import com.studioguu.nenkanyarikuri.ui.common.ScrollingPage
 import com.studioguu.nenkanyarikuri.ui.compare.CompareScreen
+import com.studioguu.nenkanyarikuri.ui.data.DataEvent
+import com.studioguu.nenkanyarikuri.ui.data.DataViewModel
+import com.studioguu.nenkanyarikuri.ui.data.ImportScreen
+import com.studioguu.nenkanyarikuri.ui.data.shareCsv
 import com.studioguu.nenkanyarikuri.ui.home.HomeScreen
 import com.studioguu.nenkanyarikuri.ui.ledger.LedgerViewModel
 import com.studioguu.nenkanyarikuri.ui.ledger.rememberToday
@@ -91,6 +97,7 @@ private const val ACCOUNTS_ROUTE = "settings/accounts"
 private const val CATEGORIES_ROUTE = "settings/categories"
 private const val ITEMS_ROUTE = "settings/items"
 private const val LICENSES_ROUTE = "settings/licenses"
+private const val IMPORT_ROUTE = "settings/import"
 private const val ITEM_ROUTE = "settings/item?id={id}"
 private const val ITEM_ID = "id"
 
@@ -102,6 +109,7 @@ fun AppRoot(
     viewModel: AppViewModel,
     settingsViewModel: SettingsViewModel = hiltViewModel(),
     ledgerViewModel: LedgerViewModel = hiltViewModel(),
+    dataViewModel: DataViewModel = hiltViewModel(),
 ) {
     val onboardingDone by viewModel.onboardingDone.collectAsStateWithLifecycle()
     val settingsState by settingsViewModel.state.collectAsStateWithLifecycle()
@@ -111,7 +119,7 @@ fun AppRoot(
             false -> settingsState?.let {
                 OnboardingScreen(it, settingsViewModel, onFinish = viewModel::finishOnboarding)
             }
-            true -> MainScaffold(settingsState, settingsViewModel, ledgerViewModel)
+            true -> MainScaffold(settingsState, settingsViewModel, ledgerViewModel, dataViewModel)
         }
     }
 }
@@ -122,6 +130,7 @@ private fun MainScaffold(
     state: SettingsUiState?,
     viewModel: SettingsViewModel,
     ledgerViewModel: LedgerViewModel,
+    dataViewModel: DataViewModel,
     navController: NavHostController = rememberNavController(),
 ) {
     val ledger by ledgerViewModel.data.collectAsStateWithLifecycle()
@@ -134,6 +143,19 @@ private fun MainScaffold(
             context.findActivity()?.let { activity -> StoreReviewManager.ask(activity) {} }
         }
     }
+    var failure by rememberSaveable { mutableStateOf<Int?>(null) }
+    LaunchedEffect(dataViewModel) {
+        dataViewModel.eventFlow.collect { event ->
+            when (event) {
+                is DataEvent.Done -> Toast.makeText(context, event.message, Toast.LENGTH_SHORT).show()
+                is DataEvent.Failed -> failure = event.message
+                is DataEvent.Share -> if (!shareCsv(context, event.file)) failure = R.string.share_failed
+                DataEvent.ShowPreview -> navController.navigate(IMPORT_ROUTE) { launchSingleTop = true }
+                DataEvent.Imported -> navController.popBackStack(IMPORT_ROUTE, inclusive = true)
+            }
+        }
+    }
+    failure?.let { NoticeDialog(stringResource(it), onDismiss = { failure = null }) }
     fun openTab(tab: Tab) {
         navController.navigate(tab.route) {
             popUpTo(navController.graph.findStartDestination().id) { saveState = true }
@@ -162,6 +184,7 @@ private fun MainScaffold(
                         CATEGORIES_ROUTE -> R.string.menu_categories
                         ITEMS_ROUTE -> R.string.menu_items
                         LICENSES_ROUTE -> R.string.menu_licenses
+                        IMPORT_ROUTE -> R.string.import_title
                         ITEM_ROUTE -> if (isNewItem) R.string.item_add_title else R.string.item_edit_title
                         else -> currentTab?.label
                     }
@@ -243,7 +266,7 @@ private fun MainScaffold(
             }
             composable(SETTINGS_ROUTE) {
                 if (state != null) {
-                    SettingsMenuScreen(state, viewModel) { entry ->
+                    SettingsMenuScreen(state, viewModel, dataViewModel) { entry ->
                         val target = when (entry) {
                             SettingsEntry.PERIOD -> PERIOD_ROUTE
                             SettingsEntry.ACCOUNTS -> ACCOUNTS_ROUTE
@@ -286,6 +309,9 @@ private fun MainScaffold(
                 }
             }
             composable(LICENSES_ROUTE) { LicensesScreen() }
+            composable(IMPORT_ROUTE) {
+                ImportScreen(dataViewModel, onGone = { navController.popBackStack(IMPORT_ROUTE, inclusive = true) })
+            }
         }
     }
 }

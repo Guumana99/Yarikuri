@@ -1,6 +1,8 @@
 package com.studioguu.nenkanyarikuri.ui.settings
 
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -16,6 +18,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -24,13 +27,21 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.studioguu.nenkanyarikuri.BuildConfig
 import com.studioguu.nenkanyarikuri.R
 import com.studioguu.nenkanyarikuri.domain.Rules
+import com.studioguu.nenkanyarikuri.domain.csv.CsvForm
 import com.studioguu.nenkanyarikuri.ui.common.ConfirmDialog
 import com.studioguu.nenkanyarikuri.ui.common.NumberField
 import com.studioguu.nenkanyarikuri.ui.common.SectionHeader
 import com.studioguu.nenkanyarikuri.ui.common.SettingRow
+import com.studioguu.nenkanyarikuri.ui.data.CSV_MIME_TYPES
+import com.studioguu.nenkanyarikuri.ui.data.CSV_TYPE
+import com.studioguu.nenkanyarikuri.ui.data.DataViewModel
+import com.studioguu.nenkanyarikuri.ui.data.ExportFormDialog
+import com.studioguu.nenkanyarikuri.ui.data.ExportRequest
+import com.studioguu.nenkanyarikuri.ui.data.ExportTargetDialog
 import com.studioguu.nenkanyarikuri.ui.support.openContactMail
 import com.studioguu.nenkanyarikuri.ui.support.openStorePage
 import java.time.format.DateTimeFormatter
@@ -60,11 +71,14 @@ val SettingsMenu = listOf(
     ),
 )
 
+private enum class ExportStep { NONE, FORM, TARGET }
+
 /** @param onOpen asked for the entries that have a screen of their own. */
 @Composable
 fun SettingsMenuScreen(
     state: SettingsUiState,
     viewModel: SettingsViewModel,
+    data: DataViewModel,
     onOpen: (SettingsEntry) -> Unit,
 ) {
     val context = LocalContext.current
@@ -72,6 +86,18 @@ fun SettingsMenuScreen(
     var confirmRestore by rememberSaveable { mutableStateOf(false) }
     fun comingSoon() = Toast.makeText(context, R.string.coming_soon, Toast.LENGTH_SHORT).show()
     val backupTime = state.backup?.importedAt?.format(DateTimeFormatter.ofPattern("M月d日 H:mm"))
+
+    var exportStep by rememberSaveable { mutableStateOf(ExportStep.NONE) }
+    // Kept across the trip to the system's file picker, which may outlast the process.
+    var exportForm by rememberSaveable { mutableStateOf(CsvForm.TABLE) }
+    var exportYear by rememberSaveable { mutableIntStateOf(0) }
+    val exportYears by data.exportYears.collectAsStateWithLifecycle()
+    val saveFile = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(CSV_TYPE)) { uri ->
+        if (uri != null) data.save(ExportRequest(exportForm, exportYear), uri)
+    }
+    val openFile = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) data.open(uri)
+    }
 
     @Composable
     fun Row(
@@ -124,9 +150,15 @@ fun SettingsMenuScreen(
                     SettingsEntry.EXPORT -> Row(
                         R.string.menu_export,
                         stringResource(R.string.menu_export_summary),
-                        onClick = ::comingSoon,
+                        onClick = {
+                            data.prepareExport()
+                            exportStep = ExportStep.FORM
+                        },
                     )
-                    SettingsEntry.IMPORT -> Row(R.string.menu_import, onClick = ::comingSoon)
+                    SettingsEntry.IMPORT -> Row(
+                        R.string.menu_import,
+                        onClick = { openFile.launch(CSV_MIME_TYPES) },
+                    )
                     SettingsEntry.RESTORE -> SettingRow(
                         title = stringResource(R.string.menu_restore),
                         note = if (backupTime != null) {
@@ -154,6 +186,32 @@ fun SettingsMenuScreen(
         }
     }
 
+    val years = exportYears
+    if (exportStep == ExportStep.FORM && years != null) {
+        ExportFormDialog(
+            years,
+            onChosen = { request ->
+                exportForm = request.form
+                exportYear = request.year
+                exportStep = ExportStep.TARGET
+            },
+            onDismiss = { exportStep = ExportStep.NONE },
+        )
+    }
+    if (exportStep == ExportStep.TARGET) {
+        val request = ExportRequest(exportForm, exportYear)
+        ExportTargetDialog(
+            onSave = {
+                exportStep = ExportStep.NONE
+                saveFile.launch(data.fileName(request))
+            },
+            onShare = {
+                exportStep = ExportStep.NONE
+                data.share(request)
+            },
+            onDismiss = { exportStep = ExportStep.NONE },
+        )
+    }
     if (editThreshold) {
         ThresholdDialog(
             current = state.settings.compareThreshold,
@@ -166,8 +224,7 @@ fun SettingsMenuScreen(
             title = stringResource(R.string.menu_restore),
             message = stringResource(R.string.restore_confirm, backupTime),
             confirm = stringResource(R.string.restore_action),
-            // Restoring is built together with the CSV import, which is what makes the copy.
-            onConfirm = ::comingSoon,
+            onConfirm = data::restore,
             onDismiss = { confirmRestore = false },
         )
     }

@@ -106,6 +106,19 @@ class TableModelTest {
     }
 
     @Test
+    fun theFreeAllowanceSaysWhenAMonthIsIncomplete() {
+        // October went by unentered; November is whole; December, under way, has nothing entered yet.
+        assertEquals(CellView(faded = true, incomplete = true), view(TableRow.Free, COMPARE, 10))
+        assertEquals(CellView(), view(TableRow.Free, COMPARE, 12))
+        assertEquals("+80,000", view(TableRow.Free, COMPARE, null).text)
+        val l = ledger()
+        assertEquals(CompareLine(incomplete = true), compareLine(l, TableRow.Free, listOf(month(10))))
+        assertEquals(CompareLine(), compareLine(l, TableRow.Free, listOf(month(12))))
+        assertEquals("+80,000", compareLine(l, TableRow.Free, Ledger.monthsOf(2026)).difference)
+        assertEquals(CompareLine(), compareLine(l, TableRow.Free, listOf(month(10), month(12))))
+    }
+
+    @Test
     fun comparisonLines() {
         val l = ledger()
         assertEquals(CompareLine(plan = "80,000", notEntered = true), compareLine(l, TableRow.Item(rent), listOf(month(10))))

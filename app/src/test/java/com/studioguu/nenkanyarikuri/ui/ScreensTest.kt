@@ -27,7 +27,6 @@ import com.studioguu.nenkanyarikuri.data.AmountRepository
 import com.studioguu.nenkanyarikuri.data.ItemDraft
 import com.studioguu.nenkanyarikuri.data.RegistryRepository
 import com.studioguu.nenkanyarikuri.data.SettingsRepository
-import com.studioguu.nenkanyarikuri.data.backup.NoImportBackupStore
 import com.studioguu.nenkanyarikuri.data.local.AppDatabase
 import com.studioguu.nenkanyarikuri.data.local.InitialData
 import com.studioguu.nenkanyarikuri.ui.ledger.LedgerViewModel
@@ -63,13 +62,14 @@ class ScreensTest {
         .allowMainThreadQueries()
         .build()
     private val settings = SettingsRepository(db)
+    private val testData by lazy { TestData(context, db) }
     private val registry = RegistryRepository(db)
 
     private fun start() {
         val app = AppViewModel(settings)
-        val viewModel = SettingsViewModel(settings, registry, NoImportBackupStore())
+        val viewModel = SettingsViewModel(settings, registry, testData.backups)
         val ledger = LedgerViewModel(settings, registry, AmountRepository(db))
-        compose.setContent { YarikuriTheme { AppRoot(app, viewModel, ledger) } }
+        compose.setContent { YarikuriTheme { AppRoot(app, viewModel, ledger, testData.viewModel) } }
     }
 
     private fun waitFor(text: String) = compose.waitUntil(10_000) {

@@ -22,7 +22,6 @@ import com.studioguu.nenkanyarikuri.data.AmountRepository
 import com.studioguu.nenkanyarikuri.data.ItemDraft
 import com.studioguu.nenkanyarikuri.data.RegistryRepository
 import com.studioguu.nenkanyarikuri.data.SettingsRepository
-import com.studioguu.nenkanyarikuri.data.backup.NoImportBackupStore
 import com.studioguu.nenkanyarikuri.data.local.AppDatabase
 import com.studioguu.nenkanyarikuri.data.local.EntryKind
 import com.studioguu.nenkanyarikuri.data.local.InitialData
@@ -65,6 +64,7 @@ class ActualScreenTest {
         .allowMainThreadQueries()
         .build()
     private val settings = SettingsRepository(db)
+    private val testData by lazy { TestData(context, db) }
     private val registry = RegistryRepository(db)
     private val amounts = AmountRepository(db)
     private val now = LocalDate.now().let { BudgetMonth(it.year, it.monthValue) }
@@ -85,9 +85,9 @@ class ActualScreenTest {
     private fun start() {
         runBlocking { settings.setOnboardingDone() }
         val app = AppViewModel(settings)
-        val settingsViewModel = SettingsViewModel(settings, registry, NoImportBackupStore())
+        val settingsViewModel = SettingsViewModel(settings, registry, testData.backups)
         val ledger = LedgerViewModel(settings, registry, amounts)
-        compose.setContent { YarikuriTheme { AppRoot(app, settingsViewModel, ledger) } }
+        compose.setContent { YarikuriTheme { AppRoot(app, settingsViewModel, ledger, testData.viewModel) } }
         waitFor("自由枠の残り")
     }
 

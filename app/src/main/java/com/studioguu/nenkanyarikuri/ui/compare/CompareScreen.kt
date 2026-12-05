@@ -196,7 +196,11 @@ private fun Line(name: String, line: CompareLine, strong: Boolean, tag: String) 
         Text(name, color = ink, fontWeight = weight, fontSize = 14.sp)
         Row(verticalAlignment = Alignment.CenterVertically) {
             Figure(line.plan ?: none, if (line.plan == null) faint else ink, weight)
-            val actual = line.actual ?: if (line.notEntered) stringResource(R.string.not_entered) else none
+            val actual = line.actual ?: when {
+                line.notEntered -> stringResource(R.string.not_entered)
+                line.incomplete -> stringResource(R.string.free_incomplete)
+                else -> none
+            }
             Figure(actual, if (line.actual == null) faint else ink, weight)
             Figure(line.difference ?: none, if (line.difference == null) faint else ink, weight)
             val percent = line.percent?.let { stringResource(R.string.year_percent, it) }
