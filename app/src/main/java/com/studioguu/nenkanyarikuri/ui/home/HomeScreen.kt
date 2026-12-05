@@ -204,7 +204,13 @@ private fun TableHeader(title: String) {
     Row(Modifier.fillMaxWidth().padding(end = 16.dp), verticalAlignment = Alignment.Bottom) {
         SectionHeader(title, Modifier.weight(1f))
         listOf(R.string.home_plan, R.string.home_expected).forEach {
-            Note(stringResource(it), Modifier.width(AMOUNT_WIDTH).padding(bottom = 4.dp))
+            Text(
+                stringResource(it),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.End,
+                modifier = Modifier.width(AMOUNT_WIDTH).padding(bottom = 4.dp),
+            )
         }
     }
 }
