@@ -2,3 +2,5 @@
 *.bat text eol=crlf
 gradlew text eol=lf
 *.jar binary
+# CSV is kept byte for byte: the samples have a BOM and CRLF, as the app writes them.
+*.csv -text
