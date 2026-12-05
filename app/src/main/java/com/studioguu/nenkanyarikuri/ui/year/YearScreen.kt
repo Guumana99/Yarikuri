@@ -22,6 +22,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -59,6 +60,7 @@ import com.studioguu.nenkanyarikuri.domain.Ledger
 import com.studioguu.nenkanyarikuri.ui.common.DISABLED_ALPHA
 import com.studioguu.nenkanyarikuri.ui.ledger.LedgerData
 import com.studioguu.nenkanyarikuri.ui.ledger.LedgerViewModel
+import com.studioguu.nenkanyarikuri.ui.theme.toneColors
 import java.time.LocalDate
 import kotlinx.coroutines.flow.first
 
@@ -77,7 +79,13 @@ fun modeTag(mode: TableMode) = "mode:$mode"
 
 /** The year as a table: items down, the twelve months and the total across. */
 @Composable
-fun YearScreen(data: LedgerData, today: LocalDate, viewModel: LedgerViewModel) {
+fun YearScreen(
+    data: LedgerData,
+    today: LocalDate,
+    viewModel: LedgerViewModel,
+    /** Given where the title bar is left out (the device turned), so that settings stay in reach. */
+    onOpenSettings: (() -> Unit)? = null,
+) {
     val ledger = remember(data, today) { data.ledger(today) }
     var mode by rememberSaveable { mutableStateOf(TableMode.PLAN) }
     var offset by rememberSaveable { mutableIntStateOf(0) }
@@ -98,7 +106,7 @@ fun YearScreen(data: LedgerData, today: LocalDate, viewModel: LedgerViewModel) {
     }
 
     Column(Modifier.fillMaxSize()) {
-        Controls(mode, year, onMode = { mode = it }, onPrevious = { offset-- }, onNext = { offset++ })
+        Controls(mode, year, onMode = { mode = it }, onPrevious = { offset-- }, onNext = { offset++ }, onOpenSettings)
         HeaderRow(ledger, year, across)
         HorizontalDivider()
         LazyColumn(Modifier.weight(1f).testTag("year_table")) {
@@ -161,6 +169,7 @@ private fun Controls(
     onMode: (TableMode) -> Unit,
     onPrevious: () -> Unit,
     onNext: () -> Unit,
+    onOpenSettings: (() -> Unit)?,
 ) {
     FlowRow(
         Modifier.fillMaxWidth().padding(horizontal = 8.dp),
@@ -188,6 +197,11 @@ private fun Controls(
             Text(stringResource(R.string.year_value, year), style = MaterialTheme.typography.titleMedium)
             IconButton(onClick = onNext) {
                 Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, stringResource(R.string.year_next))
+            }
+        }
+        if (onOpenSettings != null) {
+            IconButton(onClick = onOpenSettings, modifier = Modifier.align(Alignment.CenterVertically)) {
+                Icon(Icons.Filled.Settings, stringResource(R.string.settings_title))
             }
         }
     }
@@ -296,16 +310,19 @@ private fun BodyRow(
 @Composable
 private fun ValueCell(view: CellView, current: Boolean, strong: Boolean, tag: String, onClick: (() -> Unit)?) {
     val colors = MaterialTheme.colorScheme
+    val tone = toneColors(view.tone)
     val background = when {
-        view.exceeds -> colors.errorContainer
+        tone != null -> tone.ground
         current -> colors.primary.copy(alpha = 0.12f)
         else -> colors.surface
     }
     val ink = when {
+        tone != null -> tone.ink
         view.negative -> colors.error
         view.faded -> colors.onSurface.copy(alpha = DISABLED_ALPHA)
         else -> colors.onSurface
     }
+    val text = if (view.notEntered) stringResource(R.string.not_entered) else view.text
     Column(
         Modifier
             .width(CELL_WIDTH)
@@ -317,12 +334,12 @@ private fun ValueCell(view: CellView, current: Boolean, strong: Boolean, tag: St
         horizontalAlignment = Alignment.End,
         verticalArrangement = Arrangement.Center,
     ) {
-        if (view.text.isNotEmpty()) {
+        if (text.isNotEmpty()) {
             Text(
-                view.text,
+                text,
                 color = ink,
                 // Ten digits, their commas and a sign still fit, in smaller type.
-                fontSize = if (view.text.length > 11) 11.sp else 13.sp,
+                fontSize = if (text.length > 11) 11.sp else 13.sp,
                 fontWeight = if (strong) FontWeight.Bold else FontWeight.Normal,
                 textAlign = TextAlign.End,
                 maxLines = 1,
@@ -332,7 +349,7 @@ private fun ValueCell(view: CellView, current: Boolean, strong: Boolean, tag: St
         val under = view.percent?.let { stringResource(R.string.year_percent, it) }
             ?: if (view.unplanned) stringResource(R.string.year_unplanned) else null
         if (under != null) {
-            Text(under, fontSize = 11.sp, lineHeight = 13.sp, color = colors.onSurfaceVariant, maxLines = 1)
+            Text(under, fontSize = 11.sp, lineHeight = 13.sp, color = tone?.ink ?: colors.onSurfaceVariant, maxLines = 1)
         }
     }
 }

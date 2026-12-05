@@ -64,6 +64,8 @@ const val ITEM_SAVE_TAG = "item_save"
  *
  * @param itemId null to add.
  * @param incomeOnly offers only the income categories (the first-run setup).
+ * @param startCategory the category a new item starts in.
+ * @param onAdded told what was added, just before [onDone].
  */
 @Composable
 fun ItemEditor(
@@ -72,6 +74,8 @@ fun ItemEditor(
     itemId: Long?,
     onDone: () -> Unit,
     incomeOnly: Boolean = false,
+    startCategory: Long? = null,
+    onAdded: (ItemDraft) -> Unit = {},
     today: LocalDate = LocalDate.now(),
 ) {
     val item = itemId?.let { id -> state.items.find { it.id == id } }
@@ -81,7 +85,7 @@ fun ItemEditor(
     val context = LocalContext.current
 
     var name by rememberSaveable { mutableStateOf(item?.name.orEmpty()) }
-    var chosenCategory by rememberSaveable { mutableLongStateOf(item?.categoryId ?: 0L) }
+    var chosenCategory by rememberSaveable { mutableLongStateOf(item?.categoryId ?: startCategory ?: 0L) }
     var chosenAccount by rememberSaveable { mutableLongStateOf(item?.accountId ?: NO_ACCOUNT) }
     var card by rememberSaveable { mutableStateOf(item?.isCard ?: false) }
     var active by rememberSaveable { mutableStateOf(item?.isActive ?: true) }
@@ -209,7 +213,12 @@ fun ItemEditor(
                 val draft = ItemDraft(name, category.id, accountId, isCard, active)
                 val result: SaveResult = { error ->
                     saving = false
-                    if (error == null) onDone() else refused = error
+                    if (error == null) {
+                        if (item == null) onAdded(draft)
+                        onDone()
+                    } else {
+                        refused = error
+                    }
                 }
                 if (item == null) {
                     val plan = amount?.let {

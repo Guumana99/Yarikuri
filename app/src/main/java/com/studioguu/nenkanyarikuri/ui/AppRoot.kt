@@ -1,6 +1,6 @@
 package com.studioguu.nenkanyarikuri.ui
 
-import android.widget.Toast
+import android.content.res.Configuration
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -27,9 +27,14 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
@@ -44,12 +49,14 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.studioguu.nenkanyarikuri.R
+import com.studioguu.nenkanyarikuri.data.review.StoreReviewManager
+import com.studioguu.nenkanyarikuri.ui.actual.ActualScreen
 import com.studioguu.nenkanyarikuri.ui.common.ScrollingPage
+import com.studioguu.nenkanyarikuri.ui.compare.CompareScreen
 import com.studioguu.nenkanyarikuri.ui.home.HomeScreen
 import com.studioguu.nenkanyarikuri.ui.ledger.LedgerViewModel
 import com.studioguu.nenkanyarikuri.ui.ledger.rememberToday
 import com.studioguu.nenkanyarikuri.ui.screens.OnboardingScreen
-import com.studioguu.nenkanyarikuri.ui.screens.PlaceholderScreen
 import com.studioguu.nenkanyarikuri.ui.settings.AccountsSection
 import com.studioguu.nenkanyarikuri.ui.settings.CategoriesSection
 import com.studioguu.nenkanyarikuri.ui.settings.ItemEditor
@@ -60,6 +67,7 @@ import com.studioguu.nenkanyarikuri.ui.settings.SettingsMenuScreen
 import com.studioguu.nenkanyarikuri.ui.settings.SettingsUiState
 import com.studioguu.nenkanyarikuri.ui.settings.SettingsViewModel
 import com.studioguu.nenkanyarikuri.ui.support.LicensesScreen
+import com.studioguu.nenkanyarikuri.ui.support.findActivity
 import com.studioguu.nenkanyarikuri.ui.year.YearScreen
 
 private enum class Tab(val route: String, @param:StringRes val label: Int) {
@@ -118,6 +126,22 @@ private fun MainScaffold(
 ) {
     val ledger by ledgerViewModel.data.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    // The month (yyyyMM) the home screen asks the actual-amounts screen to open at.
+    var actualMonth by rememberSaveable { mutableStateOf<Int?>(null) }
+    val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+    LaunchedEffect(ledgerViewModel) {
+        ledgerViewModel.reviewRequests.collect {
+            context.findActivity()?.let { activity -> StoreReviewManager.ask(activity) {} }
+        }
+    }
+    fun openTab(tab: Tab) {
+        navController.navigate(tab.route) {
+            popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+            launchSingleTop = true
+            restoreState = true
+        }
+    }
+    fun openSettings() = navController.navigate(SETTINGS_ROUTE) { launchSingleTop = true }
     val backStackEntry by navController.currentBackStackEntryAsState()
     val route = backStackEntry?.destination?.route
     val currentTab = Tab.entries.firstOrNull { it.route == route }
@@ -128,7 +152,8 @@ private fun MainScaffold(
         // Turned sideways, the camera cutout is at one side: nothing goes under it.
         modifier = Modifier.windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal)),
         topBar = {
-            TopAppBar(
+            // Turned sideways, the yearly table needs the height more than its heading.
+            if (!(landscape && route == Tab.YEAR.route)) TopAppBar(
                 title = {
                     val title = when (route) {
                         SETTINGS_ROUTE -> R.string.settings_title
@@ -166,15 +191,7 @@ private fun MainScaffold(
                     Tab.entries.forEach { tab ->
                         NavigationBarItem(
                             selected = tab == currentTab,
-                            onClick = {
-                                navController.navigate(tab.route) {
-                                    popUpTo(navController.graph.findStartDestination().id) {
-                                        saveState = true
-                                    }
-                                    launchSingleTop = true
-                                    restoreState = true
-                                }
-                            },
+                            onClick = { openTab(tab) },
                             icon = { Icon(tab.icon(), contentDescription = null) },
                             label = { Text(stringResource(tab.label)) },
                         )
@@ -194,18 +211,36 @@ private fun MainScaffold(
                     HomeScreen(
                         data,
                         today,
-                        onOpenSettings = { navController.navigate(SETTINGS_ROUTE) { launchSingleTop = true } },
-                        // The actual-amounts screen is not built yet; it will open at this month.
-                        onEnterActuals = { Toast.makeText(context, R.string.coming_soon, Toast.LENGTH_SHORT).show() },
+                        onOpenSettings = ::openSettings,
+                        onEnterActuals = { month ->
+                            actualMonth = month.key
+                            openTab(Tab.ACTUAL)
+                        },
                     )
                 }
             }
             composable(Tab.YEAR.route) {
                 val today = rememberToday()
-                ledger?.let { YearScreen(it, today, ledgerViewModel) }
+                ledger?.let { YearScreen(it, today, ledgerViewModel, if (landscape) ::openSettings else null) }
             }
-            composable(Tab.ACTUAL.route) { PlaceholderScreen() }
-            composable(Tab.COMPARE.route) { PlaceholderScreen() }
+            composable(Tab.ACTUAL.route) {
+                val today = rememberToday()
+                ledger?.let {
+                    ActualScreen(
+                        it,
+                        today,
+                        ledgerViewModel,
+                        state,
+                        viewModel,
+                        requestedMonth = actualMonth,
+                        onRequestTaken = { actualMonth = null },
+                    )
+                }
+            }
+            composable(Tab.COMPARE.route) {
+                val today = rememberToday()
+                ledger?.let { CompareScreen(it, today) }
+            }
             composable(SETTINGS_ROUTE) {
                 if (state != null) {
                     SettingsMenuScreen(state, viewModel) { entry ->

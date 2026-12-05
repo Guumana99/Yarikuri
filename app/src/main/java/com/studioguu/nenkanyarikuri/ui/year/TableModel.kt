@@ -6,6 +6,7 @@ import com.studioguu.nenkanyarikuri.domain.Ledger
 import com.studioguu.nenkanyarikuri.domain.LedgerAccount
 import com.studioguu.nenkanyarikuri.domain.LedgerCategory
 import com.studioguu.nenkanyarikuri.domain.LedgerItem
+import com.studioguu.nenkanyarikuri.domain.Tone
 import com.studioguu.nenkanyarikuri.domain.formatAmount
 import com.studioguu.nenkanyarikuri.domain.formatDifference
 
@@ -53,26 +54,49 @@ data class CellView(
     /** A plan shown where the actual amount is still to come. */
     val faded: Boolean = false,
     val negative: Boolean = false,
-    /** Further from the plan than the threshold. */
-    val exceeds: Boolean = false,
+    /** In the comparison, whether the difference is welcome, if it is far enough to colour. */
+    val tone: Tone = Tone.NEUTRAL,
+    /** In the comparison, a month that went by without an actual amount. */
+    val notEntered: Boolean = false,
 )
+
+/** The items a row sums up. */
+fun itemsOf(ledger: Ledger, row: TableRow): List<LedgerItem> = when (row) {
+    is TableRow.Item -> listOf(row.item)
+    is TableRow.Subtotal -> ledger.itemsOf(row.category.id)
+    TableRow.Income -> ledger.income()
+    TableRow.Outflow -> ledger.outflow()
+    is TableRow.Account -> ledger.paidFrom(row.account.id)
+    TableRow.Free, is TableRow.CategoryTitle, TableRow.SummaryTitle -> emptyList()
+}
+
+/** A row's planned against actual over [months]; more is welcome for income and the free allowance. */
+fun rowComparison(ledger: Ledger, row: TableRow, months: List<BudgetMonth>): Comparison? = when (row) {
+    TableRow.Free -> ledger.compareFree(months)
+    is TableRow.CategoryTitle, TableRow.SummaryTitle -> null
+    else -> ledger.compare(
+        itemsOf(ledger, row),
+        months,
+        isIncome = when (row) {
+            is TableRow.Item -> ledger.isIncome(row.item)
+            is TableRow.Subtotal -> row.category.isIncome
+            TableRow.Income -> true
+            else -> false
+        },
+    )
+}
 
 /** The cell of [row] in [month], or in the year's total column when [month] is null. */
 fun cellView(ledger: Ledger, row: TableRow, mode: TableMode, year: Int, month: BudgetMonth?): CellView {
     val months = month?.let(::listOf) ?: Ledger.monthsOf(year)
-    val items = when (row) {
-        is TableRow.Item -> listOf(row.item)
-        is TableRow.Subtotal -> ledger.itemsOf(row.category.id)
-        TableRow.Income -> ledger.income()
-        TableRow.Outflow -> ledger.outflow()
-        is TableRow.Account -> ledger.paidFrom(row.account.id)
-        TableRow.Free -> emptyList()
-        is TableRow.CategoryTitle, TableRow.SummaryTitle -> return CellView()
-    }
+    if (row is TableRow.CategoryTitle || row == TableRow.SummaryTitle) return CellView()
     if (mode == TableMode.COMPARE) {
-        val result = if (row == TableRow.Free) ledger.compareFree(months) else ledger.compare(items, months)
-        return comparisonView(result, isItem = row is TableRow.Item)
+        val result = rowComparison(ledger, row, months)
+        if (result != null) return comparisonView(result, isItem = row is TableRow.Item)
+        val missed = row is TableRow.Item && month != null && ledger.isNotEntered(row.item.id, month)
+        return CellView(notEntered = missed, faded = missed)
     }
+    val items = itemsOf(ledger, row)
     if (row is TableRow.Item) return itemView(ledger, row.item, mode, months, isTotal = month == null)
     val sum = months.sumOf {
         val amounts = if (row == TableRow.Free) ledger.free(it) else ledger.amounts(items, it)
@@ -106,13 +130,9 @@ private fun itemView(
 
 private fun amountView(amount: Long) = CellView(formatAmount(amount), negative = amount < 0)
 
-private fun comparisonView(result: Comparison?, isItem: Boolean): CellView {
-    if (result == null) return CellView()
-    return CellView(
-        text = formatDifference(result.difference),
-        percent = result.percent,
-        unplanned = isItem && result.isUnplanned,
-        negative = result.difference < 0,
-        exceeds = result.exceeds,
-    )
-}
+private fun comparisonView(result: Comparison, isItem: Boolean) = CellView(
+    text = formatDifference(result.difference),
+    percent = result.percent,
+    unplanned = isItem && result.isUnplanned,
+    tone = result.tone,
+)
