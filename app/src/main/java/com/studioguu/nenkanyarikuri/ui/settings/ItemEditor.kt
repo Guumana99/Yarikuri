@@ -3,12 +3,18 @@ package com.studioguu.nenkanyarikuri.ui.settings
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
@@ -27,6 +33,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.studioguu.nenkanyarikuri.R
 import com.studioguu.nenkanyarikuri.data.ItemDraft
@@ -58,7 +65,6 @@ const val ITEM_SAVE_TAG = "item_save"
  * @param itemId null to add.
  * @param incomeOnly offers only the income categories (the first-run setup).
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ItemEditor(
     state: SettingsUiState,
@@ -189,15 +195,7 @@ fun ItemEditor(
             RadioRow(stringResource(R.string.plan_every_month), selected = everyMonth) { everyMonth = true }
             RadioRow(stringResource(R.string.plan_selected_months), selected = !everyMonth) { everyMonth = false }
             if (!everyMonth) {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    (1..12).forEach { month ->
-                        FilterChip(
-                            selected = month in months,
-                            onClick = { monthBits = monthBits xor (1 shl month) },
-                            label = { Text(stringResource(R.string.plan_month, month)) },
-                        )
-                    }
-                }
+                MonthButtons(months, onToggle = { monthBits = monthBits xor (1 shl it) })
             }
         }
 
@@ -249,5 +247,44 @@ fun ItemEditor(
             },
             onDismiss = { confirmDelete = false },
         )
+    }
+}
+
+private const val MONTHS_PER_ROW = 3
+
+/** The twelve months as buttons of one width; the chosen ones are ticked and filled. */
+@Composable
+private fun MonthButtons(chosen: Set<Int>, onToggle: (Int) -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Column {
+        (1..12).chunked(MONTHS_PER_ROW).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                row.forEach { month ->
+                    val selected = month in chosen
+                    FilterChip(
+                        selected = selected,
+                        onClick = { onToggle(month) },
+                        label = {
+                            Text(
+                                stringResource(R.string.plan_month, month),
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                        },
+                        // The tick's place is kept when there is none, so the names do not move.
+                        leadingIcon = {
+                            if (selected) Icon(Icons.Filled.Check, contentDescription = null, Modifier.size(18.dp))
+                            else Spacer(Modifier.size(18.dp))
+                        },
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = colors.primaryContainer,
+                            selectedLabelColor = colors.onPrimaryContainer,
+                            selectedLeadingIconColor = colors.onPrimaryContainer,
+                        ),
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
+        }
     }
 }

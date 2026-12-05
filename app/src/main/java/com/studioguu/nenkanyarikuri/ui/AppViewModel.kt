@@ -1,8 +1,11 @@
 package com.studioguu.nenkanyarikuri.ui
 
+import android.os.Process
+import android.os.SystemClock
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.studioguu.nenkanyarikuri.data.SettingsRepository
+import com.studioguu.nenkanyarikuri.domain.splashRemaining
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.coroutineScope
@@ -28,12 +31,14 @@ class AppViewModel @Inject constructor(
     val isReady: Boolean get() = splashDone && onboardingDone.value != null
 
     init {
-        // Both at once: the splash lasts the longer of the two. Kept in the view model, so that
-        // turning the device does not start the wait over.
+        // Both at once: the splash lasts the longer of the two, its two seconds counted from the
+        // start of the launch. Kept in the view model, so that turning the device does not start
+        // the wait over.
+        val launchStartedAt = LaunchClock.take()
         viewModelScope.launch {
             coroutineScope {
                 launch { settings.prepare() }
-                launch { delay(SPLASH_MILLIS) }
+                launch { delay(splashRemaining(launchStartedAt, SystemClock.elapsedRealtime())) }
             }
             splashDone = true
         }
@@ -42,8 +47,16 @@ class AppViewModel @Inject constructor(
     fun finishOnboarding() {
         viewModelScope.launch { settings.setOnboardingDone() }
     }
+}
 
-    private companion object {
-        const val SPLASH_MILLIS = 2_000L
+/** When the launch under way began. */
+private object LaunchClock {
+    private var processStartTaken = false
+
+    /** The start of the process for the first launch in it; now for a later one (reopened, still running). */
+    fun take(): Long {
+        if (processStartTaken) return SystemClock.elapsedRealtime()
+        processStartTaken = true
+        return Process.getStartElapsedRealtime()
     }
 }
