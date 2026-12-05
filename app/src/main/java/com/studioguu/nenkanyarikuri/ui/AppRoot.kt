@@ -2,10 +2,15 @@ package com.studioguu.nenkanyarikuri.ui
 
 import android.widget.Toast
 import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.List
@@ -120,6 +125,8 @@ private fun MainScaffold(
     val isNewItem = backStackEntry?.arguments?.getLong(ITEM_ID) == 0L
 
     Scaffold(
+        // Turned sideways, the camera cutout is at one side: nothing goes under it.
+        modifier = Modifier.windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal)),
         topBar = {
             TopAppBar(
                 title = {
