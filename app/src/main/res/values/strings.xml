@@ -7,7 +7,6 @@
     <string name="tab_actual">実績の入力</string>
     <string name="tab_compare">比較</string>
     <string name="back">戻る</string>
-    <string name="coming_soon">準備中</string>
 
     <string name="action_ok">OK</string>
     <string name="action_cancel">キャンセル</string>
@@ -130,6 +129,8 @@
     <string name="menu_terms">利用規約</string>
     <string name="menu_privacy">プライバシーポリシー</string>
     <string name="menu_licenses">オープンソースライセンス</string>
+    <string name="menu_ad_privacy">広告のプライバシー設定</string>
+    <string name="web_unavailable">ブラウザを開けませんでした</string>
     <string name="menu_version">バージョン</string>
     <string name="count_items">%1$d件</string>
     <string name="threshold_value">±%1$d%%</string>

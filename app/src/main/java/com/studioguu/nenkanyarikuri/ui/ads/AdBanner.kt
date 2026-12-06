@@ -1,0 +1,74 @@
+package com.studioguu.nenkanyarikuri.ui.ads
+
+import android.view.View
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import com.google.android.gms.ads.AdListener
+import com.google.android.gms.ads.AdRequest
+import com.google.android.gms.ads.AdSize
+import com.google.android.gms.ads.AdView
+import com.google.android.gms.ads.LoadAdError
+import com.studioguu.nenkanyarikuri.BuildConfig
+
+/**
+ * One adaptive banner across the full width. It takes no room until an ad has loaded, and gives it
+ * back when one cannot (offline, no ad to show), so that no blank band is left. [visible] false
+ * hides it without discarding it (the settings screens), so that it is not loaded anew on return.
+ */
+@Composable
+fun AdBanner(visible: Boolean, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    BoxWithConstraints(modifier.fillMaxWidth()) {
+        val width = maxWidth.value.toInt()
+        val adView = remember(width) {
+            AdView(context).apply {
+                adUnitId = BuildConfig.ADMOB_BANNER_AD_UNIT_ID
+                setAdSize(AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(context, width))
+                // Gone until an ad has come: nothing is left where it would be.
+                visibility = View.GONE
+            }
+        }
+        var loaded by remember(adView) { mutableStateOf(false) }
+        SideEffect { adView.visibility = if (loaded && visible) View.VISIBLE else View.GONE }
+        DisposableEffect(adView) {
+            adView.adListener = object : AdListener() {
+                override fun onAdLoaded() {
+                    loaded = true
+                }
+
+                override fun onAdFailedToLoad(error: LoadAdError) {
+                    loaded = false
+                }
+            }
+            val observer = LifecycleEventObserver { _, event ->
+                when (event) {
+                    Lifecycle.Event.ON_RESUME -> adView.resume()
+                    Lifecycle.Event.ON_PAUSE -> adView.pause()
+                    else -> Unit
+                }
+            }
+            lifecycle.addObserver(observer)
+            adView.loadAd(AdRequest.Builder().build())
+            onDispose {
+                lifecycle.removeObserver(observer)
+                adView.adListener = object : AdListener() {}
+                adView.destroy()
+            }
+        }
+        AndroidView(factory = { adView }, modifier = Modifier.fillMaxWidth())
+    }
+}
