@@ -18,6 +18,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import com.studioguu.nenkanyarikuri.ui.common.Note
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
@@ -69,6 +71,8 @@ private val NAME_WIDTH = 112.dp
 private val CELL_WIDTH = 92.dp
 private val ROW_HEIGHT = 48.dp
 private val TITLE_HEIGHT = 32.dp
+const val YEAR_EMPTY_HINT_TAG = "year_empty_hint"
+
 private const val NONE = 0L
 private const val NO_YEAR = 0
 
@@ -106,6 +110,13 @@ fun YearScreen(
         across.scrollTo(target.coerceIn(0, max))
     }
 
+    val listState = rememberLazyListState()
+    // With no plan in the year yet, the planning mode says how to put one in.
+    val noPlan = mode == TableMode.PLAN && rows.any { it is TableRow.Item } &&
+        rows.none { row ->
+            row is TableRow.Item && (1..12).any { ledger.cell(row.item.id, BudgetMonth(year, it)).plan != null }
+        }
+
     Column(Modifier.fillMaxSize()) {
         Controls(
             mode,
@@ -117,15 +128,23 @@ fun YearScreen(
             canNext = year + 1 in MOVABLE_YEARS,
             onOpenSettings,
         )
-        HeaderRow(ledger, year, across)
-        HorizontalDivider()
-        LazyColumn(Modifier.weight(1f).testTag("year_table")) {
-            items(rows, key = { it.key }) { row ->
-                BodyRow(ledger, row, mode, year, across) { itemId, month ->
-                    editingItem = itemId
-                    editingMonth = month
+        if (noPlan) {
+            Note(
+                stringResource(R.string.year_empty_plan_hint),
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).testTag(YEAR_EMPTY_HINT_TAG),
+            )
+        }
+        Column(Modifier.weight(1f).tableDrag(across, listState)) {
+            HeaderRow(ledger, year, across)
+            HorizontalDivider()
+            LazyColumn(Modifier.weight(1f).testTag("year_table"), state = listState) {
+                items(rows, key = { it.key }) { row ->
+                    BodyRow(ledger, row, mode, year, across) { itemId, month ->
+                        editingItem = itemId
+                        editingMonth = month
+                    }
+                    HorizontalDivider()
                 }
-                HorizontalDivider()
             }
         }
     }
@@ -296,7 +315,7 @@ private fun BodyRow(
         is TableRow.Subtotal -> stringResource(R.string.year_subtotal)
         TableRow.Income -> stringResource(R.string.year_income)
         TableRow.Outflow -> stringResource(R.string.year_outflow)
-        TableRow.Free -> stringResource(R.string.year_free)
+        TableRow.Free -> ""
         is TableRow.Account -> stringResource(R.string.year_account, row.account.name)
         else -> ""
     }
@@ -336,7 +355,6 @@ private fun ValueCell(view: CellView, current: Boolean, strong: Boolean, tag: St
     }
     val text = when {
         view.notEntered -> stringResource(R.string.not_entered)
-        view.incomplete -> stringResource(R.string.free_incomplete)
         else -> view.text
     }
     Column(

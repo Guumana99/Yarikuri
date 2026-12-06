@@ -5,6 +5,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -24,6 +25,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -33,6 +35,7 @@ import com.studioguu.nenkanyarikuri.data.ads.AdConsent
 import com.studioguu.nenkanyarikuri.domain.Rules
 import com.studioguu.nenkanyarikuri.domain.csv.CsvForm
 import com.studioguu.nenkanyarikuri.ui.common.ConfirmDialog
+import com.studioguu.nenkanyarikuri.ui.common.Note
 import com.studioguu.nenkanyarikuri.ui.common.NumberField
 import com.studioguu.nenkanyarikuri.ui.common.SectionHeader
 import com.studioguu.nenkanyarikuri.ui.common.SettingRow
@@ -139,6 +142,10 @@ fun SettingsMenuScreen(
                                     modifier = Modifier.semantics { contentDescription = label },
                                 )
                             },
+                        )
+                        Note(
+                            stringResource(R.string.menu_card_note),
+                            Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
                         )
                     }
                     SettingsEntry.THRESHOLD -> Row(

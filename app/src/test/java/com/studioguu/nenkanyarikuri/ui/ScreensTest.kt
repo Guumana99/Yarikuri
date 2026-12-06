@@ -90,7 +90,7 @@ class ScreensTest {
     private fun openSettings() {
         runBlocking { settings.setOnboardingDone() }
         start()
-        waitFor("自由枠の残り")
+        waitFor("カテゴリごと")
         compose.onNodeWithContentDescription("設定").performClick()
         waitFor("月の区切り")
     }
@@ -103,7 +103,7 @@ class ScreensTest {
         // AlertDialog with one does the same), so the name dialog has to be tried on a device.
         waitFor("口座を追加")
         runBlocking { registry.addAccount("みどり銀行") }
-        waitFor("ひも付いている項目 0件")
+        waitFor("振り分け先にしている項目 0件")
 
         text("収入を追加").performScrollTo().performClick()
         compose.onNodeWithTag(ITEM_NAME_TAG).performTextInput("給料")
@@ -112,7 +112,7 @@ class ScreensTest {
         waitFor("3. 収入の登録")
         waitFor("給料")
 
-        text("完了").performClick()
+        text("ホームへ進む").performClick()
         waitFor("実績の入力")
         runBlocking {
             assertTrue(settings.settings.first().onboardingDone)
@@ -155,14 +155,16 @@ class ScreensTest {
         openSettings()
         text("項目").performScrollTo().performClick()
         text("項目を追加").performClick()
-        waitFor("ひも付く口座")
+        // Income, the first category, has no account to choose and is never a card.
+        waitFor("収入")
+        assertEquals(0, compose.onAllNodesWithText("振り分け先の口座").fetchSemanticsNodes().size)
+        text("収入").performClick()
+        text("支出").performClick()
+        waitFor("振り分け先の口座")
         assertEquals(0, compose.onAllNodesWithText("カード").fetchSemanticsNodes().size)
 
         runBlocking { settings.setCardEnabled(true) }
-        // Income, the first category, is never a card.
-        text("収入").performClick()
-        text("支出").performClick()
-        waitFor("ひも付く口座が引き落としの口座になります")
+        waitFor("振り分け先の口座が引き落としの口座になります")
         compose.onNodeWithContentDescription("カード").performScrollTo().performClick()
         waitFor("カードは引き落としの口座を選んでください")
         compose.onNodeWithTag(ITEM_NAME_TAG).performScrollTo().performTextInput("買い物")
@@ -205,7 +207,7 @@ class ScreensTest {
         }
         openSettings()
         text("口座").performScrollTo().performClick()
-        waitFor("ひも付いている項目 1件")
+        waitFor("振り分け先にしている項目 1件")
         compose.onNodeWithContentDescription("削除：銀行").performClick()
         waitFor("カードの引き落とし口座を先に変えてください")
         text("OK").performClick()
@@ -222,7 +224,7 @@ class ScreensTest {
         }
         openSettings()
         text("口座").performScrollTo().performClick()
-        waitFor("ひも付いている項目 1件")
+        waitFor("振り分け先にしている項目 1件")
         compose.onNodeWithContentDescription("削除：銀行").performClick()
         waitFor("設定でカードの機能をオンにして")
     }
@@ -272,8 +274,8 @@ class ScreensTest {
     @Test
     fun theLastIncomeCategoryCannotBeDeleted() {
         openSettings()
-        text("項目の種類").performScrollTo().performClick()
-        waitFor("収入の種類は最低1つ必要です")
+        text("カテゴリ").performScrollTo().performClick()
+        waitFor("収入のカテゴリは最低1つ必要です")
         compose.onNodeWithContentDescription("削除：収入").assertIsNotEnabled()
         compose.onNodeWithContentDescription("削除：支出").assertIsEnabled()
     }

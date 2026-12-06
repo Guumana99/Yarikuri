@@ -154,7 +154,7 @@ private fun rowName(row: TableRow): String = when (row) {
     is TableRow.Subtotal -> stringResource(R.string.year_subtotal)
     TableRow.Income -> stringResource(R.string.year_income)
     TableRow.Outflow -> stringResource(R.string.year_outflow)
-    TableRow.Free -> stringResource(R.string.year_free)
+    TableRow.Free -> ""
     is TableRow.Account -> stringResource(R.string.year_account, row.account.name)
     is TableRow.CategoryTitle, TableRow.SummaryTitle -> ""
 }
@@ -204,7 +204,6 @@ private fun Line(name: String, line: CompareLine, strong: Boolean, tag: String) 
             Figure(line.plan ?: none, if (line.plan == null) faint else ink, weight)
             val actual = line.actual ?: when {
                 line.notEntered -> stringResource(R.string.not_entered)
-                line.incomplete -> stringResource(R.string.free_incomplete)
                 else -> none
             }
             Figure(actual, if (line.actual == null) faint else ink, weight)

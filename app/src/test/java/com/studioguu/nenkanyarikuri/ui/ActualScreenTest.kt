@@ -88,7 +88,7 @@ class ActualScreenTest {
         val settingsViewModel = SettingsViewModel(settings, registry, testData.backups)
         val ledger = LedgerViewModel(settings, registry, amounts)
         compose.setContent { YarikuriTheme { AppRoot(app, settingsViewModel, ledger, testData.viewModel) } }
-        waitFor("自由枠の残り")
+        waitFor("カテゴリごと")
     }
 
     private fun waitFor(text: String) = compose.waitUntil(10_000) {

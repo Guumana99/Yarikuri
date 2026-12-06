@@ -3,6 +3,7 @@ package com.studioguu.nenkanyarikuri.ui.ads
 import android.view.View
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -14,6 +15,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
@@ -28,6 +30,9 @@ import kotlinx.coroutines.delay
 
 /** A banner that failed to load is asked for again after this long. */
 private const val RETRY_AFTER_MILLIS = 30_000L
+
+/** The room between the screen above and the banner. */
+private val AD_GAP = 12.dp
 
 /**
  * One adaptive banner across the full width. It takes no room until an ad has loaded, and gives it
@@ -86,6 +91,10 @@ fun AdBanner(visible: Boolean, modifier: Modifier = Modifier) {
                 adView.loadAd(AdRequest.Builder().build())
             }
         }
-        AndroidView(factory = { adView }, modifier = Modifier.fillMaxWidth())
+        // A gap above the banner, only while it shows, so that the button over it is not hit by mistake.
+        AndroidView(
+            factory = { adView },
+            modifier = Modifier.fillMaxWidth().padding(top = if (shown) AD_GAP else 0.dp),
+        )
     }
 }

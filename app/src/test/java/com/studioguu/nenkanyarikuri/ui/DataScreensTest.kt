@@ -60,7 +60,7 @@ class DataScreensTest {
         val viewModel = SettingsViewModel(settings, registry, testData.backups)
         val ledger = LedgerViewModel(settings, registry, AmountRepository(db))
         compose.setContent { YarikuriTheme { AppRoot(app, viewModel, ledger, testData.viewModel) } }
-        waitFor("自由枠の残り")
+        waitFor("カテゴリごと")
         compose.onNodeWithContentDescription("設定").performClick()
         waitFor("月の区切り")
     }
@@ -104,7 +104,7 @@ class DataScreensTest {
         waitFor("戻せる取り込みはありません")
         pick(header, "支出,家賃,,計画,80000,,,,,,,,,,,", "固定費,通信費,,計画,5000,,,,,,,,,,,")
         waitFor("件数")
-        compose.onNodeWithTag(IMPORT_LIST_TAG).performScrollToNode(hasText("種類：固定費"))
+        compose.onNodeWithTag(IMPORT_LIST_TAG).performScrollToNode(hasText("カテゴリ：固定費"))
         compose.onNodeWithTag(IMPORT_BUTTON_TAG).assertIsEnabled().performClick()
         waitFor("取り込む直前の状態は控えます")
         compose.onAllNodesWithText("取り込む").onLast().performClick()

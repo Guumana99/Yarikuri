@@ -41,7 +41,6 @@ import com.studioguu.nenkanyarikuri.ui.ledger.LedgerData
 import java.time.LocalDate
 
 const val HOME_TAG = "home"
-const val HOME_FREE_TAG = "home_free"
 
 private val AMOUNT_WIDTH = 112.dp
 
@@ -72,15 +71,9 @@ fun HomeScreen(
                 Text(stringResource(R.string.home_back_to_current))
             }
         }
-        FreeCard(ledger, month)
         if (data.accounts.isEmpty() || data.items.isEmpty()) SetupCard(onOpenSettings)
 
-        TableHeader(stringResource(R.string.home_by_category))
-        ledger.categories.forEach { category ->
-            val amounts = ledger.amounts(ledger.itemsOf(category.id), month)
-            AmountRow(category.name, null, amounts.plan, amounts.expected)
-        }
-
+        // What to move into each account this month comes first.
         if (ledger.accounts.isNotEmpty()) {
             TableHeader(stringResource(R.string.home_by_account))
             ledger.accounts.forEach { account ->
@@ -95,6 +88,12 @@ fun HomeScreen(
             }
         }
 
+        TableHeader(stringResource(R.string.home_by_category))
+        ledger.categories.forEach { category ->
+            val amounts = ledger.amounts(ledger.itemsOf(category.id), month)
+            AmountRow(category.name, null, amounts.plan, amounts.expected)
+        }
+
         if (ledger.cardEnabled) Cards(ledger, month)
 
         HorizontalDivider(Modifier.padding(top = 16.dp))
@@ -103,24 +102,6 @@ fun HomeScreen(
             Button(onClick = { onEnterActuals(month) }, modifier = Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.home_enter_actuals))
             }
-        }
-    }
-}
-
-@Composable
-private fun FreeCard(ledger: Ledger, month: BudgetMonth) {
-    val free = ledger.free(month)
-    Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
-        Column(Modifier.fillMaxWidth().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(stringResource(R.string.home_free), style = MaterialTheme.typography.titleSmall)
-            Text(
-                formatYen(free.expected),
-                style = MaterialTheme.typography.displaySmall,
-                color = amountColor(free.expected),
-                maxLines = 1,
-                modifier = Modifier.testTag(HOME_FREE_TAG),
-            )
-            Note(stringResource(R.string.home_free_plan, formatYen(free.plan)))
         }
     }
 }

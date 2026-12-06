@@ -48,7 +48,12 @@ private const val NEW = 0L
  * settings use. Everything is saved as it is entered; "done" and "later" both end the setup.
  */
 @Composable
-fun OnboardingScreen(state: SettingsUiState, viewModel: SettingsViewModel, onFinish: () -> Unit) {
+fun OnboardingScreen(
+    state: SettingsUiState,
+    viewModel: SettingsViewModel,
+    onFinish: () -> Unit,
+    onFinishToYearly: () -> Unit = onFinish,
+) {
     var editing by rememberSaveable { mutableLongStateOf(NOT_EDITING) }
     // Kept while the income editor covers the page, so that it comes back where it was.
     val scroll = rememberScrollState()
@@ -79,15 +84,19 @@ fun OnboardingScreen(state: SettingsUiState, viewModel: SettingsViewModel, onFin
             ScrollingPage(Modifier.weight(1f), scroll) {
                 Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
                     Text(stringResource(R.string.onboarding_title), style = MaterialTheme.typography.headlineMedium)
-                    Note(stringResource(R.string.onboarding_note))
+                    Text(stringResource(R.string.onboarding_lead), Modifier.padding(top = 4.dp))
+                    Note(stringResource(R.string.onboarding_note), Modifier.padding(top = 4.dp))
                 }
                 SectionHeader(stringResource(R.string.onboarding_step_month))
+                Note(stringResource(R.string.onboarding_month_note), Modifier.padding(horizontal = 16.dp))
                 PeriodSection(state.settings.monthRule, viewModel::setMonthRule)
                 HorizontalDivider()
                 SectionHeader(stringResource(R.string.onboarding_step_account))
+                Note(stringResource(R.string.onboarding_account_note_example), Modifier.padding(horizontal = 16.dp))
                 AccountsSection(state, viewModel)
                 HorizontalDivider()
                 SectionHeader(stringResource(R.string.onboarding_step_income))
+                Note(stringResource(R.string.onboarding_income_note), Modifier.padding(horizontal = 16.dp))
                 val incomeIds = state.incomeCategories.map { it.id }.toSet()
                 val income = state.items.filter { it.categoryId in incomeIds }
                 if (income.isEmpty()) {
@@ -102,12 +111,17 @@ fun OnboardingScreen(state: SettingsUiState, viewModel: SettingsViewModel, onFin
                     Text(stringResource(R.string.onboarding_add_income))
                 }
             }
-            Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                OutlinedButton(onClick = onFinish, modifier = Modifier.weight(1f)) {
-                    Text(stringResource(R.string.onboarding_later))
+            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = onFinishToYearly, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.onboarding_to_yearly))
                 }
-                Button(onClick = onFinish, modifier = Modifier.weight(1f)) {
-                    Text(stringResource(R.string.onboarding_done))
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    OutlinedButton(onClick = onFinish, modifier = Modifier.weight(1f)) {
+                        Text(stringResource(R.string.onboarding_later))
+                    }
+                    OutlinedButton(onClick = onFinish, modifier = Modifier.weight(1f)) {
+                        Text(stringResource(R.string.onboarding_done))
+                    }
                 }
             }
         }

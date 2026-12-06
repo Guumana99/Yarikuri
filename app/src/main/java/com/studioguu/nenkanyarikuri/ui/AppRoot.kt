@@ -116,13 +116,29 @@ fun AppRoot(
 ) {
     val onboardingDone by viewModel.onboardingDone.collectAsStateWithLifecycle()
     val settingsState by settingsViewModel.state.collectAsStateWithLifecycle()
+    // Set by the first-run setup's "to the yearly table": the main screen opens there.
+    var openYearly by rememberSaveable { mutableStateOf(false) }
     Surface(Modifier.fillMaxSize()) {
         when (onboardingDone) {
             null -> Unit
             false -> settingsState?.let {
-                OnboardingScreen(it, settingsViewModel, onFinish = viewModel::finishOnboarding)
+                OnboardingScreen(
+                    it,
+                    settingsViewModel,
+                    onFinish = viewModel::finishOnboarding,
+                    onFinishToYearly = {
+                        openYearly = true
+                        viewModel.finishOnboarding()
+                    },
+                )
             }
-            true -> MainScaffold(settingsState, settingsViewModel, ledgerViewModel, dataViewModel)
+            true -> MainScaffold(
+                settingsState,
+                settingsViewModel,
+                ledgerViewModel,
+                dataViewModel,
+                startTab = if (openYearly) Tab.YEAR else Tab.HOME,
+            )
         }
     }
 }
@@ -134,6 +150,7 @@ private fun MainScaffold(
     viewModel: SettingsViewModel,
     ledgerViewModel: LedgerViewModel,
     dataViewModel: DataViewModel,
+    startTab: Tab = Tab.HOME,
     navController: NavHostController = rememberNavController(),
 ) {
     val ledger by ledgerViewModel.data.collectAsStateWithLifecycle()
@@ -216,7 +233,10 @@ private fun MainScaffold(
             Column {
                 // The banner sits on the tabs, on the four tab screens only. Kept (hidden) in
                 // settings so that it is not loaded anew on coming back.
-                if (canRequestAds) AdBanner(visible = !inSettings)
+                // Turned sideways, the yearly table needs the height: no banner there (it is not kept,
+                // so that it is read anew on turning back).
+                val hideForTable = landscape && route == Tab.YEAR.route
+                if (canRequestAds && !hideForTable) AdBanner(visible = !inSettings)
                 if (!inSettings) {
                     NavigationBar {
                         Tab.entries.forEach { tab ->
@@ -234,7 +254,7 @@ private fun MainScaffold(
     ) { padding ->
         NavHost(
             navController = navController,
-            startDestination = Tab.HOME.route,
+            startDestination = startTab.route,
             modifier = Modifier.padding(padding).consumeWindowInsets(padding).imePadding(),
         ) {
             composable(Tab.HOME.route) {
