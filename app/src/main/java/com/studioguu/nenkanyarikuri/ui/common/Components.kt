@@ -127,7 +127,13 @@ fun SettingRow(
 }
 
 @Composable
-fun RadioRow(text: String, selected: Boolean, enabled: Boolean = true, onSelect: () -> Unit) {
+fun RadioRow(
+    text: String,
+    selected: Boolean,
+    enabled: Boolean = true,
+    description: String? = null,
+    onSelect: () -> Unit,
+) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -136,7 +142,10 @@ fun RadioRow(text: String, selected: Boolean, enabled: Boolean = true, onSelect:
         verticalAlignment = Alignment.CenterVertically,
     ) {
         RadioButton(selected = selected, onClick = null, enabled = enabled, modifier = Modifier.padding(end = 12.dp))
-        Text(text, modifier = if (enabled) Modifier else Modifier.alpha(DISABLED_ALPHA))
+        Column(if (enabled) Modifier else Modifier.alpha(DISABLED_ALPHA)) {
+            Text(text)
+            if (description != null) Note(description)
+        }
     }
 }
 
@@ -148,9 +157,10 @@ fun <T> ChoiceField(
     choices: List<T>,
     text: @Composable (T) -> String,
     onChoose: (T) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     var open by remember { mutableStateOf(false) }
-    Column(Modifier.fillMaxWidth()) {
+    Column(modifier.fillMaxWidth()) {
         Note(label)
         Box {
             OutlinedButton(onClick = { open = true }, modifier = Modifier.fillMaxWidth()) {

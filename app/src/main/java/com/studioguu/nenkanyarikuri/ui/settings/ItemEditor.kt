@@ -4,16 +4,11 @@ import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -66,6 +61,7 @@ const val ITEM_SAVE_TAG = "item_save"
  * @param incomeOnly offers only the income categories (the first-run setup).
  * @param startCategory the category a new item starts in.
  * @param onAdded told what was added, just before [onDone].
+ * @param planHint says, after an item is added, that its monthly amounts go into the yearly table.
  */
 @Composable
 fun ItemEditor(
@@ -76,6 +72,7 @@ fun ItemEditor(
     incomeOnly: Boolean = false,
     startCategory: Long? = null,
     onAdded: (ItemDraft) -> Unit = {},
+    planHint: Boolean = true,
     today: LocalDate = LocalDate.now(),
 ) {
     val item = itemId?.let { id -> state.items.find { it.id == id } }
@@ -141,18 +138,21 @@ fun ItemEditor(
                 refused = null
             },
         )
-        val none = stringResource(R.string.item_no_account)
-        ChoiceField(
-            label = stringResource(R.string.item_account),
-            selected = accountId ?: NO_ACCOUNT,
-            choices = listOf(NO_ACCOUNT) + state.accounts.map { it.id },
-            text = { id -> state.accounts.find { it.id == id }?.name ?: none },
-            onChoose = {
-                chosenAccount = it
-                refused = null
-            },
-        )
-        if (cardError == SaveError.CARD_NEEDS_ACCOUNT) Note(stringResource(cardError.message()))
+        // Income is not sent to an account (it is not part of the sums), so none is asked for.
+        if (!category.isIncome) {
+            val none = stringResource(R.string.item_no_account)
+            ChoiceField(
+                label = stringResource(R.string.item_account),
+                selected = accountId ?: NO_ACCOUNT,
+                choices = listOf(NO_ACCOUNT) + state.accounts.map { it.id },
+                text = { id -> state.accounts.find { it.id == id }?.name ?: none },
+                onChoose = {
+                    chosenAccount = it
+                    refused = null
+                },
+            )
+            if (cardError == SaveError.CARD_NEEDS_ACCOUNT) Note(stringResource(cardError.message()))
+        }
 
         if (state.settings.cardEnabled && !category.isIncome) {
             val label = stringResource(R.string.item_card)
@@ -210,11 +210,16 @@ fun ItemEditor(
             enabled = blocker == null && !needsMonths && !saving,
             onClick = {
                 saving = true
-                val draft = ItemDraft(name, category.id, accountId, isCard, active)
+                // An income item keeps the account it had (hidden, not unlinked).
+                val savedAccount = if (category.isIncome) item?.accountId else accountId
+                val draft = ItemDraft(name, category.id, savedAccount, isCard, active)
                 val result: SaveResult = { error ->
                     saving = false
                     if (error == null) {
-                        if (item == null) onAdded(draft)
+                        if (item == null) {
+                            onAdded(draft)
+                            if (planHint) Toast.makeText(context, R.string.plan_hint_after_add, Toast.LENGTH_LONG).show()
+                        }
                         onDone()
                     } else {
                         refused = error
@@ -261,7 +266,7 @@ fun ItemEditor(
 
 private const val MONTHS_PER_ROW = 3
 
-/** The twelve months as buttons of one width; the chosen ones are ticked and filled. */
+/** The twelve months as buttons of one width; the chosen ones are filled (no tick), names centred. */
 @Composable
 private fun MonthButtons(chosen: Set<Int>, onToggle: (Int) -> Unit) {
     val colors = MaterialTheme.colorScheme
@@ -280,15 +285,15 @@ private fun MonthButtons(chosen: Set<Int>, onToggle: (Int) -> Unit) {
                                 modifier = Modifier.fillMaxWidth(),
                             )
                         },
-                        // The tick's place is kept when there is none, so the names do not move.
-                        leadingIcon = {
-                            if (selected) Icon(Icons.Filled.Check, contentDescription = null, Modifier.size(18.dp))
-                            else Spacer(Modifier.size(18.dp))
-                        },
                         colors = FilterChipDefaults.filterChipColors(
                             selectedContainerColor = colors.primaryContainer,
                             selectedLabelColor = colors.onPrimaryContainer,
-                            selectedLeadingIconColor = colors.onPrimaryContainer,
+                        ),
+                        border = FilterChipDefaults.filterChipBorder(
+                            enabled = true,
+                            selected = selected,
+                            selectedBorderColor = colors.primary,
+                            selectedBorderWidth = 2.dp,
                         ),
                         modifier = Modifier.weight(1f),
                     )

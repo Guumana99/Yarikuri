@@ -24,7 +24,6 @@ import com.studioguu.nenkanyarikuri.data.local.AppDatabase
 import com.studioguu.nenkanyarikuri.data.local.InitialData
 import com.studioguu.nenkanyarikuri.domain.BudgetMonth
 import com.studioguu.nenkanyarikuri.domain.PlanScope
-import com.studioguu.nenkanyarikuri.ui.home.HOME_FREE_TAG
 import com.studioguu.nenkanyarikuri.ui.home.HOME_TAG
 import com.studioguu.nenkanyarikuri.ui.ledger.LedgerViewModel
 import com.studioguu.nenkanyarikuri.ui.settings.SettingsViewModel
@@ -82,7 +81,7 @@ class LedgerScreensTest {
         val settingsViewModel = SettingsViewModel(settings, registry, testData.backups)
         val ledger = LedgerViewModel(settings, registry, amounts)
         compose.setContent { YarikuriTheme { AppRoot(app, settingsViewModel, ledger, testData.viewModel) } }
-        waitFor("自由枠の残り")
+        waitFor("カテゴリごと")
     }
 
     private fun waitFor(text: String) = compose.waitUntil(10_000) {
@@ -90,10 +89,6 @@ class LedgerScreensTest {
     }
 
     private fun text(text: String) = waitFor(text).let { compose.onAllNodesWithText(text).onFirst() }
-
-    private fun free(expected: String) = compose.waitUntil(10_000) {
-        runCatching { compose.onNodeWithTag(HOME_FREE_TAG).assertTextContains(expected) }.isSuccess
-    }
 
     private fun openYear() {
         text("年間表").performClick()
@@ -103,16 +98,15 @@ class LedgerScreensTest {
     private fun cell(row: String, month: Int) = compose.onNodeWithTag(cellTag(row, month), useUnmergedTree = true)
 
     @Test
-    fun homeShowsTheFreeAllowanceInRedWhenShortAndGuidesWhenEmpty() {
+    fun homeLeadsWithTheAccountsAndGuidesWhenEmpty() {
         start()
         waitFor("口座と項目を登録すると")
-        free("0円")
         register()
         runBlocking {
             amounts.setPlan(salary, now, PlanScope.THIS_MONTH, 1_000)
             amounts.setPlan(rent, now, PlanScope.THIS_MONTH, 13_345)
         }
-        free("−12,345円")
+        waitFor("口座ごとの振り分け額")
         waitFor("未確定 1件")
         waitFor("未確定の項目 2件")
     }

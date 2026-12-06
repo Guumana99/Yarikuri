@@ -27,6 +27,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.studioguu.nenkanyarikuri.R
@@ -43,12 +44,20 @@ import com.studioguu.nenkanyarikuri.ui.settings.SettingsViewModel
 private const val NOT_EDITING = -1L
 private const val NEW = 0L
 
+/** From this type size on, the two lesser buttons are stacked. */
+private const val LARGE_TYPE = 1.3f
+
 /**
  * The first-run setup: how months are cut, the accounts, the income, made of the parts the
  * settings use. Everything is saved as it is entered; "done" and "later" both end the setup.
  */
 @Composable
-fun OnboardingScreen(state: SettingsUiState, viewModel: SettingsViewModel, onFinish: () -> Unit) {
+fun OnboardingScreen(
+    state: SettingsUiState,
+    viewModel: SettingsViewModel,
+    onFinish: () -> Unit,
+    onFinishToYearly: () -> Unit = onFinish,
+) {
     var editing by rememberSaveable { mutableLongStateOf(NOT_EDITING) }
     // Kept while the income editor covers the page, so that it comes back where it was.
     val scroll = rememberScrollState()
@@ -79,15 +88,19 @@ fun OnboardingScreen(state: SettingsUiState, viewModel: SettingsViewModel, onFin
             ScrollingPage(Modifier.weight(1f), scroll) {
                 Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
                     Text(stringResource(R.string.onboarding_title), style = MaterialTheme.typography.headlineMedium)
-                    Note(stringResource(R.string.onboarding_note))
+                    Text(stringResource(R.string.onboarding_lead), Modifier.padding(top = 4.dp))
+                    Note(stringResource(R.string.onboarding_note), Modifier.padding(top = 4.dp))
                 }
                 SectionHeader(stringResource(R.string.onboarding_step_month))
+                Note(stringResource(R.string.onboarding_month_note), Modifier.padding(horizontal = 16.dp))
                 PeriodSection(state.settings.monthRule, viewModel::setMonthRule)
                 HorizontalDivider()
                 SectionHeader(stringResource(R.string.onboarding_step_account))
+                Note(stringResource(R.string.onboarding_account_note_example), Modifier.padding(horizontal = 16.dp))
                 AccountsSection(state, viewModel)
                 HorizontalDivider()
                 SectionHeader(stringResource(R.string.onboarding_step_income))
+                Note(stringResource(R.string.onboarding_income_note), Modifier.padding(horizontal = 16.dp))
                 val incomeIds = state.incomeCategories.map { it.id }.toSet()
                 val income = state.items.filter { it.categoryId in incomeIds }
                 if (income.isEmpty()) {
@@ -102,12 +115,25 @@ fun OnboardingScreen(state: SettingsUiState, viewModel: SettingsViewModel, onFin
                     Text(stringResource(R.string.onboarding_add_income))
                 }
             }
-            Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                OutlinedButton(onClick = onFinish, modifier = Modifier.weight(1f)) {
-                    Text(stringResource(R.string.onboarding_later))
+            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = onFinishToYearly, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.onboarding_to_yearly))
                 }
-                Button(onClick = onFinish, modifier = Modifier.weight(1f)) {
-                    Text(stringResource(R.string.onboarding_done))
+                // Side by side while the names fit; one under the other in large type.
+                val later: @Composable (Modifier) -> Unit = { m ->
+                    OutlinedButton(onClick = onFinish, modifier = m) { Text(stringResource(R.string.onboarding_later)) }
+                }
+                val home: @Composable (Modifier) -> Unit = { m ->
+                    OutlinedButton(onClick = onFinish, modifier = m) { Text(stringResource(R.string.onboarding_done)) }
+                }
+                if (LocalDensity.current.fontScale <= LARGE_TYPE) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        later(Modifier.weight(1f))
+                        home(Modifier.weight(1f))
+                    }
+                } else {
+                    home(Modifier.fillMaxWidth())
+                    later(Modifier.fillMaxWidth())
                 }
             }
         }

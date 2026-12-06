@@ -128,6 +128,7 @@ fun ActualScreen(
                 itemId = null,
                 onDone = close,
                 startCategory = settingsState.categories.firstOrNull { c -> c !in settingsState.incomeCategories }?.id,
+                planHint = false,
                 onAdded = {
                     addedCategory = it.categoryId
                     addedName = Rules.normalizeName(it.name)

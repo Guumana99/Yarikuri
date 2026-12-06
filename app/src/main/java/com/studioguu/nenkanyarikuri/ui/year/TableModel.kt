@@ -40,7 +40,7 @@ fun tableRows(ledger: Ledger): List<TableRow> = buildList {
     add(TableRow.SummaryTitle)
     add(TableRow.Income)
     add(TableRow.Outflow)
-    add(TableRow.Free)
+    // The free allowance is worked out (Ledger) but not shown for now.
     ledger.accounts.forEach { add(TableRow.Account(it)) }
 }
 
