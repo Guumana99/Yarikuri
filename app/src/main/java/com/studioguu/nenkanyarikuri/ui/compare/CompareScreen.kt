@@ -39,7 +39,9 @@ import androidx.compose.ui.unit.sp
 import com.studioguu.nenkanyarikuri.R
 import com.studioguu.nenkanyarikuri.domain.Ledger
 import com.studioguu.nenkanyarikuri.ui.common.DISABLED_ALPHA
+import com.studioguu.nenkanyarikuri.ui.common.MOVABLE_YEARS
 import com.studioguu.nenkanyarikuri.ui.common.MonthStepper
+import com.studioguu.nenkanyarikuri.ui.common.canMove
 import com.studioguu.nenkanyarikuri.ui.common.Note
 import com.studioguu.nenkanyarikuri.ui.common.Stepper
 import com.studioguu.nenkanyarikuri.ui.common.swipeToMove
@@ -74,7 +76,9 @@ fun CompareScreen(data: LedgerData, today: LocalDate) {
     val year = ledger.currentMonth.year + yearOffset
     val months = if (byYear) Ledger.monthsOf(year) else listOf(month)
     val rows = remember(ledger) { tableRows(ledger) }
+    fun canMove(by: Int) = if (byYear) year + by in MOVABLE_YEARS else month.canMove(by)
     fun move(by: Int) {
+        if (!canMove(by)) return
         if (byYear) yearOffset += by else monthOffset += by
     }
     val previous: () -> Unit = { move(-1) }
@@ -106,6 +110,8 @@ fun CompareScreen(data: LedgerData, today: LocalDate) {
                         nextLabel = stringResource(R.string.year_next),
                         onPrevious = previous,
                         onNext = next,
+                        canPrevious = canMove(-1),
+                        canNext = canMove(1),
                     )
                 } else {
                     MonthStepper(ledger.period, month, onPrevious = previous, onNext = next)

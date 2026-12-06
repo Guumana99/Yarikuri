@@ -57,6 +57,7 @@ import androidx.compose.ui.unit.sp
 import com.studioguu.nenkanyarikuri.R
 import com.studioguu.nenkanyarikuri.domain.BudgetMonth
 import com.studioguu.nenkanyarikuri.domain.Ledger
+import com.studioguu.nenkanyarikuri.ui.common.MOVABLE_YEARS
 import com.studioguu.nenkanyarikuri.ui.common.DISABLED_ALPHA
 import com.studioguu.nenkanyarikuri.ui.ledger.LedgerData
 import com.studioguu.nenkanyarikuri.ui.ledger.LedgerViewModel
@@ -106,7 +107,16 @@ fun YearScreen(
     }
 
     Column(Modifier.fillMaxSize()) {
-        Controls(mode, year, onMode = { mode = it }, onPrevious = { offset-- }, onNext = { offset++ }, onOpenSettings)
+        Controls(
+            mode,
+            year,
+            onMode = { mode = it },
+            onPrevious = { if (year - 1 in MOVABLE_YEARS) offset-- },
+            onNext = { if (year + 1 in MOVABLE_YEARS) offset++ },
+            canPrevious = year - 1 in MOVABLE_YEARS,
+            canNext = year + 1 in MOVABLE_YEARS,
+            onOpenSettings,
+        )
         HeaderRow(ledger, year, across)
         HorizontalDivider()
         LazyColumn(Modifier.weight(1f).testTag("year_table")) {
@@ -169,6 +179,8 @@ private fun Controls(
     onMode: (TableMode) -> Unit,
     onPrevious: () -> Unit,
     onNext: () -> Unit,
+    canPrevious: Boolean,
+    canNext: Boolean,
     onOpenSettings: (() -> Unit)?,
 ) {
     FlowRow(
@@ -191,11 +203,11 @@ private fun Controls(
             }
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onPrevious) {
+            IconButton(onClick = onPrevious, enabled = canPrevious) {
                 Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, stringResource(R.string.year_previous))
             }
             Text(stringResource(R.string.year_value, year), style = MaterialTheme.typography.titleMedium)
-            IconButton(onClick = onNext) {
+            IconButton(onClick = onNext, enabled = canNext) {
                 Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, stringResource(R.string.year_next))
             }
         }

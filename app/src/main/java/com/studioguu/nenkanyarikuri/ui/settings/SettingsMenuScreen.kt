@@ -1,6 +1,5 @@
 package com.studioguu.nenkanyarikuri.ui.settings
 
-import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
@@ -30,6 +29,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.studioguu.nenkanyarikuri.BuildConfig
 import com.studioguu.nenkanyarikuri.R
+import com.studioguu.nenkanyarikuri.data.ads.AdConsent
 import com.studioguu.nenkanyarikuri.domain.Rules
 import com.studioguu.nenkanyarikuri.domain.csv.CsvForm
 import com.studioguu.nenkanyarikuri.ui.common.ConfirmDialog
@@ -42,8 +42,12 @@ import com.studioguu.nenkanyarikuri.ui.data.DataViewModel
 import com.studioguu.nenkanyarikuri.ui.data.ExportFormDialog
 import com.studioguu.nenkanyarikuri.ui.data.ExportRequest
 import com.studioguu.nenkanyarikuri.ui.data.ExportTargetDialog
+import com.studioguu.nenkanyarikuri.ui.support.PRIVACY_URL
+import com.studioguu.nenkanyarikuri.ui.support.TERMS_URL
+import com.studioguu.nenkanyarikuri.ui.support.findActivity
 import com.studioguu.nenkanyarikuri.ui.support.openContactMail
 import com.studioguu.nenkanyarikuri.ui.support.openStorePage
+import com.studioguu.nenkanyarikuri.ui.support.openWebPage
 import java.time.format.DateTimeFormatter
 
 enum class SettingsEntry {
@@ -51,7 +55,7 @@ enum class SettingsEntry {
     ACCOUNTS, CATEGORIES, ITEMS,
     EXPORT, IMPORT, RESTORE,
     CONTACT, RATE,
-    TERMS, PRIVACY, LICENSES, VERSION,
+    TERMS, PRIVACY, AD_PRIVACY, LICENSES, VERSION,
 }
 
 data class SettingsGroup(@param:StringRes val title: Int, val entries: List<SettingsEntry>)
@@ -67,7 +71,7 @@ val SettingsMenu = listOf(
     SettingsGroup(R.string.group_support, listOf(SettingsEntry.CONTACT, SettingsEntry.RATE)),
     SettingsGroup(
         R.string.group_about,
-        listOf(SettingsEntry.TERMS, SettingsEntry.PRIVACY, SettingsEntry.LICENSES, SettingsEntry.VERSION),
+        listOf(SettingsEntry.TERMS, SettingsEntry.PRIVACY, SettingsEntry.AD_PRIVACY, SettingsEntry.LICENSES, SettingsEntry.VERSION),
     ),
 )
 
@@ -84,7 +88,7 @@ fun SettingsMenuScreen(
     val context = LocalContext.current
     var editThreshold by rememberSaveable { mutableStateOf(false) }
     var confirmRestore by rememberSaveable { mutableStateOf(false) }
-    fun comingSoon() = Toast.makeText(context, R.string.coming_soon, Toast.LENGTH_SHORT).show()
+    val adPrivacyRequired by AdConsent.privacyOptionsRequired.collectAsStateWithLifecycle()
     val backupTime = state.backup?.importedAt?.format(DateTimeFormatter.ofPattern("M月d日 H:mm"))
 
     var exportStep by rememberSaveable { mutableStateOf(ExportStep.NONE) }
@@ -118,6 +122,8 @@ fun SettingsMenuScreen(
         SettingsMenu.forEach { group ->
             SectionHeader(stringResource(group.title))
             group.entries.forEach { entry ->
+                // Only where the consent form applies is there an answer to change.
+                if (entry == SettingsEntry.AD_PRIVACY && !adPrivacyRequired) return@forEach
                 when (entry) {
                     SettingsEntry.PERIOD ->
                         Row(R.string.menu_period, periodSummary(state.settings.monthRule), entry)
@@ -176,8 +182,12 @@ fun SettingsMenuScreen(
                     // Straight to the store page, as in PocketGarden: Google asks that the in-app
                     // review sheet not be tied to a button (Play may show nothing).
                     SettingsEntry.RATE -> Row(R.string.menu_rate, onClick = { openStorePage(context) })
-                    SettingsEntry.TERMS -> Row(R.string.menu_terms, onClick = ::comingSoon)
-                    SettingsEntry.PRIVACY -> Row(R.string.menu_privacy, onClick = ::comingSoon)
+                    SettingsEntry.TERMS -> Row(R.string.menu_terms, onClick = { openWebPage(context, TERMS_URL) })
+                    SettingsEntry.PRIVACY -> Row(R.string.menu_privacy, onClick = { openWebPage(context, PRIVACY_URL) })
+                    SettingsEntry.AD_PRIVACY -> Row(
+                        R.string.menu_ad_privacy,
+                        onClick = { context.findActivity()?.let(AdConsent::showPrivacyOptions) },
+                    )
                     SettingsEntry.LICENSES -> Row(R.string.menu_licenses, opensScreen = entry)
                     SettingsEntry.VERSION -> Row(R.string.menu_version, BuildConfig.VERSION_NAME)
                 }

@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import com.studioguu.nenkanyarikuri.R
 import com.studioguu.nenkanyarikuri.domain.BudgetMonth
 import com.studioguu.nenkanyarikuri.domain.MonthPeriod
+import com.studioguu.nenkanyarikuri.domain.csv.CSV_YEARS
 import java.time.format.DateTimeFormatter
 
 private val SWIPE_DISTANCE = 64.dp
@@ -56,16 +57,18 @@ fun Stepper(
     nextLabel: String,
     onPrevious: () -> Unit,
     onNext: () -> Unit,
+    canPrevious: Boolean = true,
+    canNext: Boolean = true,
 ) {
     Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        IconButton(onClick = onPrevious) {
+        IconButton(onClick = onPrevious, enabled = canPrevious) {
             Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, previousLabel)
         }
         Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(title, style = MaterialTheme.typography.headlineSmall)
             if (note != null) Note(note)
         }
-        IconButton(onClick = onNext) {
+        IconButton(onClick = onNext, enabled = canNext) {
             Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, nextLabel)
         }
     }
@@ -73,7 +76,14 @@ fun Stepper(
 
 /** "○月分" with its year and days, between the arrows. */
 @Composable
-fun MonthStepper(period: MonthPeriod, month: BudgetMonth, onPrevious: () -> Unit, onNext: () -> Unit) {
+fun MonthStepper(
+    period: MonthPeriod,
+    month: BudgetMonth,
+    onPrevious: () -> Unit,
+    onNext: () -> Unit,
+    canPrevious: Boolean = month.canMove(-1),
+    canNext: Boolean = month.canMove(1),
+) {
     val days = period.periodOf(month)
     val format = DateTimeFormatter.ofPattern("M/d")
     Stepper(
@@ -83,5 +93,13 @@ fun MonthStepper(period: MonthPeriod, month: BudgetMonth, onPrevious: () -> Unit
         nextLabel = stringResource(R.string.home_next),
         onPrevious = onPrevious,
         onNext = onNext,
+        canPrevious = canPrevious,
+        canNext = canNext,
     )
 }
+
+/** The years the screens can move across: the ones a CSV can hold. */
+val MOVABLE_YEARS: IntRange get() = CSV_YEARS
+
+/** Whether the month [by] months away is still in a year that can be moved to. */
+fun BudgetMonth.canMove(by: Int): Boolean = plusMonths(by.toLong()).year in MOVABLE_YEARS

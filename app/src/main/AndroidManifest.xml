@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!-- The advertising id: AdMob reads it, and Android 13 and later need it declared. -->
+    <uses-permission android:name="com.google.android.gms.permission.AD_ID" />
+
     <!-- allowBackup: the database is backed up by Android's auto backup (Google Drive); the rules
          leave out the copy taken before a CSV import. -->
     <application
@@ -13,6 +16,10 @@
         android:roundIcon="@mipmap/ic_launcher"
         android:supportsRtl="true"
         android:theme="@style/Theme.Yarikuri.Splash">
+        <!-- Required by the Google Mobile Ads SDK; the value comes from app/build.gradle.kts. -->
+        <meta-data
+            android:name="com.google.android.gms.ads.APPLICATION_ID"
+            android:value="${admobAppId}" />
         <activity
             android:name=".MainActivity"
             android:exported="true"

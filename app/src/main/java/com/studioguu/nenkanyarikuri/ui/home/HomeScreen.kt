@@ -33,6 +33,7 @@ import com.studioguu.nenkanyarikuri.domain.BudgetMonth
 import com.studioguu.nenkanyarikuri.domain.Ledger
 import com.studioguu.nenkanyarikuri.domain.formatYen
 import com.studioguu.nenkanyarikuri.ui.common.MonthStepper
+import com.studioguu.nenkanyarikuri.ui.common.canMove
 import com.studioguu.nenkanyarikuri.ui.common.Note
 import com.studioguu.nenkanyarikuri.ui.common.SectionHeader
 import com.studioguu.nenkanyarikuri.ui.common.swipeToMove
@@ -61,11 +62,11 @@ fun HomeScreen(
         Modifier
             .fillMaxSize()
             .testTag(HOME_TAG)
-            .swipeToMove(onPrevious = { offset-- }, onNext = { offset++ })
+            .swipeToMove(onPrevious = { if (month.canMove(-1)) offset-- }, onNext = { if (month.canMove(1)) offset++ })
             .verticalScroll(rememberScrollState())
             .padding(bottom = 24.dp),
     ) {
-        MonthStepper(ledger.period, month, onPrevious = { offset-- }, onNext = { offset++ })
+        MonthStepper(ledger.period, month, onPrevious = { if (month.canMove(-1)) offset-- }, onNext = { if (month.canMove(1)) offset++ })
         if (offset != 0) {
             TextButton(onClick = { offset = 0 }, modifier = Modifier.align(Alignment.CenterHorizontally)) {
                 Text(stringResource(R.string.home_back_to_current))

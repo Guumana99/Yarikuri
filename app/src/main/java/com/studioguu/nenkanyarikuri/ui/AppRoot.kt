@@ -3,6 +3,7 @@ package com.studioguu.nenkanyarikuri.ui
 import android.content.res.Configuration
 import android.widget.Toast
 import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -50,8 +51,10 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.studioguu.nenkanyarikuri.R
+import com.studioguu.nenkanyarikuri.data.ads.AdConsent
 import com.studioguu.nenkanyarikuri.data.review.StoreReviewManager
 import com.studioguu.nenkanyarikuri.ui.actual.ActualScreen
+import com.studioguu.nenkanyarikuri.ui.ads.AdBanner
 import com.studioguu.nenkanyarikuri.ui.common.NoticeDialog
 import com.studioguu.nenkanyarikuri.ui.common.ScrollingPage
 import com.studioguu.nenkanyarikuri.ui.compare.CompareScreen
@@ -135,6 +138,7 @@ private fun MainScaffold(
 ) {
     val ledger by ledgerViewModel.data.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val canRequestAds by AdConsent.canRequestAds.collectAsStateWithLifecycle()
     // The month (yyyyMM) the home screen asks the actual-amounts screen to open at.
     var actualMonth by rememberSaveable { mutableStateOf<Int?>(null) }
     val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
@@ -209,15 +213,20 @@ private fun MainScaffold(
             )
         },
         bottomBar = {
-            if (!inSettings) {
-                NavigationBar {
-                    Tab.entries.forEach { tab ->
-                        NavigationBarItem(
-                            selected = tab == currentTab,
-                            onClick = { openTab(tab) },
-                            icon = { Icon(tab.icon(), contentDescription = null) },
-                            label = { Text(stringResource(tab.label)) },
-                        )
+            Column {
+                // The banner sits on the tabs, on the four tab screens only. Kept (hidden) in
+                // settings so that it is not loaded anew on coming back.
+                if (canRequestAds) AdBanner(visible = !inSettings)
+                if (!inSettings) {
+                    NavigationBar {
+                        Tab.entries.forEach { tab ->
+                            NavigationBarItem(
+                                selected = tab == currentTab,
+                                onClick = { openTab(tab) },
+                                icon = { Icon(tab.icon(), contentDescription = null) },
+                                label = { Text(stringResource(tab.label)) },
+                            )
+                        }
                     }
                 }
             }

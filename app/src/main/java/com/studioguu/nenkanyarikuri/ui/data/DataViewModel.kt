@@ -136,8 +136,8 @@ class DataViewModel @Inject constructor(
         val bytes = bytesOf(request)
         writing {
             val file = withContext(Dispatchers.IO) { exportFiles.write(fileName(request), bytes) }
+            // Whether it was sent is not known: nothing is said about it being done.
             events.send(DataEvent.Share(file))
-            events.send(DataEvent.Done(R.string.export_done))
         }
     }
 
