@@ -17,6 +17,12 @@ import dagger.hilt.android.AndroidEntryPoint
 class MainActivity : ComponentActivity() {
     private val appViewModel: AppViewModel by viewModels()
 
+    override fun onStart() {
+        super.onStart()
+        // Started offline, Google could not be asked; back in the app, ask again.
+        if (!AdConsent.canRequestAds.value) AdConsent.gather(this)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         val splash = installSplashScreen()
         super.onCreate(savedInstanceState)

@@ -5,8 +5,10 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -22,6 +24,10 @@ import com.google.android.gms.ads.AdSize
 import com.google.android.gms.ads.AdView
 import com.google.android.gms.ads.LoadAdError
 import com.studioguu.nenkanyarikuri.BuildConfig
+import kotlinx.coroutines.delay
+
+/** A banner that failed to load is asked for again after this long. */
+private const val RETRY_AFTER_MILLIS = 30_000L
 
 /**
  * One adaptive banner across the full width. It takes no room until an ad has loaded, and gives it
@@ -43,7 +49,11 @@ fun AdBanner(visible: Boolean, modifier: Modifier = Modifier) {
             }
         }
         var loaded by remember(adView) { mutableStateOf(false) }
-        SideEffect { adView.visibility = if (loaded && visible) View.VISIBLE else View.GONE }
+        // Counts the failed loads: each one is tried again after a while (back online ...).
+        var failures by remember(adView) { mutableIntStateOf(0) }
+        // Read here, in the composition, so that an ad coming in recomposes this.
+        val shown = loaded && visible
+        SideEffect { adView.visibility = if (shown) View.VISIBLE else View.GONE }
         DisposableEffect(adView) {
             adView.adListener = object : AdListener() {
                 override fun onAdLoaded() {
@@ -52,6 +62,7 @@ fun AdBanner(visible: Boolean, modifier: Modifier = Modifier) {
 
                 override fun onAdFailedToLoad(error: LoadAdError) {
                     loaded = false
+                    failures++
                 }
             }
             val observer = LifecycleEventObserver { _, event ->
@@ -67,6 +78,12 @@ fun AdBanner(visible: Boolean, modifier: Modifier = Modifier) {
                 lifecycle.removeObserver(observer)
                 adView.adListener = object : AdListener() {}
                 adView.destroy()
+            }
+        }
+        LaunchedEffect(adView, failures) {
+            if (failures > 0) {
+                delay(RETRY_AFTER_MILLIS)
+                adView.loadAd(AdRequest.Builder().build())
             }
         }
         AndroidView(factory = { adView }, modifier = Modifier.fillMaxWidth())
