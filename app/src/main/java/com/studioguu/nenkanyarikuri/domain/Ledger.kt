@@ -189,12 +189,13 @@ class Ledger(
     }
 
     /**
-     * Whether every item with a figure in [month], planned or actual, is confirmed. Items no longer
-     * in use count too; items with neither figure do not.
+     * Whether every item with a figure in [month], planned or actual, is confirmed. Only the items
+     * in use are asked: one no longer in use is not on the screen and cannot be confirmed (its
+     * amounts still count in the sums); items with neither figure do not take part.
      */
     fun isFreeComplete(month: BudgetMonth): Boolean {
         val cells = figures(month)
-        return cells.isNotEmpty() && cells.all { it.isConfirmed }
+        return cells.isNotEmpty() && unconfirmed(month).isEmpty()
     }
 
     /**
@@ -204,11 +205,16 @@ class Ledger(
      */
     fun isFreeIncomplete(month: BudgetMonth): Boolean {
         val cells = figures(month)
-        return cells.any { !it.isConfirmed } && (isPast(month) || cells.any { it.isConfirmed })
+        return unconfirmed(month).isNotEmpty() && (isPast(month) || cells.any { it.isConfirmed })
     }
 
     private fun figures(month: BudgetMonth): List<Cell> =
         items.map { cell(it.id, month) }.filter { it.plan != null || it.actual != null }
+
+    /** The cells of the items in use with a figure and no confirmation. */
+    private fun unconfirmed(month: BudgetMonth): List<Cell> =
+        items.filter { it.isActive }.map { cell(it.id, month) }
+            .filter { (it.plan != null || it.actual != null) && !it.isConfirmed }
 
     /** A planned amount whose month went by without an actual being entered. */
     fun isNotEntered(itemId: Long, month: BudgetMonth): Boolean {

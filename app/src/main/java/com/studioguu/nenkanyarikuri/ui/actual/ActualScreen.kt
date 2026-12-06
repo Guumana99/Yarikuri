@@ -52,6 +52,7 @@ import com.studioguu.nenkanyarikuri.domain.formatYen
 import com.studioguu.nenkanyarikuri.ui.common.ConfirmDialog
 import com.studioguu.nenkanyarikuri.ui.common.DISABLED_ALPHA
 import com.studioguu.nenkanyarikuri.ui.common.MonthStepper
+import com.studioguu.nenkanyarikuri.ui.common.canMove
 import com.studioguu.nenkanyarikuri.ui.common.Note
 import com.studioguu.nenkanyarikuri.ui.common.SectionHeader
 import com.studioguu.nenkanyarikuri.ui.common.swipeToMove
@@ -140,12 +141,12 @@ fun ActualScreen(
     LazyColumn(
         Modifier
             .fillMaxSize()
-            .swipeToMove(onPrevious = { offset-- }, onNext = { offset++ })
+            .swipeToMove(onPrevious = { if (month.canMove(-1)) offset-- }, onNext = { if (month.canMove(1)) offset++ })
             .testTag(ACTUAL_LIST_TAG),
     ) {
         item(key = "head") {
             Column {
-                MonthStepper(ledger.period, month, onPrevious = { offset-- }, onNext = { offset++ })
+                MonthStepper(ledger.period, month, onPrevious = { if (month.canMove(-1)) offset-- }, onNext = { if (month.canMove(1)) offset++ })
                 if (offset != 0) {
                     TextButton(onClick = { offset = 0 }, modifier = Modifier.align(Alignment.CenterHorizontally)) {
                         Text(stringResource(R.string.home_back_to_current))

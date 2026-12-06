@@ -171,6 +171,8 @@ private fun LazyListScope.table(
                 nextLabel = stringResource(R.string.year_next),
                 onPrevious = { if (session.year > CSV_YEARS.first) onYear(session.year - 1) },
                 onNext = { if (session.year < CSV_YEARS.last) onYear(session.year + 1) },
+                canPrevious = session.year > CSV_YEARS.first,
+                canNext = session.year < CSV_YEARS.last,
             )
         }
     }

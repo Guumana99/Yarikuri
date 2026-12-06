@@ -5,6 +5,7 @@ import com.studioguu.nenkanyarikuri.domain.HolidayShift.PREVIOUS_BUSINESS_DAY
 import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -197,18 +198,30 @@ class LedgerTest {
 
     @Test
     fun theFreeAllowanceIsNotComparedUntilTheWholeMonthIsConfirmed() {
-        // All but the item no longer in use: it counts too.
-        val partly = ledger(plans + confirmedAll(november, allItems - old))
+        // The savings item is still unconfirmed.
+        val partly = ledger(plans + confirmedAll(november, allItems - old - fund))
         assertFalse(partly.isFreeComplete(november))
         assertTrue(partly.isFreeIncomplete(november))
         assertNull(partly.compareFree(listOf(november)))
 
-        val whole = ledger(plans + confirmedAll(november))
+        val whole = ledger(plans + confirmedAll(november, allItems - old))
         assertTrue(whole.isFreeComplete(november))
         assertFalse(whole.isFreeIncomplete(november))
         val free = whole.compareFree(listOf(november))!!
-        assertEquals(165_000L, free.plan)
-        assertEquals(165_000L, free.actual)
+        assertEquals(170_000L, free.plan)
+        assertEquals(170_000L, free.actual)
+    }
+
+    @Test
+    fun anItemNoLongerInUseDoesNotHoldTheFreeAllowanceBackButItsAmountsCount() {
+        // Everything in use is confirmed; the item no longer in use has a plan nobody can confirm.
+        val l = ledger(plans + confirmedAll(november, allItems - old))
+        assertTrue(l.isFreeComplete(november))
+        assertFalse(l.isFreeIncomplete(november))
+        assertNotNull(l.compareFree(listOf(november)))
+        // Its amount counts once it is confirmed (it was, before it went out of use).
+        val counted = ledger(plans + confirmedAll(november))
+        assertEquals(165_000L, counted.compareFree(listOf(november))!!.actual)
     }
 
     @Test
