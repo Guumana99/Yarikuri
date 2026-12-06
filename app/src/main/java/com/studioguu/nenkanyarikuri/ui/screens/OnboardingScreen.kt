@@ -27,6 +27,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.studioguu.nenkanyarikuri.R
@@ -42,6 +43,9 @@ import com.studioguu.nenkanyarikuri.ui.settings.SettingsViewModel
 
 private const val NOT_EDITING = -1L
 private const val NEW = 0L
+
+/** From this type size on, the two lesser buttons are stacked. */
+private const val LARGE_TYPE = 1.3f
 
 /**
  * The first-run setup: how months are cut, the accounts, the income, made of the parts the
@@ -115,13 +119,21 @@ fun OnboardingScreen(
                 Button(onClick = onFinishToYearly, modifier = Modifier.fillMaxWidth()) {
                     Text(stringResource(R.string.onboarding_to_yearly))
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    OutlinedButton(onClick = onFinish, modifier = Modifier.weight(1f)) {
-                        Text(stringResource(R.string.onboarding_later))
+                // Side by side while the names fit; one under the other in large type.
+                val later: @Composable (Modifier) -> Unit = { m ->
+                    OutlinedButton(onClick = onFinish, modifier = m) { Text(stringResource(R.string.onboarding_later)) }
+                }
+                val home: @Composable (Modifier) -> Unit = { m ->
+                    OutlinedButton(onClick = onFinish, modifier = m) { Text(stringResource(R.string.onboarding_done)) }
+                }
+                if (LocalDensity.current.fontScale <= LARGE_TYPE) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        later(Modifier.weight(1f))
+                        home(Modifier.weight(1f))
                     }
-                    OutlinedButton(onClick = onFinish, modifier = Modifier.weight(1f)) {
-                        Text(stringResource(R.string.onboarding_done))
-                    }
+                } else {
+                    home(Modifier.fillMaxWidth())
+                    later(Modifier.fillMaxWidth())
                 }
             }
         }
