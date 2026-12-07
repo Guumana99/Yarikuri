@@ -29,4 +29,19 @@ val MIGRATION_2_3 = object : Migration(2, 3) {
     }
 }
 
-val ALL_MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3)
+/**
+ * "Money going out" becomes expense, saving or investment: by the category's name where it says
+ * saving or investment (CategoryType.ofOutflowName), expense otherwise.
+ */
+val MIGRATION_3_4 = object : Migration(3, 4) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "UPDATE category SET direction = CASE " +
+                "WHEN name IN ('貯蓄', '貯金') THEN 'SAVING' " +
+                "WHEN name = '投資' THEN 'INVESTMENT' " +
+                "ELSE 'EXPENSE' END WHERE direction = 'OUTFLOW'",
+        )
+    }
+}
+
+val ALL_MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)

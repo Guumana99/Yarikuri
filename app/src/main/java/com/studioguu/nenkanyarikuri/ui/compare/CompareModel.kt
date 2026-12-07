@@ -33,7 +33,7 @@ fun compareLine(ledger: Ledger, row: TableRow, months: List<BudgetMonth>): Compa
         return CompareLine(
             plan = formatAmount(result.plan),
             actual = formatAmount(result.actual),
-            difference = formatDifference(result.difference),
+            difference = result.difference?.let(::formatDifference),
             percent = result.percent,
             unplanned = row is TableRow.Item && result.isUnplanned,
             tone = result.tone,

@@ -11,9 +11,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class LedgerTest {
-    private val pay = LedgerCategory(1, "収入", true, 0)
-    private val spend = LedgerCategory(2, "支出", false, 1)
-    private val save = LedgerCategory(3, "貯蓄", false, 2)
+    private val pay = LedgerCategory(1, "収入", CategoryType.INCOME, 0)
+    private val spend = LedgerCategory(2, "支出", CategoryType.EXPENSE, 1)
+    private val save = LedgerCategory(3, "貯蓄", CategoryType.SAVING, 2)
     private val bank = LedgerAccount(1, "銀行", 0)
     private val other = LedgerAccount(2, "別の銀行", 1)
 
@@ -160,8 +160,9 @@ class LedgerTest {
         // November went by without being entered.
         assertNull(l.compare(salary.id, november))
         val confirmed = l.compare(rent.id, december)!!
-        assertEquals(20_000L, confirmed.difference)
-        assertEquals(125L, confirmed.percent)
+        // 20,000 more spent than planned: worse by a quarter.
+        assertEquals(-20_000L, confirmed.difference)
+        assertEquals(-25L, confirmed.percent)
     }
 
     @Test
@@ -180,13 +181,13 @@ class LedgerTest {
     fun monthsNotEnteredStayOutOfComparedSumsPlanAndActualAlike() {
         val l = ledger(plans + actual(rent, november, 70_000) + actual(card, december, 31_000))
         // Of six spending cells with a plan in November and December, two are confirmed.
-        val spending = l.compare(l.itemsOf(spend.id), listOf(november, december), false)!!
+        val spending = l.compare(l.itemsOf(spend.id), listOf(november, december))!!
         assertEquals(110_000L, spending.plan)
         assertEquals(101_000L, spending.actual)
-        val rentYear = l.compare(listOf(rent), Ledger.monthsOf(2026), false)!!
+        val rentYear = l.compare(listOf(rent), Ledger.monthsOf(2026))!!
         assertEquals(80_000L, rentYear.plan)
         assertEquals(70_000L, rentYear.actual)
-        assertNull(l.compare(l.income(), Ledger.monthsOf(2026), true))
+        assertNull(l.compare(l.income(), Ledger.monthsOf(2026)))
         // The free allowance waits for the whole month.
         assertNull(l.compareFree(listOf(november)))
         assertNull(l.compareFree(listOf(january)))
@@ -268,7 +269,60 @@ class LedgerTest {
         assertEquals(Tone.BAD, toneOf(rent, 1_000, 1_101))
         assertEquals(Tone.GOOD, toneOf(rent, 1_000, 899))
         assertEquals(Tone.BAD, toneOf(card, 1_000, 2_000))
-        assertEquals(Tone.GOOD, toneOf(fund, 1_000, 0))
+        assertEquals(Tone.GOOD, toneOf(rent, 1_000, 0))
+    }
+
+    @Test
+    fun savingAndInvestingMoreIsGoodAndLessIsBad() {
+        assertEquals(Tone.GOOD, toneOf(fund, 1_000, 1_101))
+        assertEquals(Tone.BAD, toneOf(fund, 1_000, 899))
+        assertEquals(Tone.GOOD, toneOf(fund, null, 500))
+    }
+
+    @Test
+    fun aPlusDifferenceIsAlwaysTheBetterOne() {
+        fun of(type: CategoryType, actual: Long) = Comparison(1_000, actual, 10, type.higherIsBetter)
+        for (type in listOf(CategoryType.INCOME, CategoryType.SAVING, CategoryType.INVESTMENT)) {
+            assertEquals(200L, of(type, 1_200).difference)
+            assertEquals(20L, of(type, 1_200).percent)
+            assertEquals(Tone.GOOD, of(type, 1_200).tone)
+            assertEquals(-200L, of(type, 800).difference)
+            assertEquals(-20L, of(type, 800).percent)
+            assertEquals(Tone.BAD, of(type, 800).tone)
+        }
+        assertEquals(200L, of(CategoryType.EXPENSE, 800).difference)
+        assertEquals(20L, of(CategoryType.EXPENSE, 800).percent)
+        assertEquals(Tone.GOOD, of(CategoryType.EXPENSE, 800).tone)
+        assertEquals(-200L, of(CategoryType.EXPENSE, 1_200).difference)
+        assertEquals(-20L, of(CategoryType.EXPENSE, 1_200).percent)
+        assertEquals(Tone.BAD, of(CategoryType.EXPENSE, 1_200).tone)
+    }
+
+    @Test
+    fun aSumOfDifferentTypesHasAmountsOnly() {
+        val l = ledger(plans + actual(rent, december, 0) + actual(fund, december, 90_000))
+        val mixed = l.compare(l.outflow(), listOf(december))!!
+        assertEquals(100_000L, mixed.plan)
+        assertEquals(90_000L, mixed.actual)
+        assertNull(mixed.difference)
+        assertNull(mixed.percent)
+        assertEquals(Tone.NEUTRAL, mixed.tone)
+        // One type only, even if not all of its items are in the sum.
+        assertEquals(80_000L, l.compare(l.itemsOf(spend.id), listOf(december))!!.difference)
+        assertEquals(70_000L, l.compare(listOf(fund), listOf(december))!!.difference)
+        // The item no longer in use, with nothing confirmed, does not make the sum a mixed one.
+        assertEquals(70_000L, l.compare(listOf(old, fund), listOf(december))!!.difference)
+    }
+
+    @Test
+    fun whatIsMovedIntoAnAccountCountsExpenseSavingAndInvestmentAlike() {
+        val invest = LedgerCategory(4, "投資", CategoryType.INVESTMENT, 3)
+        val stock = LedgerItem(6, "投信", 4, accountId = 1)
+        val l = Ledger(
+            listOf(pay, spend, save, invest), listOf(bank), allItems + stock,
+            plans + plan(stock, december, 10_000), MonthRule(), LocalDate.of(2026, 12, 5), true, 10,
+        )
+        assertEquals(120_000L, l.amounts(l.paidFrom(bank.id), december).plan)
     }
 
     @Test
@@ -301,7 +355,7 @@ class LedgerTest {
         for (planned in listOf(null, 0L)) {
             val entries = listOfNotNull(planned?.let { plan(rent, december, it) }, actual(rent, december, 500))
             val result = ledger(entries).compare(rent.id, december)!!
-            assertEquals(500L, result.difference)
+            assertEquals(-500L, result.difference)
             assertNull(result.percent)
             assertFalse(result.exceeds)
             assertTrue(result.isUnplanned)

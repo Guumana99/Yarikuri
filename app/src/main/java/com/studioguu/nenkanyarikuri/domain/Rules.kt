@@ -8,7 +8,7 @@ enum class SaveError {
     ACCOUNT_LIMIT,
     ACCOUNT_HAS_CARDS,
     CATEGORY_HAS_ITEMS,
-    CATEGORY_DIRECTION_LOCKED,
+    CATEGORY_TYPE_LOCKED,
     LAST_INCOME_CATEGORY,
     ITEM_HAS_AMOUNTS,
     CARD_NEEDS_ACCOUNT,
@@ -54,12 +54,17 @@ object Rules {
         else -> null
     }
 
-    /** Whether income / outflow may be switched. */
-    fun directionChangeError(itemCount: Int, isIncome: Boolean, incomeCategories: Int): SaveError? = when {
-        itemCount > 0 -> SaveError.CATEGORY_DIRECTION_LOCKED
-        isIncome && incomeCategories <= 1 -> SaveError.LAST_INCOME_CATEGORY
-        else -> null
-    }
+    /**
+     * Whether a category may change type. Expense, saving and investment swap freely: only the
+     * direction of the comparison changes. To or from income needs the category to be empty.
+     */
+    fun typeChangeError(itemCount: Int, from: CategoryType, to: CategoryType, incomeCategories: Int): SaveError? =
+        when {
+            from.isIncome == to.isIncome -> null
+            itemCount > 0 -> SaveError.CATEGORY_TYPE_LOCKED
+            from.isIncome && incomeCategories <= 1 -> SaveError.LAST_INCOME_CATEGORY
+            else -> null
+        }
 
     fun itemDeleteError(hasAmounts: Boolean): SaveError? =
         if (hasAmounts) SaveError.ITEM_HAS_AMOUNTS else null

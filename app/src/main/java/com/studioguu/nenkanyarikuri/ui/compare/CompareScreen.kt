@@ -1,5 +1,6 @@
 package com.studioguu.nenkanyarikuri.ui.compare
 
+import com.studioguu.nenkanyarikuri.domain.formatDifference
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -122,6 +123,7 @@ fun CompareScreen(data: LedgerData, today: LocalDate) {
                     }
                 }
                 Note(stringResource(R.string.compare_note), Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
+                Note(stringResource(R.string.compare_sign_note), Modifier.padding(horizontal = 16.dp))
             }
         }
         stickyHeader(key = "columns") {
@@ -208,7 +210,7 @@ private fun Line(name: String, line: CompareLine, strong: Boolean, tag: String) 
             }
             Figure(actual, if (line.actual == null) faint else ink, weight)
             Figure(line.difference ?: none, if (line.difference == null) faint else ink, weight)
-            val percent = line.percent?.let { stringResource(R.string.year_percent, it) }
+            val percent = line.percent?.let { stringResource(R.string.year_percent, formatDifference(it)) }
                 ?: if (line.unplanned) stringResource(R.string.year_unplanned) else none
             Text(
                 percent,

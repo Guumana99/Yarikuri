@@ -3,7 +3,9 @@ package com.studioguu.nenkanyarikuri.domain
 import java.time.LocalDate
 import kotlin.math.abs
 
-data class LedgerCategory(val id: Long, val name: String, val isIncome: Boolean, val sortOrder: Int)
+data class LedgerCategory(val id: Long, val name: String, val type: CategoryType, val sortOrder: Int) {
+    val isIncome: Boolean get() = type.isIncome
+}
 
 data class LedgerAccount(val id: Long, val name: String, val sortOrder: Int)
 
@@ -39,29 +41,44 @@ data class Amounts(val plan: Long = 0, val expected: Long = 0) {
 enum class Tone { NEUTRAL, GOOD, BAD }
 
 /**
- * Actual against plan. Only confirmed cells are compared.
+ * Actual against plan. Only confirmed cells are compared. A positive difference is always the
+ * welcome one.
  *
- * @param isIncome whether more than planned is the welcome direction: income and the free
- *   allowance; for money going out it is less than planned.
+ * @param higherIsBetter true for income, saving, investment and the free allowance, false for
+ *   expenses; null for a sum of different types, which has amounts only.
  */
-data class Comparison(val plan: Long, val actual: Long, private val threshold: Int, val isIncome: Boolean) {
-    val difference: Long get() = actual - plan
+data class Comparison(val plan: Long, val actual: Long, private val threshold: Int, val higherIsBetter: Boolean?) {
+    /** How much better than planned (negative: worse). */
+    val difference: Long?
+        get() = higherIsBetter?.let { if (it) actual - plan else plan - actual }
 
-    /** Actual as a share of plan, in whole percent; null when there is no positive plan to divide by. */
-    val percent: Long? get() = if (plan > 0) Math.floorDiv(actual * 100 + plan / 2, plan) else null
+    /**
+     * The difference as a share of the plan, in whole percent with the same sign; null when there
+     * is no difference to speak of or no positive plan to divide by.
+     */
+    val percent: Long?
+        get() {
+            val by = difference ?: return null
+            if (plan <= 0) return null
+            val share = (abs(by) * 100 + plan / 2) / plan
+            return if (by < 0) -share else share
+        }
 
     /** Further from the plan than the threshold allows (exactly at it is still within). */
-    val exceeds: Boolean get() = plan > 0 && abs(difference) * 100 > plan * threshold
+    val exceeds: Boolean get() = plan > 0 && abs(actual - plan) * 100 > plan * threshold
 
     /** Money moved where none was planned. */
     val isUnplanned: Boolean get() = plan == 0L && actual > 0L
 
     /** What colour the difference deserves: none within the threshold. */
     val tone: Tone
-        get() = when {
-            !exceeds && !isUnplanned -> Tone.NEUTRAL
-            (difference > 0) == isIncome -> Tone.GOOD
-            else -> Tone.BAD
+        get() {
+            val by = difference ?: return Tone.NEUTRAL
+            return when {
+                !exceeds && !isUnplanned -> Tone.NEUTRAL
+                by > 0 -> Tone.GOOD
+                else -> Tone.BAD
+            }
         }
 }
 
@@ -95,6 +112,7 @@ class Ledger(
 
     private val byId = this.items.associateBy { it.id }
     private val byCategory = this.items.groupBy { it.categoryId }
+    private val typeOfCategory = categories.associate { it.id to it.type }
     private val incomeCategoryIds = categories.filter { it.isIncome }.map { it.id }.toSet()
     private val incomeItems = this.items.filter { it.categoryId in incomeCategoryIds }
     private val outflowItems = this.items.filter { it.categoryId !in incomeCategoryIds }
@@ -158,17 +176,28 @@ class Ledger(
     /** Null where the item has not been confirmed for the month. */
     fun compare(itemId: Long, month: BudgetMonth): Comparison? {
         val item = byId[itemId] ?: return null
-        return compare(listOf(item), listOf(month), isIncome(item))
+        return compare(listOf(item), listOf(month))
     }
 
     /**
      * Several items over several months, adding up the confirmed cells only, their plans and their
      * actuals alike; null when nothing is confirmed.
      */
-    fun compare(of: List<LedgerItem>, months: List<BudgetMonth>, isIncome: Boolean): Comparison? {
+    fun compare(of: List<LedgerItem>, months: List<BudgetMonth>): Comparison? {
         val totals = totals(of, months) ?: return null
-        return Comparison(totals.first, totals.second, threshold, isIncome)
+        return Comparison(totals.first, totals.second, threshold, higherIsBetter(of, months))
     }
+
+    /**
+     * The direction of a sum: that of its type if it has only one, else null. An item no longer in
+     * use takes part only where it has something confirmed in [months].
+     */
+    private fun higherIsBetter(of: List<LedgerItem>, months: List<BudgetMonth>): Boolean? =
+        of.filter { item -> item.isActive || months.any { cell(item.id, it).isConfirmed } }
+            .mapNotNull { typeOfCategory[it.categoryId] }
+            .distinct()
+            .singleOrNull()
+            ?.higherIsBetter
 
     /**
      * The free allowance as planned against as it turned out. Only the months with everything
@@ -184,7 +213,7 @@ class Ledger(
             (income?.first ?: 0L) - (outflow?.first ?: 0L),
             (income?.second ?: 0L) - (outflow?.second ?: 0L),
             threshold,
-            isIncome = true,
+            higherIsBetter = true,
         )
     }
 

@@ -11,7 +11,6 @@ import androidx.lifecycle.viewModelScope
 import com.studioguu.nenkanyarikuri.data.AmountRepository
 import com.studioguu.nenkanyarikuri.data.RegistryRepository
 import com.studioguu.nenkanyarikuri.data.SettingsRepository
-import com.studioguu.nenkanyarikuri.data.isIncome
 import com.studioguu.nenkanyarikuri.data.local.AccountEntity
 import com.studioguu.nenkanyarikuri.data.local.CategoryEntity
 import com.studioguu.nenkanyarikuri.data.local.EntryEntity
@@ -53,7 +52,7 @@ data class LedgerData(
     }
 
     fun ledger(today: LocalDate) = Ledger(
-        categories = categories.map { LedgerCategory(it.id, it.name, it.isIncome, it.sortOrder) },
+        categories = categories.map { LedgerCategory(it.id, it.name, it.type, it.sortOrder) },
         accounts = accounts.map { LedgerAccount(it.id, it.name, it.sortOrder) },
         items = allItems,
         entries = entries.map {

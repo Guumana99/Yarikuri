@@ -1,5 +1,6 @@
 package com.studioguu.nenkanyarikuri.ui.data
 
+import com.studioguu.nenkanyarikuri.domain.CategoryType
 import android.content.Context
 import android.net.Uri
 import androidx.annotation.StringRes
@@ -62,9 +63,12 @@ data class ImportSession(
     val current: AllData,
     /** The year a table is added to. */
     val year: Int,
-    /** Among the categories a table makes, those chosen to be for income. */
-    val incomeCategories: Set<String> = emptySet(),
+    /** The types chosen for categories a table makes. */
+    val chosenTypes: Map<String, CategoryType> = emptyMap(),
 ) {
+    /** What a category the table makes will be: as chosen, or else as its name suggests. */
+    fun typeOf(category: String): CategoryType = chosenTypes[category] ?: CategoryType.ofOutflowName(category)
+
     val tablePlan: TablePlan? = (read as? CsvRead.Table)?.let { planTable(it.file, current, year) }
 
     val errors: List<CsvError> = read.errors + tablePlan?.errors.orEmpty()
@@ -159,10 +163,9 @@ class DataViewModel @Inject constructor(
         mutableSession.value = mutableSession.value?.copy(year = year)
     }
 
-    fun chooseDirection(category: String, isIncome: Boolean) {
+    fun chooseType(category: String, type: CategoryType) {
         val session = mutableSession.value ?: return
-        val chosen = if (isIncome) session.incomeCategories + category else session.incomeCategories - category
-        mutableSession.value = session.copy(incomeCategories = chosen)
+        mutableSession.value = session.copy(chosenTypes = session.chosenTypes + (category to type))
     }
 
     /** Takes in the file of the preview. */
@@ -171,7 +174,7 @@ class DataViewModel @Inject constructor(
         work(R.string.import_failed) {
             when (val read = session.read) {
                 is CsvRead.Table ->
-                    transfer.addTable(read.file, session.year, session.incomeCategories, info())
+                    transfer.addTable(read.file, session.year, session.chosenTypes, info())
                 is CsvRead.Everything -> transfer.replaceAll(read.data, info())
                 is CsvRead.Unreadable -> return@work
             }

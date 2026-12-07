@@ -60,7 +60,7 @@ fun SaveError.message(): Int = when (this) {
     SaveError.ACCOUNT_LIMIT -> R.string.account_limit
     SaveError.ACCOUNT_HAS_CARDS -> R.string.error_account_has_cards
     SaveError.CATEGORY_HAS_ITEMS -> R.string.error_category_has_items
-    SaveError.CATEGORY_DIRECTION_LOCKED -> R.string.error_direction_locked
+    SaveError.CATEGORY_TYPE_LOCKED -> R.string.error_type_locked
     SaveError.LAST_INCOME_CATEGORY -> R.string.error_last_income
     SaveError.ITEM_HAS_AMOUNTS -> R.string.error_item_has_amounts
     SaveError.CARD_NEEDS_ACCOUNT -> R.string.error_card_needs_account

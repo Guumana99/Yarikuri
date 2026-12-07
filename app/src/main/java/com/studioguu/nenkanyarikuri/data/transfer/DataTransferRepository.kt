@@ -1,11 +1,10 @@
 package com.studioguu.nenkanyarikuri.data.transfer
 
+import com.studioguu.nenkanyarikuri.domain.CategoryType
 import androidx.room.withTransaction
 import com.studioguu.nenkanyarikuri.data.backup.ImportBackupStore
-import com.studioguu.nenkanyarikuri.data.isIncome
 import com.studioguu.nenkanyarikuri.data.local.AccountEntity
 import com.studioguu.nenkanyarikuri.data.local.AppDatabase
-import com.studioguu.nenkanyarikuri.data.local.CategoryDirection
 import com.studioguu.nenkanyarikuri.data.local.CategoryEntity
 import com.studioguu.nenkanyarikuri.data.local.EntryKind
 import com.studioguu.nenkanyarikuri.data.local.ItemEntity
@@ -45,10 +44,10 @@ class DataTransferRepository @Inject constructor(
     suspend fun replaceAll(data: AllData, info: FileInfo) = withCopy(info) { write(data) }
 
     /**
-     * Adds the table [file] to the amounts of [year]. [incomeCategories] are the names, among the
-     * categories the file makes, that are for income; the others are for money going out.
+     * Adds the table [file] to the amounts of [year]. [types] are those chosen for categories the
+     * file makes; the others are typed by their names (CategoryType.ofOutflowName).
      */
-    suspend fun addTable(file: TableFile, year: Int, incomeCategories: Set<String>, info: FileInfo) =
+    suspend fun addTable(file: TableFile, year: Int, types: Map<String, CategoryType>, info: FileInfo) =
         withCopy(info) {
             // Planned again here, against the data as it is now.
             val current = read()
@@ -63,10 +62,9 @@ class DataTransferRepository @Inject constructor(
             val categoryIds = db.categoryDao().all().associate { it.name to it.id }.toMutableMap()
             var categoryOrder = nextOrder(current.categories.map { it.order })
             for (name in plan.newCategories) {
-                val direction =
-                    if (name in incomeCategories) CategoryDirection.INCOME else CategoryDirection.OUTFLOW
+                val type = types[name] ?: CategoryType.ofOutflowName(name)
                 categoryIds[name] = db.categoryDao()
-                    .insert(CategoryEntity(name = name, direction = direction, sortOrder = categoryOrder++))
+                    .insert(CategoryEntity(name = name, type = type, sortOrder = categoryOrder++))
             }
             val itemIds = itemIds()
             val orders = db.itemDao().all().groupBy({ it.categoryId }, { it.sortOrder })
@@ -136,7 +134,7 @@ class DataTransferRepository @Inject constructor(
                 settings.compareThreshold,
             ),
             accounts = accounts.map { DataAccount(it.name, it.sortOrder) },
-            categories = categories.map { DataCategory(it.name, it.isIncome, it.sortOrder) },
+            categories = categories.map { DataCategory(it.name, it.type, it.sortOrder) },
             items = items.map {
                 DataItem(
                     it.name,
@@ -173,9 +171,8 @@ class DataTransferRepository @Inject constructor(
             it.name to db.accountDao().insert(AccountEntity(name = it.name, sortOrder = it.order))
         }
         val categoryIds = data.categories.associate {
-            val direction = if (it.isIncome) CategoryDirection.INCOME else CategoryDirection.OUTFLOW
             it.name to db.categoryDao()
-                .insert(CategoryEntity(name = it.name, direction = direction, sortOrder = it.order))
+                .insert(CategoryEntity(name = it.name, type = it.type, sortOrder = it.order))
         }
         for (item in data.items) {
             db.itemDao().insert(

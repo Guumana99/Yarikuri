@@ -1,5 +1,6 @@
 package com.studioguu.nenkanyarikuri.domain.csv
 
+import com.studioguu.nenkanyarikuri.domain.CategoryType
 import com.studioguu.nenkanyarikuri.domain.BudgetMonth
 import com.studioguu.nenkanyarikuri.domain.HolidayShift
 import com.studioguu.nenkanyarikuri.domain.MonthNaming
@@ -36,7 +37,7 @@ object CsvReader {
                 if (header == null || !isTableHeader(header)) unreadable(CsvError(2, CsvProblem.BAD_HEADER))
                 else table(rows.drop(1), info[CsvFormat.YEAR_KEY]?.toIntOrNull()?.takeIf { it in CsvFormat.YEARS })
             }
-            CsvFormat.FORM_ALL -> AllReader(writtenAt(info)).read(rows.drop(1))
+            CsvFormat.FORM_ALL -> AllReader(version, writtenAt(info)).read(rows.drop(1))
             else -> unreadable(CsvError(1, CsvProblem.UNKNOWN_FORM))
         }
     }
@@ -150,7 +151,7 @@ object CsvReader {
 
     // Everything.
 
-    private class AllReader(private val writtenAt: LocalDateTime?) {
+    private class AllReader(private val version: Int, private val writtenAt: LocalDateTime?) {
         private val errors = mutableListOf<CsvError>()
         private val headers = mutableSetOf<Section>()
         private var settings: DataSettings? = null
@@ -165,7 +166,7 @@ object CsvReader {
             for (row in rows) {
                 val word = row.cell(0)
                 if (word == CsvFormat.TYPE_COLUMN) {
-                    val section = Section.entries.find { it.header == row.trimmed }
+                    val section = Section.entries.find { listOf(CsvFormat.TYPE_COLUMN) + it.columnsIn(version) == row.trimmed }
                     if (section == null) fail(row, CsvProblem.BAD_HEADER) else headers.add(section)
                     continue
                 }
@@ -201,7 +202,7 @@ object CsvReader {
         private fun <T> choice(section: Section, row: Row, index: Int, choices: Map<String, T>): T? {
             val cell = row.cell(index + 1)
             val value = choices[cell]
-            if (value == null) fail(row, CsvProblem.BAD_CHOICE, "${section.columns[index]}「$cell」")
+            if (value == null) fail(row, CsvProblem.BAD_CHOICE, "${section.columnsIn(version)[index]}「$cell」")
             return value
         }
 
@@ -224,10 +225,10 @@ object CsvReader {
                 }
                 Section.CATEGORY -> {
                     val name = nameOf(section, row, 0)
-                    val isIncome = choice(section, row, 1, CsvFormat.DIRECTIONS)
+                    val type = categoryType(section, row, name)
                     val order = order(row, 2)
-                    if (name != null && isIncome != null && order != null) {
-                        categories.add(row to DataCategory(name, isIncome, order))
+                    if (name != null && type != null && order != null) {
+                        categories.add(row to DataCategory(name, type, order))
                     }
                 }
                 Section.ITEM -> {
@@ -247,6 +248,12 @@ object CsvReader {
                     if (year == null) fail(row, CsvProblem.BAD_YEAR, row.cell(1)) else skipped.add(year)
                 }
             }
+        }
+
+        private fun categoryType(section: Section, row: Row, name: String?): CategoryType? {
+            if (version > 1) return choice(section, row, 1, CsvFormat.TYPES)
+            val isIncome = choice(section, row, 1, CsvFormat.V1_DIRECTIONS) ?: return null
+            return if (isIncome) CategoryType.INCOME else CategoryType.ofOutflowName(name.orEmpty())
         }
 
         private fun settingsRow(row: Row) {

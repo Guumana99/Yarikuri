@@ -17,14 +17,15 @@ import com.studioguu.nenkanyarikuri.ui.year.TableMode.PLAN
 import com.studioguu.nenkanyarikuri.ui.year.TableRow
 import com.studioguu.nenkanyarikuri.ui.year.cellView
 import com.studioguu.nenkanyarikuri.ui.year.tableRows
+import com.studioguu.nenkanyarikuri.domain.CategoryType
 import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
 /** What the cells of the yearly table say. Today is in December 2026. */
 class TableModelTest {
-    private val pay = LedgerCategory(1, "収入", true, 0)
-    private val spend = LedgerCategory(2, "支出", false, 1)
+    private val pay = LedgerCategory(1, "収入", CategoryType.INCOME, 0)
+    private val spend = LedgerCategory(2, "支出", CategoryType.EXPENSE, 1)
     private val bank = LedgerAccount(1, "銀行", 0)
     private val rent = LedgerItem(1, "家賃", 2, accountId = 1)
     private val old = LedgerItem(2, "やめた保険", 2, accountId = 1, isActive = false, sortOrder = 1)
@@ -89,16 +90,16 @@ class TableModelTest {
         // October went by without being entered; November was confirmed at zero.
         assertEquals(CellView(faded = true, notEntered = true), view(TableRow.Item(rent), COMPARE, 10))
         val confirmed = view(TableRow.Item(rent), COMPARE, 11)
-        assertEquals("−80,000", confirmed.text)
-        assertEquals(0L, confirmed.percent)
+        assertEquals("+80,000", confirmed.text)
+        assertEquals(100L, confirmed.percent)
         // Less going out than planned is welcome.
         assertEquals(Tone.GOOD, confirmed.tone)
         assertEquals(false, confirmed.negative)
         assertEquals(CellView(), view(TableRow.Item(rent), COMPARE, 12))
         // Sums and totals take the confirmed month alone.
-        assertEquals("−80,000", view(TableRow.Item(rent), COMPARE, null).text)
+        assertEquals("+80,000", view(TableRow.Item(rent), COMPARE, null).text)
         assertEquals(CellView(), view(TableRow.Subtotal(spend), COMPARE, 10))
-        assertEquals("−80,000", view(TableRow.Outflow, COMPARE, null).text)
+        assertEquals("+80,000", view(TableRow.Outflow, COMPARE, null).text)
         assertEquals(Tone.GOOD, view(TableRow.Account(bank), COMPARE, 11).tone)
         // More left over than planned is welcome too.
         assertEquals("+80,000", view(TableRow.Free, COMPARE, 11).text)
@@ -119,6 +120,34 @@ class TableModelTest {
     }
 
     @Test
+    fun aSumOfDifferentTypesShowsTheActualAmountAndNoColour() {
+        val save = LedgerCategory(3, "貯蓄", CategoryType.SAVING, 2)
+        val fund = LedgerItem(4, "積立", 3, accountId = 1)
+        val l = Ledger(
+            listOf(pay, spend, save),
+            listOf(bank),
+            listOf(rent, fund),
+            listOf(
+                LedgerEntry(1, month(12), false, 80_000),
+                LedgerEntry(1, month(12), true, 100_000),
+                LedgerEntry(4, month(12), false, 20_000),
+                LedgerEntry(4, month(12), true, 30_000),
+            ),
+            MonthRule(),
+            LocalDate.of(2026, 12, 5),
+            true,
+            10,
+        )
+        for (row in listOf(TableRow.Outflow, TableRow.Account(bank))) {
+            assertEquals(CellView("130,000"), cellView(l, row, COMPARE, 2026, month(12)))
+            assertEquals(CompareLine(plan = "100,000", actual = "130,000"), compareLine(l, row, listOf(month(12))))
+        }
+        // Within one type the subtotals keep their own direction.
+        assertEquals("−20,000", cellView(l, TableRow.Subtotal(spend), COMPARE, 2026, month(12)).text)
+        assertEquals("+10,000", cellView(l, TableRow.Subtotal(save), COMPARE, 2026, month(12)).text)
+    }
+
+    @Test
     fun comparisonLines() {
         val l = ledger()
         assertEquals(CompareLine(plan = "80,000", notEntered = true), compareLine(l, TableRow.Item(rent), listOf(month(10))))
@@ -127,7 +156,7 @@ class TableModelTest {
         val year = compareLine(l, TableRow.Item(rent), Ledger.monthsOf(2026))
         assertEquals("80,000", year.plan)
         assertEquals("0", year.actual)
-        assertEquals("−80,000", year.difference)
+        assertEquals("+80,000", year.difference)
         assertEquals(CompareLine(), compareLine(l, TableRow.Subtotal(spend), listOf(month(10))))
         assertEquals(CompareLine(notEntered = true), compareLine(l, TableRow.Item(rent), Ledger.monthsOf(2026).take(10)))
     }

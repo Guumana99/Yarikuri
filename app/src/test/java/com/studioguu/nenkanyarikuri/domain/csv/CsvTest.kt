@@ -1,9 +1,11 @@
 package com.studioguu.nenkanyarikuri.domain.csv
 
 import com.studioguu.nenkanyarikuri.domain.BudgetMonth
+import com.studioguu.nenkanyarikuri.domain.CategoryType
 import com.studioguu.nenkanyarikuri.domain.HolidayShift
 import com.studioguu.nenkanyarikuri.domain.MonthNaming
 import com.studioguu.nenkanyarikuri.domain.csv.CsvProblem.*
+import java.io.File
 import java.nio.charset.Charset
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -18,7 +20,11 @@ class CsvTest {
     private val data = AllData(
         settings = DataSettings(31, HolidayShift.PREVIOUS_BUSINESS_DAY, MonthNaming.END_MONTH, true, 15),
         accounts = listOf(DataAccount("みどり銀行", 0), DataAccount("=SUM(A1)", 1), DataAccount("\"あお\",銀行", 3)),
-        categories = listOf(DataCategory("収入", true, 0), DataCategory("支出", false, 1), DataCategory("@貯蓄", false, 2)),
+        categories = listOf(
+            DataCategory("収入", CategoryType.INCOME, 0),
+            DataCategory("支出", CategoryType.EXPENSE, 1),
+            DataCategory("@貯蓄", CategoryType.SAVING, 2),
+        ),
         items = listOf(
             DataItem("給料", "収入", "みどり銀行", isCard = false, isActive = true, order = 0),
             DataItem("+手当", "収入", null, isCard = false, isActive = true, order = 1),
@@ -67,7 +73,7 @@ class CsvTest {
         val bytes = CsvWriter.all(data, info)
         assertEquals(listOf(0xEF, 0xBB, 0xBF), bytes.take(3).map { it.toInt() and 0xFF })
         val lines = text(bytes).removePrefix("﻿").split("\r\n")
-        assertEquals("#年間やりくり帳,形式=全部,版=1,アプリ=1.0.0,書き出し=2026-12-06 12:00", lines[0])
+        assertEquals("#年間やりくり帳,形式=全部,版=2,アプリ=1.0.0,書き出し=2026-12-06 12:00", lines[0])
         assertTrue(lines.none { '\n' in it })
     }
 
@@ -75,7 +81,7 @@ class CsvTest {
     fun namesThatWouldRunAsFormulasAreGuarded() {
         val written = text(CsvWriter.all(data, info))
         assertTrue("口座,'=SUM(A1),1" in written)
-        assertTrue("種類,'@貯蓄,出ていくお金,2" in written)
+        assertTrue("種類,'@貯蓄,貯める,2" in written)
         assertTrue("項目,'+手当,収入,,いいえ,はい,1" in written)
         assertTrue("項目,'-やめた保険,支出,,いいえ,いいえ,2" in written)
         assertTrue("口座,\"\"\"あお\"\",銀行\",3" in written)
@@ -181,7 +187,7 @@ class CsvTest {
 
     @Test
     fun aNewerVersionAsksForAnUpdate() {
-        val newer = text(CsvWriter.all(data, info)).replace("版=1", "版=2").toByteArray()
+        val newer = text(CsvWriter.all(data, info)).replace("版=2", "版=3").toByteArray()
         assertEquals(listOf(null to NEWER_VERSION), problems(newer))
         assertEquals(listOf(1 to BAD_VERSION), problems(bytes("#年間やりくり帳,形式=全部,版=x")))
         assertEquals(listOf(1 to UNKNOWN_FORM), problems(bytes("#年間やりくり帳,形式=他,版=1")))
@@ -268,14 +274,14 @@ class CsvTest {
     private val amountHeader = "種別,種類の名前,項目の名前,年月,計画か実績か,金額"
 
     private val minimum = listOf(
-        "#年間やりくり帳,形式=全部,版=1",
+        "#年間やりくり帳,形式=全部,版=2",
         "種別,開始日,休みの日の扱い,呼び方,カードの機能,比較のしきい値",
         "設定,1,そのまま,始まりの月で呼ぶ,オフ,10",
         "種別,名前,並び順",
         "口座,銀行,0",
-        "種別,名前,収入か出ていくお金か,並び順",
+        "種別,名前,区分,並び順",
         "種類,収入,収入,0",
-        "種類,支出,出ていくお金,1",
+        "種類,支出,支出,1",
         "種別,名前,種類の名前,口座の名前,カードかどうか,使用中,並び順",
         "項目,食費,支出,,いいえ,はい,0",
         amountHeader,
@@ -311,7 +317,7 @@ class CsvTest {
 
     @Test
     fun namesAreCheckedInEverySection() {
-        assertEquals(listOf(NAME_DUPLICATE), found(with("種類,", "種類,支出,出ていくお金,2")))
+        assertEquals(listOf(NAME_DUPLICATE), found(with("種類,", "種類,支出,支出,2")))
         assertEquals(listOf(NAME_DUPLICATE), found(with("項目,", "項目,食費,支出,,いいえ,はい,1")))
         // The same item name under another category is another item.
         assertEquals(nothing, found(with("項目,", "項目,食費,収入,,いいえ,はい,1")))
@@ -358,8 +364,8 @@ class CsvTest {
         assertEquals(listOf(UNKNOWN_ROW_TYPE), found(with("種別,年", "メモ,a")))
         assertEquals(listOf(BAD_HEADER), found(with("種別,年", "種別,なにか")))
         assertEquals(listOf(BAD_YEAR), found(with("種別,年", "コピーしない年,1999")))
-        assertEquals(listOf(BAD_CHOICE), found(with("種類,", "種類,投資,支出,2")))
-        assertEquals(listOf(BAD_ORDER), found(with("種類,", "種類,投資,出ていくお金,後")))
+        assertEquals(listOf(BAD_CHOICE), found(with("種類,", "種類,投資,出ていくお金,2")))
+        assertEquals(listOf(BAD_ORDER), found(with("種類,", "種類,投資,投資,後")))
         for (settings in listOf(
             "設定,31,そのまま,始まりの月で呼ぶ,オフ,10",
             "設定,1,前,始まりの月で呼ぶ,オフ,10",
@@ -370,6 +376,60 @@ class CsvTest {
             assertTrue(settings, BAD_CHOICE in found(file(lines)))
         }
         assertTrue(NO_HEADER in found(file(minimum - "種別,名前,並び順")))
+    }
+
+    // Files of version 1.
+
+    private fun versionOne(vararg categories: String) = bytes(
+        "#年間やりくり帳,形式=全部,版=1",
+        "種別,開始日,休みの日の扱い,呼び方,カードの機能,比較のしきい値",
+        "設定,1,そのまま,始まりの月で呼ぶ,オフ,10",
+        "種別,名前,並び順",
+        "種別,名前,収入か出ていくお金か,並び順",
+        *categories,
+        "種別,名前,種類の名前,口座の名前,カードかどうか,使用中,並び順",
+        amountHeader,
+        "種別,年",
+    )
+
+    @Test
+    fun versionOneOutflowIsExpenseOrByItsNameSavingOrInvestment() {
+        val read = all(
+            versionOne(
+                "種類,収入,収入,0",
+                "種類,固定費,出ていくお金,1",
+                "種類,貯蓄,出ていくお金,2",
+                "種類,貯金,出ていくお金,3",
+                "種類,投資,出ていくお金,4",
+            ),
+        )
+        assertEquals(emptyList<CsvError>(), read.errors)
+        assertEquals(
+            listOf(
+                CategoryType.INCOME, CategoryType.EXPENSE, CategoryType.SAVING,
+                CategoryType.SAVING, CategoryType.INVESTMENT,
+            ),
+            read.data.categories.map { it.type },
+        )
+        // The new words belong to version 2 only.
+        assertEquals(listOf(BAD_CHOICE), found(versionOne("種類,収入,収入,0", "種類,ためる,貯める,1")))
+    }
+
+    @Test
+    fun theTypesOfVersionTwoComeBack() {
+        val categories = CategoryType.entries.mapIndexed { index, type -> DataCategory("区分$index", type, index) }
+        val written = CsvWriter.all(data.copy(categories = categories, items = emptyList(), amounts = emptyList()), info)
+        for (line in listOf("種別,名前,区分,並び順", "種類,区分1,支出,1", "種類,区分2,貯める,2", "種類,区分3,投資,3")) {
+            assertTrue(line, line in text(written))
+        }
+        assertEquals(categories, all(written).data.categories)
+    }
+
+    @Test
+    fun theSampleFilesOfBothVersionsAreRead() {
+        for (name in listOf("csv_all.csv", "csv_all_v1.csv", "csv_table.csv", "csv_table_v1.csv")) {
+            assertEquals(name, emptyList<CsvError>(), CsvReader.read(File("../docs/samples/$name").readBytes()).errors)
+        }
     }
 
     // Adding a table.

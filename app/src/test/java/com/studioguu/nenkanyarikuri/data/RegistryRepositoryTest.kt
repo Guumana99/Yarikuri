@@ -5,8 +5,10 @@ import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.studioguu.nenkanyarikuri.data.local.AppDatabase
-import com.studioguu.nenkanyarikuri.data.local.CategoryDirection.INCOME
-import com.studioguu.nenkanyarikuri.data.local.CategoryDirection.OUTFLOW
+import com.studioguu.nenkanyarikuri.domain.CategoryType.EXPENSE
+import com.studioguu.nenkanyarikuri.domain.CategoryType.INCOME
+import com.studioguu.nenkanyarikuri.domain.CategoryType.INVESTMENT
+import com.studioguu.nenkanyarikuri.domain.CategoryType.SAVING
 import com.studioguu.nenkanyarikuri.data.local.EntryKind
 import com.studioguu.nenkanyarikuri.data.local.InitialData
 import com.studioguu.nenkanyarikuri.domain.PlanInput
@@ -61,17 +63,19 @@ class RegistryRepositoryTest {
     fun categoriesKeepTheirRules() = runBlocking {
         val income = category("収入")
         val expense = category("支出")
-        assertEquals(SaveError.NAME_DUPLICATE, registry.addCategory("支出", OUTFLOW))
-        assertEquals(SaveError.NAME_DUPLICATE, registry.updateCategory(expense.id, "投資", OUTFLOW))
+        assertEquals(SaveError.NAME_DUPLICATE, registry.addCategory("支出", EXPENSE))
+        assertEquals(SaveError.NAME_DUPLICATE, registry.updateCategory(expense.id, "投資", EXPENSE))
         assertEquals(SaveError.LAST_INCOME_CATEGORY, registry.deleteCategory(income.id))
-        assertEquals(SaveError.LAST_INCOME_CATEGORY, registry.updateCategory(income.id, "収入", OUTFLOW))
+        assertEquals(SaveError.LAST_INCOME_CATEGORY, registry.updateCategory(income.id, "収入", EXPENSE))
         // With a second income category the first may go.
         assertNull(registry.addCategory("副収入", INCOME))
         assertNull(registry.deleteCategory(income.id))
         assertNull(registry.addItem(ItemDraft("家賃", expense.id)))
         assertEquals(SaveError.CATEGORY_HAS_ITEMS, registry.deleteCategory(expense.id))
-        assertEquals(SaveError.CATEGORY_DIRECTION_LOCKED, registry.updateCategory(expense.id, "支出", INCOME))
-        assertNull(registry.updateCategory(expense.id, "固定費", OUTFLOW))
+        assertEquals(SaveError.CATEGORY_TYPE_LOCKED, registry.updateCategory(expense.id, "支出", INCOME))
+        assertNull(registry.updateCategory(expense.id, "固定費", SAVING))
+        assertNull(registry.updateCategory(expense.id, "固定費", INVESTMENT))
+        assertNull(registry.updateCategory(expense.id, "固定費", EXPENSE))
     }
 
     @Test

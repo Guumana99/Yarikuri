@@ -1,5 +1,7 @@
 package com.studioguu.nenkanyarikuri.ui.data
 
+import com.studioguu.nenkanyarikuri.domain.CategoryType
+import com.studioguu.nenkanyarikuri.ui.settings.typeText
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -67,7 +69,7 @@ fun ImportScreen(viewModel: DataViewModel, onGone: () -> Unit) {
         current,
         busy = busy,
         onYear = viewModel::chooseYear,
-        onDirection = viewModel::chooseDirection,
+        onType = viewModel::chooseType,
         onImport = viewModel::import,
     )
 }
@@ -77,7 +79,7 @@ fun ImportPreview(
     session: ImportSession,
     busy: Boolean,
     onYear: (Int) -> Unit,
-    onDirection: (String, Boolean) -> Unit,
+    onType: (String, CategoryType) -> Unit,
     onImport: () -> Unit,
 ) {
     var confirming by rememberSaveable { mutableStateOf(false) }
@@ -88,7 +90,7 @@ fun ImportPreview(
                 is CsvRead.Table -> {
                     line { Heading(stringResource(R.string.import_form, stringResource(R.string.export_form_table))) }
                     errorList(session.errors)
-                    table(session, onYear, onDirection)
+                    table(session, onYear, onType)
                 }
                 is CsvRead.Everything -> {
                     line { Heading(stringResource(R.string.import_form, stringResource(R.string.export_form_all))) }
@@ -157,7 +159,7 @@ private fun errorText(error: CsvError): String {
 private fun LazyListScope.table(
     session: ImportSession,
     onYear: (Int) -> Unit,
-    onDirection: (String, Boolean) -> Unit,
+    onType: (String, CategoryType) -> Unit,
 ) {
     val plan = session.tablePlan ?: return
     val file = (session.read as CsvRead.Table).file
@@ -188,19 +190,19 @@ private fun LazyListScope.table(
         line { Body(stringResource(R.string.import_new_none)) }
     }
     names(plan.newAccounts) { Body(stringResource(R.string.import_new_account, it)) }
-    // Every new category is listed: each has its direction to be chosen.
+    // Every new category is listed: each has its type to be chosen.
     items(plan.newCategories) { name ->
         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
             Text(stringResource(R.string.import_new_category, name))
             SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                listOf(false, true).forEachIndexed { index, isIncome ->
+                CategoryType.entries.forEachIndexed { index, type ->
                     SegmentedButton(
-                        selected = (name in session.incomeCategories) == isIncome,
-                        onClick = { onDirection(name, isIncome) },
-                        shape = SegmentedButtonDefaults.itemShape(index, 2),
-                    ) {
-                        Text(stringResource(if (isIncome) R.string.direction_income else R.string.direction_outflow))
-                    }
+                        selected = session.typeOf(name) == type,
+                        onClick = { onType(name, type) },
+                        shape = SegmentedButtonDefaults.itemShape(index, CategoryType.entries.size),
+                        // No tick: the four words need the width.
+                        icon = {},
+                    ) { Text(typeText(type), maxLines = 1, softWrap = false) }
                 }
             }
         }

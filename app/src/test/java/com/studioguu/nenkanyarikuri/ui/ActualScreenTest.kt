@@ -191,12 +191,12 @@ class ActualScreenTest {
         start()
         text("比較").performClick()
         waitFor("確定した月の計画と実績を比べます")
-        waitFor("+20,000")
-        waitFor("125%")
+        waitFor("−20,000")
+        waitFor("−25%")
         compose.onNodeWithTag(compareTag("item:$rent")).assertExists()
         compose.onNodeWithTag(spanTag(true)).performSemanticsAction(SemanticsActions.OnClick)
         waitFor("${now.year}年")
-        waitFor("+20,000")
+        waitFor("−20,000")
     }
 
     @Test

@@ -72,20 +72,11 @@ fun itemsOf(ledger: Ledger, row: TableRow): List<LedgerItem> = when (row) {
     TableRow.Free, is TableRow.CategoryTitle, TableRow.SummaryTitle -> emptyList()
 }
 
-/** A row's planned against actual over [months]; more is welcome for income and the free allowance. */
+/** A row's planned against actual over [months]. */
 fun rowComparison(ledger: Ledger, row: TableRow, months: List<BudgetMonth>): Comparison? = when (row) {
     TableRow.Free -> ledger.compareFree(months)
     is TableRow.CategoryTitle, TableRow.SummaryTitle -> null
-    else -> ledger.compare(
-        itemsOf(ledger, row),
-        months,
-        isIncome = when (row) {
-            is TableRow.Item -> ledger.isIncome(row.item)
-            is TableRow.Subtotal -> row.category.isIncome
-            TableRow.Income -> true
-            else -> false
-        },
-    )
+    else -> ledger.compare(itemsOf(ledger, row), months)
 }
 
 /** The cell of [row] in [month], or in the year's total column when [month] is null. */
@@ -133,9 +124,13 @@ private fun itemView(
 
 private fun amountView(amount: Long) = CellView(formatAmount(amount), negative = amount < 0)
 
-private fun comparisonView(result: Comparison, isItem: Boolean) = CellView(
-    text = formatDifference(result.difference),
-    percent = result.percent,
-    unplanned = isItem && result.isUnplanned,
-    tone = result.tone,
-)
+/** A sum of different types has no difference: its cell gives the actual amount alone. */
+private fun comparisonView(result: Comparison, isItem: Boolean): CellView {
+    val difference = result.difference ?: return amountView(result.actual)
+    return CellView(
+        text = formatDifference(difference),
+        percent = result.percent,
+        unplanned = isItem && result.isUnplanned,
+        tone = result.tone,
+    )
+}

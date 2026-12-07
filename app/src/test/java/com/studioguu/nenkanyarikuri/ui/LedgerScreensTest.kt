@@ -172,8 +172,8 @@ class LedgerScreensTest {
         // Through the semantics: under Robolectric a second tap on the buttons is not picked up (the
         // taps are tried on the emulator).
         compose.onNodeWithTag(modeTag(TableMode.COMPARE)).performSemanticsAction(SemanticsActions.OnClick)
-        waitFor("+20,000")
-        waitFor("125%")
+        waitFor("−20,000")
+        waitFor("−25%")
     }
 
     @Test

@@ -1,5 +1,6 @@
 package com.studioguu.nenkanyarikuri.ui.settings
 
+import com.studioguu.nenkanyarikuri.domain.CategoryType
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.studioguu.nenkanyarikuri.data.ItemDraft
@@ -9,7 +10,6 @@ import com.studioguu.nenkanyarikuri.data.backup.ImportBackup
 import com.studioguu.nenkanyarikuri.data.backup.ImportBackupStore
 import com.studioguu.nenkanyarikuri.data.isIncome
 import com.studioguu.nenkanyarikuri.data.local.AccountEntity
-import com.studioguu.nenkanyarikuri.data.local.CategoryDirection
 import com.studioguu.nenkanyarikuri.data.local.CategoryEntity
 import com.studioguu.nenkanyarikuri.data.local.ItemEntity
 import com.studioguu.nenkanyarikuri.data.local.SettingsEntity
@@ -91,11 +91,11 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch { registry.reorderAccounts(ids) }
     }
 
-    fun addCategory(name: String, direction: CategoryDirection, onResult: SaveResult) =
-        save(onResult) { registry.addCategory(name, direction) }
+    fun addCategory(name: String, type: CategoryType, onResult: SaveResult) =
+        save(onResult) { registry.addCategory(name, type) }
 
-    fun updateCategory(id: Long, name: String, direction: CategoryDirection, onResult: SaveResult) =
-        save(onResult) { registry.updateCategory(id, name, direction) }
+    fun updateCategory(id: Long, name: String, type: CategoryType, onResult: SaveResult) =
+        save(onResult) { registry.updateCategory(id, name, type) }
 
     fun deleteCategory(id: Long, onResult: SaveResult) = save(onResult) { registry.deleteCategory(id) }
 

@@ -53,7 +53,7 @@
     <string name="year_outflow">使い道の合計</string>
     <string name="year_account">振り分け：%1$s</string>
     <string name="year_unplanned">計画外</string>
-    <string name="year_percent">%1$d%%</string>
+    <string name="year_percent">%1$s%%</string>
     <string name="year_edit_title">%1$s・%2$d年%3$d月分</string>
     <string name="plan_scope_month">この月だけ</string>
     <string name="plan_scope_to_december">この月から12月まで</string>
@@ -89,6 +89,7 @@
     <string name="compare_by_year">年</string>
     <string name="compare_back_to_year">今年に戻る</string>
     <string name="compare_note">確定した月の計画と実績を比べます（金額は円）</string>
+    <string name="compare_sign_note">＋は計画より良かった額、−は計画より悪かった額</string>
     <string name="compare_plan">計画</string>
     <string name="compare_actual">実績</string>
     <string name="compare_difference">差額</string>
@@ -268,8 +269,11 @@
     <string name="category_add">カテゴリを追加</string>
     <string name="category_edit">カテゴリを変更</string>
     <string name="category_name">カテゴリの名前</string>
-    <string name="direction_income">収入</string>
-    <string name="direction_outflow">使い道</string>
+    <string name="category_type">区分</string>
+    <string name="type_income">収入</string>
+    <string name="type_expense">支出</string>
+    <string name="type_saving">貯める</string>
+    <string name="type_investment">投資</string>
     <string name="category_detail">%1$s・項目 %2$d件</string>
     <string name="category_delete_title">「%1$s」を削除しますか？</string>
 
@@ -304,7 +308,7 @@
     <string name="error_name_too_long">名前は20文字までです</string>
     <string name="error_name_duplicate">同じ名前が登録されています</string>
     <string name="error_category_has_items">項目を先に別のカテゴリに移すか削除してください</string>
-    <string name="error_direction_locked">項目があるため「収入／使い道」は変えられません</string>
+    <string name="error_type_locked">項目があるため、「収入」とほかの区分の間は変えられません</string>
     <string name="error_last_income">収入のカテゴリは最低1つ必要です</string>
     <string name="error_item_has_amounts">金額が入っているため削除できません。「使用中」を外すと隠せます</string>
     <string name="error_card_needs_account">カードは引き落としの口座を選んでください</string>

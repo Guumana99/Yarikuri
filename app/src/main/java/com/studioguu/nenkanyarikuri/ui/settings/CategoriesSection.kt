@@ -20,7 +20,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.studioguu.nenkanyarikuri.R
 import com.studioguu.nenkanyarikuri.data.isIncome
-import com.studioguu.nenkanyarikuri.data.local.CategoryDirection
+import com.studioguu.nenkanyarikuri.domain.CategoryType
 import com.studioguu.nenkanyarikuri.data.local.CategoryEntity
 import com.studioguu.nenkanyarikuri.domain.Rules
 import com.studioguu.nenkanyarikuri.ui.common.ConfirmDialog
@@ -37,10 +37,12 @@ private const val NONE = -1L
 private const val NEW = 0L
 
 @Composable
-fun directionText(direction: CategoryDirection): String = stringResource(
-    when (direction) {
-        CategoryDirection.INCOME -> R.string.direction_income
-        CategoryDirection.OUTFLOW -> R.string.direction_outflow
+fun typeText(type: CategoryType): String = stringResource(
+    when (type) {
+        CategoryType.INCOME -> R.string.type_income
+        CategoryType.EXPENSE -> R.string.type_expense
+        CategoryType.SAVING -> R.string.type_saving
+        CategoryType.INVESTMENT -> R.string.type_investment
     },
 )
 
@@ -56,7 +58,7 @@ fun CategoriesSection(state: SettingsUiState, viewModel: SettingsViewModel) {
             val deleteError = Rules.categoryDeleteError(count, category.isIncome, state.incomeCategories.size)
             SettingRow(
                 title = category.name,
-                summary = stringResource(R.string.category_detail, directionText(category.direction), count),
+                summary = stringResource(R.string.category_detail, typeText(category.type), count),
                 note = deleteError?.let { stringResource(it.message()) },
                 trailing = {
                     EditButton(category.name) { editing = category.id }
@@ -101,9 +103,12 @@ private fun CategoryDialog(
     edited: CategoryEntity?,
     onDismiss: () -> Unit,
 ) {
-    var direction by rememberSaveable { mutableStateOf(edited?.direction ?: CategoryDirection.OUTFLOW) }
-    val locked = edited?.let {
-        Rules.directionChangeError(state.itemsIn(it.id).size, it.isIncome, state.incomeCategories.size)
+    var type by rememberSaveable { mutableStateOf(edited?.type ?: CategoryType.EXPENSE) }
+    // Why each type cannot be chosen, where it cannot.
+    val locked = CategoryType.entries.associateWith { choice ->
+        edited?.let {
+            Rules.typeChangeError(state.itemsIn(it.id).size, it.type, choice, state.incomeCategories.size)
+        }
     }
     NameDialog(
         title = stringResource(if (edited == null) R.string.category_add else R.string.category_edit),
@@ -111,17 +116,18 @@ private fun CategoryDialog(
         initial = edited?.name.orEmpty(),
         taken = state.categories.filter { it.id != edited?.id }.map { it.name },
         onConfirm = { name, onResult ->
-            if (edited == null) viewModel.addCategory(name, direction, onResult)
-            else viewModel.updateCategory(edited.id, name, direction, onResult)
+            if (edited == null) viewModel.addCategory(name, type, onResult)
+            else viewModel.updateCategory(edited.id, name, type, onResult)
         },
         onDismiss = onDismiss,
         extra = {
-            CategoryDirection.entries.forEach { choice ->
-                RadioRow(directionText(choice), selected = direction == choice, enabled = locked == null) {
-                    direction = choice
+            Note(stringResource(R.string.category_type))
+            CategoryType.entries.forEach { choice ->
+                RadioRow(typeText(choice), selected = type == choice, enabled = locked[choice] == null) {
+                    type = choice
                 }
             }
-            if (locked != null) Note(stringResource(locked.message()))
+            locked.values.firstOrNull { it != null }?.let { Note(stringResource(it.message())) }
         },
     )
 }
