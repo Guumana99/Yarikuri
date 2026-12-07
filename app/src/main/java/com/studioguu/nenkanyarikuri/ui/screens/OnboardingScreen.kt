@@ -1,5 +1,8 @@
 package com.studioguu.nenkanyarikuri.ui.screens
 
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.platform.LocalConfiguration
+import com.studioguu.nenkanyarikuri.ui.guide.GuideScreen
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -22,6 +25,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -47,6 +51,8 @@ private const val NEW = 0L
 /** From this type size on, the two lesser buttons are stacked. */
 private const val LARGE_TYPE = 1.3f
 
+private const val LOW_SCREEN_DP = 480
+
 /**
  * The first-run setup: how months are cut, the accounts, the income, made of the parts the
  * settings use. Everything is saved as it is entered; "done" and "later" both end the setup.
@@ -59,11 +65,19 @@ fun OnboardingScreen(
     onFinishToYearly: () -> Unit = onFinish,
 ) {
     var editing by rememberSaveable { mutableLongStateOf(NOT_EDITING) }
-    // Kept while the income editor covers the page, so that it comes back where it was.
+    var guide by rememberSaveable { mutableStateOf(false) }
+    // Kept while the income editor or the guide covers the page, so that it comes back where it was.
     val scroll = rememberScrollState()
+    // Held sideways there is little height: the buttons then scroll with the page.
+    val low = LocalConfiguration.current.screenHeightDp < LOW_SCREEN_DP
+    val buttons: @Composable () -> Unit = {
+        FinishButtons(onFinish, onFinishToYearly, onGuide = { guide = true })
+    }
 
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-        if (editing != NOT_EDITING) {
+        if (guide) {
+            GuideScreen(onClose = { guide = false })
+        } else if (editing != NOT_EDITING) {
             val close = { editing = NOT_EDITING }
             BackHandler(onBack = close)
             Row(Modifier.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -114,28 +128,37 @@ fun OnboardingScreen(
                     Icon(Icons.Filled.Add, contentDescription = null)
                     Text(stringResource(R.string.onboarding_add_income))
                 }
+                if (low) buttons()
             }
-            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = onFinishToYearly, modifier = Modifier.fillMaxWidth()) {
-                    Text(stringResource(R.string.onboarding_to_yearly))
-                }
-                // Side by side while the names fit; one under the other in large type.
-                val later: @Composable (Modifier) -> Unit = { m ->
-                    OutlinedButton(onClick = onFinish, modifier = m) { Text(stringResource(R.string.onboarding_later)) }
-                }
-                val home: @Composable (Modifier) -> Unit = { m ->
-                    OutlinedButton(onClick = onFinish, modifier = m) { Text(stringResource(R.string.onboarding_done)) }
-                }
-                if (LocalDensity.current.fontScale <= LARGE_TYPE) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        later(Modifier.weight(1f))
-                        home(Modifier.weight(1f))
-                    }
-                } else {
-                    home(Modifier.fillMaxWidth())
-                    later(Modifier.fillMaxWidth())
-                }
+            if (!low) buttons()
+        }
+    }
+}
+
+@Composable
+private fun FinishButtons(onFinish: () -> Unit, onFinishToYearly: () -> Unit, onGuide: () -> Unit) {
+    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Button(onClick = onFinishToYearly, modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.onboarding_to_yearly))
+        }
+        // Side by side while the names fit; one under the other in large type.
+        val later: @Composable (Modifier) -> Unit = { m ->
+            OutlinedButton(onClick = onFinish, modifier = m) { Text(stringResource(R.string.onboarding_later)) }
+        }
+        val home: @Composable (Modifier) -> Unit = { m ->
+            OutlinedButton(onClick = onFinish, modifier = m) { Text(stringResource(R.string.onboarding_done)) }
+        }
+        if (LocalDensity.current.fontScale <= LARGE_TYPE) {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                later(Modifier.weight(1f))
+                home(Modifier.weight(1f))
             }
+        } else {
+            home(Modifier.fillMaxWidth())
+            later(Modifier.fillMaxWidth())
+        }
+        TextButton(onClick = onGuide, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+            Text(stringResource(R.string.guide_open))
         }
     }
 }

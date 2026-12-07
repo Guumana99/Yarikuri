@@ -57,7 +57,7 @@ enum class SettingsEntry {
     PERIOD, CARD, THRESHOLD,
     ACCOUNTS, CATEGORIES, ITEMS,
     EXPORT, IMPORT, RESTORE,
-    CONTACT, RATE,
+    GUIDE, CONTACT, RATE,
     TERMS, PRIVACY, AD_PRIVACY, LICENSES, VERSION,
 }
 
@@ -71,7 +71,7 @@ val SettingsMenu = listOf(
         listOf(SettingsEntry.ACCOUNTS, SettingsEntry.CATEGORIES, SettingsEntry.ITEMS),
     ),
     SettingsGroup(R.string.group_data, listOf(SettingsEntry.EXPORT, SettingsEntry.IMPORT, SettingsEntry.RESTORE)),
-    SettingsGroup(R.string.group_support, listOf(SettingsEntry.CONTACT, SettingsEntry.RATE)),
+    SettingsGroup(R.string.group_support, listOf(SettingsEntry.GUIDE, SettingsEntry.CONTACT, SettingsEntry.RATE)),
     SettingsGroup(
         R.string.group_about,
         listOf(SettingsEntry.TERMS, SettingsEntry.PRIVACY, SettingsEntry.AD_PRIVACY, SettingsEntry.LICENSES, SettingsEntry.VERSION),
@@ -182,6 +182,7 @@ fun SettingsMenuScreen(
                         enabled = backupTime != null,
                         onClick = { confirmRestore = true },
                     )
+                    SettingsEntry.GUIDE -> Row(R.string.guide_title, opensScreen = entry)
                     SettingsEntry.CONTACT -> Row(
                         R.string.menu_contact,
                         onClick = { openContactMail(context, BuildConfig.VERSION_NAME) },
