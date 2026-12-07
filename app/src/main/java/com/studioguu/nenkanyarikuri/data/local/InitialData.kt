@@ -1,5 +1,6 @@
 package com.studioguu.nenkanyarikuri.data.local
 
+import com.studioguu.nenkanyarikuri.domain.CategoryType
 import android.content.Context
 import androidx.room.RoomDatabase
 import androidx.sqlite.db.SupportSQLiteDatabase
@@ -21,14 +22,14 @@ class InitialData(private val context: Context) : RoomDatabase.Callback() {
             ),
         )
         listOf(
-            R.string.category_income to CategoryDirection.INCOME,
-            R.string.category_expense to CategoryDirection.OUTFLOW,
-            R.string.category_investment to CategoryDirection.OUTFLOW,
-            R.string.category_saving to CategoryDirection.OUTFLOW,
-        ).forEachIndexed { index, (name, direction) ->
+            R.string.category_income to CategoryType.INCOME,
+            R.string.category_expense to CategoryType.EXPENSE,
+            R.string.category_investment to CategoryType.INVESTMENT,
+            R.string.category_saving to CategoryType.SAVING,
+        ).forEachIndexed { index, (name, type) ->
             db.execSQL(
                 "INSERT INTO category (name, direction, sortOrder) VALUES (?, ?, ?)",
-                arrayOf<Any>(context.getString(name), direction.name, index),
+                arrayOf<Any>(context.getString(name), type.name, index),
             )
         }
     }

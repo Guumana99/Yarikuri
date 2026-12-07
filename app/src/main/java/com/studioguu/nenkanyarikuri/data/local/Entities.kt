@@ -1,5 +1,6 @@
 package com.studioguu.nenkanyarikuri.data.local
 
+import com.studioguu.nenkanyarikuri.domain.CategoryType
 import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.ForeignKey
@@ -44,13 +45,12 @@ data class AccountEntity(
     val sortOrder: Int,
 )
 
-enum class CategoryDirection { INCOME, OUTFLOW }
-
 @Entity(tableName = "category", indices = [Index(value = ["name"], unique = true)])
 data class CategoryEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val name: String,
-    val direction: CategoryDirection,
+    /** The column keeps the name it had when it only told income from outflow. */
+    @ColumnInfo(name = "direction") val type: CategoryType,
     val sortOrder: Int,
 )
 

@@ -28,7 +28,7 @@ object CsvWriter {
         section(
             Section.CATEGORY,
             data.categories.map {
-                listOf(CsvFormat.guard(it.name), CsvFormat.word(CsvFormat.DIRECTIONS, it.isIncome), it.order.toString())
+                listOf(CsvFormat.guard(it.name), CsvFormat.word(CsvFormat.TYPES, it.type), it.order.toString())
             },
         )
         section(

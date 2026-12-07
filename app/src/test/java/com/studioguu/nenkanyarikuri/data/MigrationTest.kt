@@ -8,6 +8,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.studioguu.nenkanyarikuri.data.local.AppDatabase
 import com.studioguu.nenkanyarikuri.data.local.InitialData
 import com.studioguu.nenkanyarikuri.data.local.ALL_MIGRATIONS
+import com.studioguu.nenkanyarikuri.domain.CategoryType
 import com.studioguu.nenkanyarikuri.domain.HolidayShift
 import com.studioguu.nenkanyarikuri.domain.MonthNaming
 import java.io.File
@@ -104,6 +105,34 @@ class MigrationTest {
     }
 
     @Test
+    fun version3OutflowBecomesExpenseOrByItsNameSavingOrInvestment() = runBlocking {
+        createVersion(3) {
+            execSQL("INSERT INTO settings VALUES (1, 25, 'END_MONTH', 0, 1, 'NONE', 10, 0, 0, 0)")
+            listOf("収入" to "INCOME", "支出" to "OUTFLOW", "投資" to "OUTFLOW", "貯蓄" to "OUTFLOW",
+                "貯金" to "OUTFLOW", "固定費" to "OUTFLOW", "投資信託" to "OUTFLOW")
+                .forEachIndexed { index, (category, direction) ->
+                    execSQL(
+                        "INSERT INTO category (id, name, direction, sortOrder) VALUES " +
+                            "(${index + 1}, '$category', '$direction', $index)",
+                    )
+                }
+            execSQL("INSERT INTO item VALUES (1, '積立', 4, NULL, 0, 0, 1)")
+            execSQL("INSERT INTO entry VALUES (1, 1, 202612, 'PLAN', 20000)")
+        }
+        val db = open()
+        assertEquals(
+            listOf(
+                CategoryType.INCOME, CategoryType.EXPENSE, CategoryType.INVESTMENT, CategoryType.SAVING,
+                CategoryType.SAVING, CategoryType.EXPENSE, CategoryType.EXPENSE,
+            ),
+            db.categoryDao().all().map { it.type },
+        )
+        assertEquals(4L, db.itemDao().all().single().categoryId)
+        assertEquals(20000L, db.entryDao().observeAll().first().single().amount)
+        db.close()
+    }
+
+    @Test
     fun aNewDatabaseStartsWithTheSettingsRowAndFourCategories() = runBlocking {
         val db = open()
         val settings = db.settingsDao().get()!!
@@ -111,6 +140,10 @@ class MigrationTest {
         assertEquals(HolidayShift.NONE, settings.holidayShift)
         assertEquals(10, settings.compareThreshold)
         assertEquals(listOf("収入", "支出", "投資", "貯蓄"), db.categoryDao().all().map { it.name })
+        assertEquals(
+            listOf(CategoryType.INCOME, CategoryType.EXPENSE, CategoryType.INVESTMENT, CategoryType.SAVING),
+            db.categoryDao().all().map { it.type },
+        )
         db.close()
     }
 }

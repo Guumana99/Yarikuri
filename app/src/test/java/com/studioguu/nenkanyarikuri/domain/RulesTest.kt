@@ -42,9 +42,19 @@ class RulesTest {
         assertEquals(SaveError.CATEGORY_HAS_ITEMS, Rules.categoryDeleteError(1, false, 1))
         assertEquals(SaveError.LAST_INCOME_CATEGORY, Rules.categoryDeleteError(0, true, 1))
         assertNull(Rules.categoryDeleteError(0, true, 2))
-        assertEquals(SaveError.CATEGORY_DIRECTION_LOCKED, Rules.directionChangeError(1, false, 1))
-        assertEquals(SaveError.LAST_INCOME_CATEGORY, Rules.directionChangeError(0, true, 1))
-        assertNull(Rules.directionChangeError(0, false, 1))
+        val outflows = listOf(CategoryType.EXPENSE, CategoryType.SAVING, CategoryType.INVESTMENT)
+        for (from in outflows) {
+            // Among themselves they change even with items in them.
+            for (to in outflows) assertNull(Rules.typeChangeError(3, from, to, 1))
+            assertEquals(SaveError.CATEGORY_TYPE_LOCKED, Rules.typeChangeError(1, from, CategoryType.INCOME, 1))
+            assertEquals(SaveError.CATEGORY_TYPE_LOCKED, Rules.typeChangeError(1, CategoryType.INCOME, from, 2))
+            assertNull(Rules.typeChangeError(0, from, CategoryType.INCOME, 1))
+        }
+        assertEquals(
+            SaveError.LAST_INCOME_CATEGORY,
+            Rules.typeChangeError(0, CategoryType.INCOME, CategoryType.EXPENSE, 1),
+        )
+        assertNull(Rules.typeChangeError(3, CategoryType.INCOME, CategoryType.INCOME, 1))
     }
 
     @Test

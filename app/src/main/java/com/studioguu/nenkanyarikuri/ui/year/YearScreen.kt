@@ -1,5 +1,6 @@
 package com.studioguu.nenkanyarikuri.ui.year
 
+import com.studioguu.nenkanyarikuri.domain.formatDifference
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -380,7 +381,7 @@ private fun ValueCell(view: CellView, current: Boolean, strong: Boolean, tag: St
                 softWrap = false,
             )
         }
-        val under = view.percent?.let { stringResource(R.string.year_percent, it) }
+        val under = view.percent?.let { stringResource(R.string.year_percent, formatDifference(it)) }
             ?: if (view.unplanned) stringResource(R.string.year_unplanned) else null
         if (under != null) {
             Text(under, fontSize = 11.sp, lineHeight = 13.sp, color = tone?.ink ?: colors.onSurfaceVariant, maxLines = 1)

@@ -53,7 +53,7 @@
     <string name="year_outflow">使い道の合計</string>
     <string name="year_account">振り分け：%1$s</string>
     <string name="year_unplanned">計画外</string>
-    <string name="year_percent">%1$d%%</string>
+    <string name="year_percent">%1$s%%</string>
     <string name="year_edit_title">%1$s・%2$d年%3$d月分</string>
     <string name="plan_scope_month">この月だけ</string>
     <string name="plan_scope_to_december">この月から12月まで</string>
@@ -89,6 +89,7 @@
     <string name="compare_by_year">年</string>
     <string name="compare_back_to_year">今年に戻る</string>
     <string name="compare_note">確定した月の計画と実績を比べます（金額は円）</string>
+    <string name="compare_sign_note">＋は計画より良かった額、−は計画より悪かった額</string>
     <string name="compare_plan">計画</string>
     <string name="compare_actual">実績</string>
     <string name="compare_difference">差額</string>
@@ -268,8 +269,11 @@
     <string name="category_add">カテゴリを追加</string>
     <string name="category_edit">カテゴリを変更</string>
     <string name="category_name">カテゴリの名前</string>
-    <string name="direction_income">収入</string>
-    <string name="direction_outflow">使い道</string>
+    <string name="category_type">区分</string>
+    <string name="type_income">収入</string>
+    <string name="type_expense">支出</string>
+    <string name="type_saving">貯める</string>
+    <string name="type_investment">投資</string>
     <string name="category_detail">%1$s・項目 %2$d件</string>
     <string name="category_delete_title">「%1$s」を削除しますか？</string>
 
@@ -304,7 +308,7 @@
     <string name="error_name_too_long">名前は20文字までです</string>
     <string name="error_name_duplicate">同じ名前が登録されています</string>
     <string name="error_category_has_items">項目を先に別のカテゴリに移すか削除してください</string>
-    <string name="error_direction_locked">項目があるため「収入／使い道」は変えられません</string>
+    <string name="error_type_locked">項目があるため、「収入」とほかの区分の間は変えられません</string>
     <string name="error_last_income">収入のカテゴリは最低1つ必要です</string>
     <string name="error_item_has_amounts">金額が入っているため削除できません。「使用中」を外すと隠せます</string>
     <string name="error_card_needs_account">カードは引き落としの口座を選んでください</string>
@@ -337,6 +341,69 @@
     <string name="contact_no_mail_app">メールアプリが見つかりませんでした</string>
     <string name="store_unavailable">Google Play を開けませんでした</string>
     <string name="licenses_empty">ライセンスの一覧がありません</string>
+
+    <!-- How to use the app -->
+    <string name="guide_title">使い方</string>
+    <string name="guide_open">使い方を見る</string>
+    <string name="guide_numbered">%1$d. %2$s</string>
+    <string name="guide_to_list">一覧に戻る</string>
+    <string name="guide_page_of">%2$dページ中の%1$dページ目</string>
+    <string name="guide_image_placeholder">画像：%1$sの画面</string>
+    <string name="guide_screen_home">ホーム</string>
+    <string name="guide_screen_period">月の区切り</string>
+    <string name="guide_screen_accounts">口座</string>
+    <string name="guide_screen_item_add">項目の追加</string>
+    <string name="guide_screen_item_edit">項目の変更</string>
+    <string name="guide_screen_year">年間表</string>
+    <string name="guide_screen_plan_edit">計画の金額の入力</string>
+    <string name="guide_screen_copy">前の年の計画のコピー</string>
+    <string name="guide_screen_actual">実績の入力</string>
+    <string name="guide_screen_compare">比較</string>
+    <string name="guide_screen_settings">設定</string>
+    <string name="guide_screen_export">CSV の書き出し</string>
+    <string name="guide_screen_import">CSV の取り込み</string>
+
+    <string name="guide_concept">このアプリの考え方</string>
+    <string name="guide_concept_summary">給料を口座に振り分けて管理します</string>
+    <string name="guide_concept_1">給料はメイン口座に入り、そこから A口座（電気・ガス・通信など）、B口座（貯金・投資）に振り分けます。</string>
+    <string name="guide_concept_2">「ホーム」の「口座ごとの振り分け額」に、その月にどの口座へいくら振り分ければよいかが出ます。</string>
+
+    <string name="guide_start">最初にすること</string>
+    <string name="guide_start_summary">月の区切り・口座・収入を登録します</string>
+    <string name="guide_start_1">設定の「月の区切り」で開始日を選びます。給料日が25日なら、25日にします。</string>
+    <string name="guide_start_2">設定の「口座」で「口座を追加」を押します。名前だけを登録します（口座番号などは入れません）。</string>
+    <string name="guide_start_3">給料などは、設定の「項目」の「項目を追加」で、収入のカテゴリに登録します。</string>
+
+    <string name="guide_plan">計画を入れる</string>
+    <string name="guide_plan_summary">1年の予定の金額を入れます</string>
+    <string name="guide_plan_1">「年間表」で「計画」を選び、金額を入れたい月のセルを押します。</string>
+    <string name="guide_plan_2">金額を入れ、「この月だけ」「この月から12月まで」「12か月すべて」から選んで保存します。</string>
+    <string name="guide_plan_3">項目を追加するときにも、「毎月同じ額」か「月を選んで入れる」で計画を入れられます。</string>
+    <string name="guide_plan_4">計画がまだない年を開くと「前の年の計画をコピーしますか？」と出ます。「コピーする」で同じ月に入ります。</string>
+
+    <string name="guide_actual">実績を入れる</string>
+    <string name="guide_actual_summary">実際の金額を確定します</string>
+    <string name="guide_actual_1">「実績の入力」で項目を押し、金額を入れて保存すると確定です。計画どおりならチェックを付けます。</string>
+    <string name="guide_actual_2">「残りをまとめて確定」を押すと、未確定の項目を計画の値でまとめて確定できます。</string>
+    <string name="guide_actual_3">計画にない支出は、下の「計画にない支出を追加」から項目を足して入れます。</string>
+
+    <string name="guide_compare">比較を見る</string>
+    <string name="guide_compare_summary">計画より良かったかを確かめます</string>
+    <string name="guide_compare_1">「比較」の＋は計画より良かった額、−は悪かった額です。しきい値を超えると、＋は緑系、−は赤になります。</string>
+    <string name="guide_compare_2">支出は計画より少ないと＋、収入・貯める・投資は計画より多いと＋になります。</string>
+    <string name="guide_compare_3">過ぎた月で実績がないものは「未入力」と出ます。区分が混ざる合計は、金額だけを出します。</string>
+
+    <string name="guide_card">カードを使う</string>
+    <string name="guide_card_summary">カードの引き落としを管理します</string>
+    <string name="guide_card_1">設定の「カードの機能」をオンにします。</string>
+    <string name="guide_card_2">設定の「項目」で、収入ではない項目の「カード」をオンにして、引き落とし口座を「振り分け先の口座」で選びます。</string>
+    <string name="guide_card_3">月ごとの引き落とし額を入れると、「ホーム」の「カードの引き落とし予定」と振り分け額に出ます。</string>
+
+    <string name="guide_csv">Excel と CSV</string>
+    <string name="guide_csv_summary">書き出し・取り込み・元に戻す</string>
+    <string name="guide_csv_1">設定の「CSV で書き出す」で「表の形」か「すべてのデータ」を選び、「ファイルに保存」か「共有」をします。</string>
+    <string name="guide_csv_2">「CSV を取り込む」は、中身を確かめてから取り込みます。表の形は今のデータに足し、すべてのデータは置き換えます。</string>
+    <string name="guide_csv_3">「取り込む前に戻す」で、取り込みの前の状態に戻せます。取り込んだあとの入力も消えます。</string>
 
     <!-- Initial categories, written into the database when it is created. -->
     <string name="category_income">収入</string>

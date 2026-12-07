@@ -1,5 +1,6 @@
 package com.studioguu.nenkanyarikuri.ui.actual
 
+import com.studioguu.nenkanyarikuri.domain.CategoryType
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -127,7 +128,11 @@ fun ActualScreen(
                 viewModel = settingsViewModel,
                 itemId = null,
                 onDone = close,
-                startCategory = settingsState.categories.firstOrNull { c -> c !in settingsState.incomeCategories }?.id,
+                // The first category for expenses, or failing that one that is not for income.
+                startCategory = settingsState.categories.run {
+                    firstOrNull { c -> c.type == CategoryType.EXPENSE }
+                        ?: firstOrNull { c -> !c.type.isIncome }
+                }?.id,
                 planHint = false,
                 onAdded = {
                     addedCategory = it.categoryId

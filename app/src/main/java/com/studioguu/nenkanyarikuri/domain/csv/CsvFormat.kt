@@ -1,5 +1,6 @@
 package com.studioguu.nenkanyarikuri.domain.csv
 
+import com.studioguu.nenkanyarikuri.domain.CategoryType
 import com.studioguu.nenkanyarikuri.domain.HolidayShift
 import com.studioguu.nenkanyarikuri.domain.MonthNaming
 import com.studioguu.nenkanyarikuri.domain.MonthRule
@@ -9,7 +10,7 @@ import java.time.format.DateTimeFormatter
 /** The words of the two forms, shared by writing and reading. */
 internal object CsvFormat {
     /** Raised when the columns change; reading keeps a conversion for every older one. */
-    const val VERSION = 1
+    const val VERSION = 2
 
     const val MARK = "#年間やりくり帳"
     const val FORM = "形式"
@@ -37,13 +38,17 @@ internal object CsvFormat {
     enum class Section(val word: String, val columns: List<String>) {
         SETTINGS("設定", listOf("開始日", "休みの日の扱い", "呼び方", "カードの機能", "比較のしきい値")),
         ACCOUNT("口座", listOf("名前", "並び順")),
-        CATEGORY("種類", listOf("名前", "収入か出ていくお金か", "並び順")),
+        CATEGORY("種類", listOf("名前", "区分", "並び順")),
         ITEM("項目", listOf("名前", "種類の名前", "口座の名前", "カードかどうか", "使用中", "並び順")),
         AMOUNT("金額", listOf("種類の名前", "項目の名前", "年月", "計画か実績か", "金額")),
         SKIPPED("コピーしない年", listOf("年")),
         ;
 
         val header: List<String> get() = listOf(TYPE_COLUMN) + columns
+
+        /** The columns as a file of [version] names them. */
+        fun columnsIn(version: Int): List<String> =
+            if (version == 1 && this == CATEGORY) listOf("名前", "収入か出ていくお金か", "並び順") else columns
     }
 
     const val MONTH_END = "月末"
@@ -58,7 +63,15 @@ internal object CsvFormat {
     )
     val SWITCH: Map<String, Boolean> = mapOf("オン" to true, "オフ" to false)
     val YES_NO: Map<String, Boolean> = mapOf("はい" to true, "いいえ" to false)
-    val DIRECTIONS: Map<String, Boolean> = mapOf("収入" to true, "出ていくお金" to false)
+    val TYPES: Map<String, CategoryType> = mapOf(
+        "収入" to CategoryType.INCOME,
+        "支出" to CategoryType.EXPENSE,
+        "貯める" to CategoryType.SAVING,
+        "投資" to CategoryType.INVESTMENT,
+    )
+
+    /** Version 1 told only income (true) from money going out. */
+    val V1_DIRECTIONS: Map<String, Boolean> = mapOf("収入" to true, "出ていくお金" to false)
     val KINDS: Map<String, Boolean> = mapOf(PLAN to false, ACTUAL to true)
 
     fun <T> word(choices: Map<String, T>, value: T): String = choices.entries.first { it.value == value }.key

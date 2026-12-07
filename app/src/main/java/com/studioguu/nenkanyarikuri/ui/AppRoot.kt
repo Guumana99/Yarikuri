@@ -1,5 +1,6 @@
 package com.studioguu.nenkanyarikuri.ui
 
+import com.studioguu.nenkanyarikuri.ui.guide.GuideScreen
 import android.content.res.Configuration
 import android.widget.Toast
 import androidx.annotation.StringRes
@@ -104,6 +105,9 @@ private const val IMPORT_ROUTE = "settings/import"
 private const val ITEM_ROUTE = "settings/item?id={id}"
 private const val ITEM_ID = "id"
 
+// Under the settings' routes, so that it is treated like them: no tabs and no ads.
+private const val GUIDE_ROUTE = "settings/guide"
+
 /** [id] 0 adds a new item. */
 private fun itemRoute(id: Long) = "settings/item?id=$id"
 
@@ -196,7 +200,8 @@ private fun MainScaffold(
         modifier = Modifier.windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal)),
         topBar = {
             // Turned sideways, the yearly table needs the height more than its heading.
-            if (!(landscape && route == Tab.YEAR.route)) TopAppBar(
+            // The guide has a heading of its own.
+            if (!(landscape && route == Tab.YEAR.route) && route != GUIDE_ROUTE) TopAppBar(
                 title = {
                     val title = when (route) {
                         SETTINGS_ROUTE -> R.string.settings_title
@@ -219,6 +224,11 @@ private fun MainScaffold(
                     }
                 },
                 actions = {
+                    if (route == Tab.HOME.route) {
+                        IconButton(onClick = { navController.navigate(GUIDE_ROUTE) { launchSingleTop = true } }) {
+                            Icon(ImageVector.vectorResource(R.drawable.ic_help), stringResource(R.string.guide_title))
+                        }
+                    }
                     if (!inSettings) {
                         IconButton(onClick = {
                             navController.navigate(SETTINGS_ROUTE) { launchSingleTop = true }
@@ -302,6 +312,7 @@ private fun MainScaffold(
                             SettingsEntry.CATEGORIES -> CATEGORIES_ROUTE
                             SettingsEntry.ITEMS -> ITEMS_ROUTE
                             SettingsEntry.LICENSES -> LICENSES_ROUTE
+                            SettingsEntry.GUIDE -> GUIDE_ROUTE
                             else -> null
                         }
                         if (target != null) navController.navigate(target) { launchSingleTop = true }
@@ -338,6 +349,9 @@ private fun MainScaffold(
                 }
             }
             composable(LICENSES_ROUTE) { LicensesScreen() }
+            composable(GUIDE_ROUTE) {
+                GuideScreen(onClose = { navController.popBackStack(GUIDE_ROUTE, inclusive = true) })
+            }
             composable(IMPORT_ROUTE) {
                 ImportScreen(dataViewModel, onGone = { navController.popBackStack(IMPORT_ROUTE, inclusive = true) })
             }

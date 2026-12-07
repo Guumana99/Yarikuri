@@ -1,9 +1,9 @@
 package com.studioguu.nenkanyarikuri.data
 
+import com.studioguu.nenkanyarikuri.domain.CategoryType
 import androidx.room.withTransaction
 import com.studioguu.nenkanyarikuri.data.local.AccountEntity
 import com.studioguu.nenkanyarikuri.data.local.AppDatabase
-import com.studioguu.nenkanyarikuri.data.local.CategoryDirection
 import com.studioguu.nenkanyarikuri.data.local.CategoryEntity
 import com.studioguu.nenkanyarikuri.data.local.EntryKind
 import com.studioguu.nenkanyarikuri.data.local.ItemEntity
@@ -75,30 +75,28 @@ class RegistryRepository @Inject constructor(private val db: AppDatabase) {
 
     // Categories
 
-    suspend fun addCategory(name: String, direction: CategoryDirection): SaveError? = db.withTransaction {
+    suspend fun addCategory(name: String, type: CategoryType): SaveError? = db.withTransaction {
         val all = categoryDao.all()
         Rules.nameError(name, all.map { it.name })?.let { return@withTransaction it }
         categoryDao.insert(
             CategoryEntity(
                 name = Rules.normalizeName(name),
-                direction = direction,
+                type = type,
                 sortOrder = nextOrder(all.map { it.sortOrder }),
             ),
         )
         null
     }
 
-    suspend fun updateCategory(id: Long, name: String, direction: CategoryDirection): SaveError? =
+    suspend fun updateCategory(id: Long, name: String, type: CategoryType): SaveError? =
         db.withTransaction {
             val all = categoryDao.all()
             val category = all.find { it.id == id } ?: return@withTransaction SaveError.NOT_FOUND
             Rules.nameError(name, all.filter { it.id != id }.map { it.name })
                 ?.let { return@withTransaction it }
-            if (direction != category.direction) {
-                Rules.directionChangeError(itemCount(id), category.isIncome, all.count { it.isIncome })
-                    ?.let { return@withTransaction it }
-            }
-            categoryDao.update(category.copy(name = Rules.normalizeName(name), direction = direction))
+            Rules.typeChangeError(itemCount(id), category.type, type, all.count { it.isIncome })
+                ?.let { return@withTransaction it }
+            categoryDao.update(category.copy(name = Rules.normalizeName(name), type = type))
             null
         }
 
@@ -190,4 +188,4 @@ class RegistryRepository @Inject constructor(private val db: AppDatabase) {
     private fun nextOrder(orders: List<Int>) = (orders.maxOrNull() ?: -1) + 1
 }
 
-val CategoryEntity.isIncome: Boolean get() = direction == CategoryDirection.INCOME
+val CategoryEntity.isIncome: Boolean get() = type.isIncome

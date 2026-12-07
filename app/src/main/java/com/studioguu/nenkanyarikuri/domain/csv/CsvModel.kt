@@ -1,5 +1,6 @@
 package com.studioguu.nenkanyarikuri.domain.csv
 
+import com.studioguu.nenkanyarikuri.domain.CategoryType
 import com.studioguu.nenkanyarikuri.domain.BudgetMonth
 import com.studioguu.nenkanyarikuri.domain.HolidayShift
 import com.studioguu.nenkanyarikuri.domain.MonthNaming
@@ -18,7 +19,9 @@ data class DataSettings(
 
 data class DataAccount(val name: String, val order: Int)
 
-data class DataCategory(val name: String, val isIncome: Boolean, val order: Int)
+data class DataCategory(val name: String, val type: CategoryType, val order: Int) {
+    val isIncome: Boolean get() = type.isIncome
+}
 
 data class DataItem(
     val name: String,

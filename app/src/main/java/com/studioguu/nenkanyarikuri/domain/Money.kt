@@ -15,5 +15,5 @@ fun formatAmount(amount: Long): String {
 /** "12,345円". */
 fun formatYen(amount: Long): String = formatAmount(amount) + "円"
 
-/** A difference, with its direction: "+1,200", "−300", "0". */
+/** A difference, with its sign: "+1,200", "−300", "0". */
 fun formatDifference(amount: Long): String = if (amount > 0) "+" + formatAmount(amount) else formatAmount(amount)

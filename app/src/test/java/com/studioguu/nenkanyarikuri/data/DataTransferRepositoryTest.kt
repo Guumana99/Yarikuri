@@ -7,7 +7,7 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.studioguu.nenkanyarikuri.data.backup.ImportBackupStore
 import com.studioguu.nenkanyarikuri.data.local.AppDatabase
-import com.studioguu.nenkanyarikuri.data.local.CategoryDirection
+import com.studioguu.nenkanyarikuri.domain.CategoryType
 import com.studioguu.nenkanyarikuri.data.local.InitialData
 import com.studioguu.nenkanyarikuri.data.transfer.DataTransferRepository
 import com.studioguu.nenkanyarikuri.data.transfer.ExportFiles
@@ -84,7 +84,7 @@ class DataTransferRepositoryTest {
     private val other = AllData(
         DataSettings(25, HolidayShift.NEXT_BUSINESS_DAY, MonthNaming.END_MONTH, true, 20),
         listOf(DataAccount("あお銀行", 0)),
-        listOf(DataCategory("給与", true, 0), DataCategory("固定費", false, 1)),
+        listOf(DataCategory("給与", CategoryType.INCOME, 0), DataCategory("固定費", CategoryType.EXPENSE, 1)),
         listOf(
             DataItem("給料", "給与", "あお銀行", isCard = false, isActive = true, order = 0),
             DataItem("カード", "固定費", "あお銀行", isCard = true, isActive = false, order = 0),
@@ -125,6 +125,25 @@ class DataTransferRepositoryTest {
         transfer.restore()
         assertEquals(before, transfer.snapshot())
         assertNull(backups.backup.first())
+    }
+
+    @Test
+    fun aCopyTakenByTheEarlierVersionIsStillRestored(): Unit = runBlocking {
+        val before = transfer.snapshot()
+        // The same data as the earlier version wrote it.
+        var old = String(CsvWriter.all(before, info()), Charsets.UTF_8)
+            .replace("版=2", "版=1")
+            .replace("種別,名前,区分,並び順", "種別,名前,収入か出ていくお金か,並び順")
+        for (category in before.categories.filterNot { it.isIncome }) {
+            old = old.replace(Regex("種類,${category.name},[^,]+,"), "種類,${category.name},出ていくお金,")
+        }
+        backups.replace(old.toByteArray()).keep()
+        transfer.replaceAll(other, info())
+        backups.replace(old.toByteArray()).keep()
+
+        transfer.restore()
+        // The four first categories carry their types in their names.
+        assertEquals(before, transfer.snapshot())
     }
 
     @Test
@@ -187,7 +206,7 @@ class DataTransferRepositoryTest {
                 TableLine(5, "固定費", "通信費", null, isActual = false, amounts = emptyMap()),
             ),
         )
-        transfer.addTable(file, 2026, incomeCategories = setOf("副業"), info = info())
+        transfer.addTable(file, 2026, types = mapOf("副業" to CategoryType.INCOME), info = info())
 
         val after = transfer.snapshot()
         fun amount(item: String, month: Int, actual: Boolean) = after.amounts
@@ -201,9 +220,9 @@ class DataTransferRepositoryTest {
         assertEquals(10_000L, amount("原稿料", 3, false))
         assertEquals("みどり銀行", after.items.first { it.name == "家賃" }.account)
         assertEquals(listOf("みどり銀行", "あお銀行"), after.accounts.map { it.name })
-        val categories = db.categoryDao().all().associate { it.name to it.direction }
-        assertEquals(CategoryDirection.INCOME, categories.getValue("副業"))
-        assertEquals(CategoryDirection.OUTFLOW, categories.getValue("固定費"))
+        val categories = db.categoryDao().all().associate { it.name to it.type }
+        assertEquals(CategoryType.INCOME, categories.getValue("副業"))
+        assertEquals(CategoryType.EXPENSE, categories.getValue("固定費"))
         val made = after.items.first { it.name == "原稿料" }
         assertEquals("あお銀行", made.account)
         assertFalse(made.isCard)
@@ -220,7 +239,7 @@ class DataTransferRepositoryTest {
         val before = transfer.snapshot()
         val lines = (1..10).map { TableLine(it + 1, "支出", "項目$it", "銀行$it", false, mapOf(1 to 1L)) }
         try {
-            transfer.addTable(TableFile(null, lines), 2026, emptySet(), info())
+            transfer.addTable(TableFile(null, lines), 2026, emptyMap(), info())
             fail("went through")
         } catch (e: ImportRefused) {
             // expected
