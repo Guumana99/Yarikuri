@@ -120,7 +120,8 @@ fun YearScreen(
     viewModel: LedgerViewModel,
     /** Given where the title bar is left out (the device turned), so that settings stay in reach. */
     onOpenSettings: (() -> Unit)? = null,
-    onAddItem: () -> Unit = {},
+    /** Given the year in view, which the new item's plan is to go into. */
+    onAddItem: (Int) -> Unit = {},
     /** Set to have this year's plan shown. */
     planRequested: Boolean = false,
     onPlanRequestTaken: () -> Unit = {},
@@ -173,7 +174,7 @@ fun YearScreen(
             onNext = { if (year + 1 in MOVABLE_YEARS) offset++ },
             canPrevious = year - 1 in MOVABLE_YEARS,
             canNext = year + 1 in MOVABLE_YEARS,
-            onAddItem,
+            { onAddItem(year) },
             onOpenSettings,
         )
         if (noPlan) {

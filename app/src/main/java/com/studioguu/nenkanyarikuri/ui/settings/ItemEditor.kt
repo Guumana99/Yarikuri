@@ -68,6 +68,7 @@ fun accountFieldLabel(type: CategoryType, isCard: Boolean): Int =
  * @param incomeOnly offers only the income categories (the first-run setup).
  * @param startCategory the category a new item starts in.
  * @param onAdded told what was added, just before [onDone].
+ * @param planYear the year a new item's planned amounts go into; null for the current one.
  */
 @Composable
 fun ItemEditor(
@@ -78,6 +79,7 @@ fun ItemEditor(
     incomeOnly: Boolean = false,
     startCategory: Long? = null,
     onAdded: (ItemDraft) -> Unit = {},
+    planYear: Int? = null,
     today: LocalDate = LocalDate.now(),
 ) {
     val item = itemId?.let { id -> state.items.find { it.id == id } }
@@ -103,7 +105,7 @@ fun ItemEditor(
     val accountId = chosenAccount.takeIf { id -> state.accounts.any { it.id == id } }
     // Income is never a card.
     val isCard = card && !category.isIncome
-    val year = remember(state.settings.monthRule, today) {
+    val year = planYear ?: remember(state.settings.monthRule, today) {
         MonthPeriod(state.settings.monthRule).budgetMonthOf(today).year
     }
     val months = (1..12).filter { monthBits and (1 shl it) != 0 }.toSet()

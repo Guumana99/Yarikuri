@@ -112,14 +112,15 @@ private const val IMPORT_ROUTE = "settings/import"
 private const val ITEM_ROUTE = "settings/item?id={id}&table={table}"
 private const val ITEM_ID = "id"
 
-// Set when the item is added from the yearly table.
-private const val FROM_TABLE = "table"
+// The year the yearly table shows, when the item is added from there; else NOT_FROM_TABLE.
+private const val TABLE_YEAR = "table"
+private const val NOT_FROM_TABLE = 0
 
 // Under the settings' routes, so that it is treated like them: no tabs and no ads.
 private const val GUIDE_ROUTE = "settings/guide"
 
 /** [id] 0 adds a new item. */
-private fun itemRoute(id: Long, fromTable: Boolean = false) = "settings/item?id=$id&table=$fromTable"
+private fun itemRoute(id: Long, tableYear: Int = NOT_FROM_TABLE) = "settings/item?id=$id&table=$tableYear"
 
 @Composable
 fun AppRoot(
@@ -313,7 +314,7 @@ private fun MainScaffold(
                         today,
                         ledgerViewModel,
                         onOpenSettings = if (landscape) ::openSettings else null,
-                        onAddItem = { navController.navigate(itemRoute(0, fromTable = true)) { launchSingleTop = true } },
+                        onAddItem = { year -> navController.navigate(itemRoute(0, year)) { launchSingleTop = true } },
                         planRequested = planRequested,
                         onPlanRequestTaken = { planRequested = false },
                         reveal = addedCategory?.let { NewItem(it, addedName) },
@@ -377,22 +378,23 @@ private fun MainScaffold(
                         type = NavType.LongType
                         defaultValue = 0L
                     },
-                    navArgument(FROM_TABLE) {
-                        type = NavType.BoolType
-                        defaultValue = false
+                    navArgument(TABLE_YEAR) {
+                        type = NavType.IntType
+                        defaultValue = NOT_FROM_TABLE
                     },
                 ),
             ) { entry ->
                 val id = entry.arguments?.getLong(ITEM_ID)?.takeIf { it != 0L }
-                val fromTable = entry.arguments?.getBoolean(FROM_TABLE) == true
+                val tableYear = entry.arguments?.getInt(TABLE_YEAR)?.takeIf { it != NOT_FROM_TABLE }
                 SettingsPage(state) {
                     ItemEditor(
                         it,
                         viewModel,
                         id,
                         onDone = { navController.popBackStack(ITEM_ROUTE, inclusive = true) },
+                        planYear = tableYear,
                         onAdded = { draft ->
-                            if (fromTable) {
+                            if (tableYear != null) {
                                 addedCategory = draft.categoryId
                                 addedName = draft.name.trim()
                             } else {

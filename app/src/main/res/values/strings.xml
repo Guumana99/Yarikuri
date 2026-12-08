@@ -27,7 +27,7 @@
     <string name="home_back_to_current">今月に戻る</string>
     <string name="home_by_category">カテゴリごと</string>
     <string name="home_by_account">口座ごとの振り分け額</string>
-    <string name="home_expected_note">見込み＝入力した実績＋まだの所は計画</string>
+    <string name="home_expected_note">見込み＝入力した実績＋今月から先のまだの所は計画</string>
     <string name="home_cards">カードの引き落とし予定</string>
     <string name="home_no_cards">カードの項目はありません</string>
     <string name="home_plan">計画</string>
@@ -369,7 +369,7 @@
 
     <string name="guide_concept">このアプリの考え方</string>
     <string name="guide_concept_summary">給料を口座に振り分けて管理します</string>
-    <string name="guide_concept_1">給料はメイン口座に入り、そこから A口座（電気・ガス・通信など）、B口座（貯金・投資）に振り分けます。</string>
+    <string name="guide_concept_1">給料はメイン口座に入ります。メイン口座から、生活費口座（電気・ガス・通信など）、貯金口座（貯金・投資）に振り分けます。</string>
     <string name="guide_concept_2">「ホーム」の「口座ごとの振り分け額」に、その月にどの口座へいくら振り分ければよいかが出ます。</string>
 
     <string name="guide_start">最初にすること</string>

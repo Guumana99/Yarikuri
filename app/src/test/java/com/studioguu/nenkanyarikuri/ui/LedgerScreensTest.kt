@@ -28,6 +28,7 @@ import com.studioguu.nenkanyarikuri.domain.BudgetMonth
 import com.studioguu.nenkanyarikuri.domain.PlanScope
 import com.studioguu.nenkanyarikuri.ui.home.HOME_TAG
 import com.studioguu.nenkanyarikuri.ui.ledger.LedgerViewModel
+import com.studioguu.nenkanyarikuri.ui.settings.ITEM_AMOUNT_TAG
 import com.studioguu.nenkanyarikuri.ui.settings.ITEM_NAME_TAG
 import com.studioguu.nenkanyarikuri.ui.settings.ITEM_SAVE_TAG
 import com.studioguu.nenkanyarikuri.ui.settings.SettingsViewModel
@@ -112,7 +113,7 @@ class LedgerScreensTest {
             amounts.setPlan(rent, now, PlanScope.THIS_MONTH, 13_345)
         }
         waitFor("口座ごとの振り分け額")
-        waitFor("見込み＝入力した実績＋まだの所は計画")
+        waitFor("見込み＝入力した実績＋今月から先のまだの所は計画")
         waitFor("未確定 1件")
         waitFor("未確定の項目 2件")
     }
@@ -205,6 +206,29 @@ class LedgerScreensTest {
         waitFor("小計")
         waitFor("電気代")
         assertEquals(0, compose.onAllNodesWithText("月ごとの金額は年間表で入れられます").fetchSemanticsNodes().size)
+    }
+
+    @Test
+    fun anItemAddedWhileAnotherYearIsInViewIsPlannedForThatYear() {
+        register()
+        start()
+        openYear()
+        compose.onNodeWithContentDescription("次の年").performClick()
+        waitFor("${now.year + 1}年")
+        compose.onNodeWithTag(YEAR_ADD_ITEM_TAG).performClick()
+        waitFor("${now.year + 1}年の計画の金額")
+        compose.onNodeWithTag(ITEM_NAME_TAG).performTextInput("賞与")
+        compose.onNodeWithTag(ITEM_AMOUNT_TAG).performScrollTo().performTextInput("1000")
+        compose.onNodeWithTag(ITEM_SAVE_TAG).performScrollTo().performClick()
+        waitFor("小計")
+        // Still the year that was in view.
+        waitFor("${now.year + 1}年")
+        runBlocking {
+            assertEquals(
+                (1..12).map { (now.year + 1) * 100 + it },
+                amounts.entries.first().map { it.yearMonth }.sorted(),
+            )
+        }
     }
 
     @Test
