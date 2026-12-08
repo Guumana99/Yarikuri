@@ -12,6 +12,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -23,6 +24,8 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
+import com.studioguu.nenkanyarikuri.R
+import com.studioguu.nenkanyarikuri.domain.CategoryType
 import com.studioguu.nenkanyarikuri.data.AmountRepository
 import com.studioguu.nenkanyarikuri.data.ItemDraft
 import com.studioguu.nenkanyarikuri.data.RegistryRepository
@@ -34,6 +37,8 @@ import com.studioguu.nenkanyarikuri.ui.settings.ITEM_AMOUNT_TAG
 import com.studioguu.nenkanyarikuri.ui.settings.ITEM_NAME_TAG
 import com.studioguu.nenkanyarikuri.ui.settings.ITEM_SAVE_TAG
 import com.studioguu.nenkanyarikuri.ui.settings.SettingsViewModel
+import com.studioguu.nenkanyarikuri.ui.settings.accountFieldLabel
+import com.studioguu.nenkanyarikuri.ui.year.YEAR_ADD_ITEM_TAG
 import com.studioguu.nenkanyarikuri.ui.support.contactMailIntent
 import com.studioguu.nenkanyarikuri.ui.support.openStorePage
 import com.studioguu.nenkanyarikuri.ui.theme.YarikuriTheme
@@ -103,7 +108,9 @@ class ScreensTest {
         // AlertDialog with one does the same), so the name dialog has to be tried on a device.
         waitFor("口座を追加")
         runBlocking { registry.addAccount("みどり銀行") }
-        waitFor("振り分け先にしている項目 0件")
+        waitFor("この口座を使う項目 0件")
+        waitFor("例：メイン口座、生活費口座、貯金口座")
+        waitFor("1か月の始まりの日（○月分の開始日）を選びます")
 
         text("収入を追加").performScrollTo().performClick()
         compose.onNodeWithTag(ITEM_NAME_TAG).performTextInput("給料")
@@ -157,18 +164,52 @@ class ScreensTest {
         text("項目を追加").performClick()
         // Income, the first category, has no account to choose and is never a card.
         waitFor("収入")
-        assertEquals(0, compose.onAllNodesWithText("振り分け先の口座").fetchSemanticsNodes().size)
+        assertEquals(0, compose.onAllNodesWithText("引き落とし口座").fetchSemanticsNodes().size)
         text("収入").performClick()
         text("支出").performClick()
-        waitFor("振り分け先の口座")
+        waitFor("引き落とし口座")
         assertEquals(0, compose.onAllNodesWithText("カード").fetchSemanticsNodes().size)
 
         runBlocking { settings.setCardEnabled(true) }
-        waitFor("振り分け先の口座が引き落としの口座になります")
+        waitFor("オンにすると、上の口座が引き落とし口座になります")
         compose.onNodeWithContentDescription("カード").performScrollTo().performClick()
         waitFor("カードは引き落としの口座を選んでください")
         compose.onNodeWithTag(ITEM_NAME_TAG).performScrollTo().performTextInput("買い物")
         compose.onNodeWithTag(ITEM_SAVE_TAG).performScrollTo().assertIsNotEnabled()
+    }
+
+    @Test
+    fun theAccountFieldIsNamedAfterTheCategory() {
+        openSettings()
+        text("項目").performScrollTo().performClick()
+        text("項目を追加").performClick()
+        waitFor("項目の名前")
+        var chosen = "収入"
+        listOf("支出" to "引き落とし口座", "貯蓄" to "入金先の口座", "投資" to "入金先の口座", "支出" to "引き落とし口座")
+            .forEach { (category, label) ->
+                text(chosen).performClick()
+                // The menu's entry, not the field behind it.
+                compose.onAllNodesWithText(category).onLast().performClick()
+                chosen = category
+                waitFor(label)
+            }
+        assertEquals(0, compose.onAllNodesWithText("入金先の口座").fetchSemanticsNodes().size)
+    }
+
+    @Test
+    fun theAccountOfACardIsTheOneDrawnFromWhateverTheType() {
+        assertEquals(R.string.item_account_debit, accountFieldLabel(CategoryType.SAVING, isCard = true))
+        assertEquals(R.string.item_account_debit, accountFieldLabel(CategoryType.EXPENSE, isCard = false))
+        assertEquals(R.string.item_account_deposit, accountFieldLabel(CategoryType.SAVING, isCard = false))
+        assertEquals(R.string.item_account_deposit, accountFieldLabel(CategoryType.INVESTMENT, isCard = false))
+    }
+
+    @Test
+    fun theSetupEndsAtThePlanningModeOfTheYearlyTable() {
+        start()
+        text("計画を入れる").performClick()
+        waitFor("小計")
+        compose.onNodeWithTag(YEAR_ADD_ITEM_TAG).assertExists()
     }
 
     @Test
@@ -207,7 +248,7 @@ class ScreensTest {
         }
         openSettings()
         text("口座").performScrollTo().performClick()
-        waitFor("振り分け先にしている項目 1件")
+        waitFor("この口座を使う項目 1件")
         compose.onNodeWithContentDescription("削除：銀行").performClick()
         waitFor("カードの引き落とし口座を先に変えてください")
         text("OK").performClick()
@@ -224,7 +265,7 @@ class ScreensTest {
         }
         openSettings()
         text("口座").performScrollTo().performClick()
-        waitFor("振り分け先にしている項目 1件")
+        waitFor("この口座を使う項目 1件")
         compose.onNodeWithContentDescription("削除：銀行").performClick()
         waitFor("設定でカードの機能をオンにして")
     }

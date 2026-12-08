@@ -1,6 +1,7 @@
 package com.studioguu.nenkanyarikuri.ui.settings
 
 import android.widget.Toast
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -33,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import com.studioguu.nenkanyarikuri.R
 import com.studioguu.nenkanyarikuri.data.ItemDraft
 import com.studioguu.nenkanyarikuri.data.isIncome
+import com.studioguu.nenkanyarikuri.domain.CategoryType
 import com.studioguu.nenkanyarikuri.domain.MonthPeriod
 import com.studioguu.nenkanyarikuri.domain.PlanInput
 import com.studioguu.nenkanyarikuri.domain.Rules
@@ -54,6 +56,11 @@ const val ITEM_NAME_TAG = "item_name"
 const val ITEM_AMOUNT_TAG = "item_amount"
 const val ITEM_SAVE_TAG = "item_save"
 
+/** What the account of an item is for: money drawn from it, or (saving, investing) put into it. */
+@StringRes
+fun accountFieldLabel(type: CategoryType, isCard: Boolean): Int =
+    if (isCard || type == CategoryType.EXPENSE) R.string.item_account_debit else R.string.item_account_deposit
+
 /**
  * Adding an item (with its planned amounts) or changing one.
  *
@@ -61,7 +68,7 @@ const val ITEM_SAVE_TAG = "item_save"
  * @param incomeOnly offers only the income categories (the first-run setup).
  * @param startCategory the category a new item starts in.
  * @param onAdded told what was added, just before [onDone].
- * @param planHint says, after an item is added, that its monthly amounts go into the yearly table.
+ * @param planYear the year a new item's planned amounts go into; null for the current one.
  */
 @Composable
 fun ItemEditor(
@@ -72,7 +79,7 @@ fun ItemEditor(
     incomeOnly: Boolean = false,
     startCategory: Long? = null,
     onAdded: (ItemDraft) -> Unit = {},
-    planHint: Boolean = true,
+    planYear: Int? = null,
     today: LocalDate = LocalDate.now(),
 ) {
     val item = itemId?.let { id -> state.items.find { it.id == id } }
@@ -98,7 +105,7 @@ fun ItemEditor(
     val accountId = chosenAccount.takeIf { id -> state.accounts.any { it.id == id } }
     // Income is never a card.
     val isCard = card && !category.isIncome
-    val year = remember(state.settings.monthRule, today) {
+    val year = planYear ?: remember(state.settings.monthRule, today) {
         MonthPeriod(state.settings.monthRule).budgetMonthOf(today).year
     }
     val months = (1..12).filter { monthBits and (1 shl it) != 0 }.toSet()
@@ -142,7 +149,7 @@ fun ItemEditor(
         if (!category.isIncome) {
             val none = stringResource(R.string.item_no_account)
             ChoiceField(
-                label = stringResource(R.string.item_account),
+                label = stringResource(accountFieldLabel(category.type, isCard)),
                 selected = accountId ?: NO_ACCOUNT,
                 choices = listOf(NO_ACCOUNT) + state.accounts.map { it.id },
                 text = { id -> state.accounts.find { it.id == id }?.name ?: none },
@@ -216,10 +223,7 @@ fun ItemEditor(
                 val result: SaveResult = { error ->
                     saving = false
                     if (error == null) {
-                        if (item == null) {
-                            onAdded(draft)
-                            if (planHint) Toast.makeText(context, R.string.plan_hint_after_add, Toast.LENGTH_LONG).show()
-                        }
+                        if (item == null) onAdded(draft)
                         onDone()
                     } else {
                         refused = error

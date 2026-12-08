@@ -133,7 +133,6 @@ fun ActualScreen(
                     firstOrNull { c -> c.type == CategoryType.EXPENSE }
                         ?: firstOrNull { c -> !c.type.isIncome }
                 }?.id,
-                planHint = false,
                 onAdded = {
                     addedCategory = it.categoryId
                     addedName = Rules.normalizeName(it.name)

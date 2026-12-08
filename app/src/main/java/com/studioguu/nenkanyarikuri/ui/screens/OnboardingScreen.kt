@@ -22,15 +22,20 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -38,12 +43,14 @@ import com.studioguu.nenkanyarikuri.R
 import com.studioguu.nenkanyarikuri.ui.common.Note
 import com.studioguu.nenkanyarikuri.ui.common.ScrollingPage
 import com.studioguu.nenkanyarikuri.ui.common.SectionHeader
+import com.studioguu.nenkanyarikuri.ui.common.showPlanHint
 import com.studioguu.nenkanyarikuri.ui.settings.AccountsSection
 import com.studioguu.nenkanyarikuri.ui.settings.ItemEditor
 import com.studioguu.nenkanyarikuri.ui.settings.ItemRow
 import com.studioguu.nenkanyarikuri.ui.settings.PeriodSection
 import com.studioguu.nenkanyarikuri.ui.settings.SettingsUiState
 import com.studioguu.nenkanyarikuri.ui.settings.SettingsViewModel
+import kotlinx.coroutines.launch
 
 private const val NOT_EDITING = -1L
 private const val NEW = 0L
@@ -68,6 +75,9 @@ fun OnboardingScreen(
     var guide by rememberSaveable { mutableStateOf(false) }
     // Kept while the income editor or the guide covers the page, so that it comes back where it was.
     val scroll = rememberScrollState()
+    val snackbar = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    val context = LocalContext.current
     // Held sideways there is little height: the buttons then scroll with the page.
     val low = LocalConfiguration.current.screenHeightDp < LOW_SCREEN_DP
     val buttons: @Composable () -> Unit = {
@@ -96,6 +106,7 @@ fun OnboardingScreen(
                     itemId = editing.takeIf { it != NEW },
                     onDone = close,
                     incomeOnly = true,
+                    onAdded = { scope.launch { snackbar.showPlanHint(context, onFinishToYearly) } },
                 )
             }
         } else {
@@ -106,11 +117,9 @@ fun OnboardingScreen(
                     Note(stringResource(R.string.onboarding_note), Modifier.padding(top = 4.dp))
                 }
                 SectionHeader(stringResource(R.string.onboarding_step_month))
-                Note(stringResource(R.string.onboarding_month_note), Modifier.padding(horizontal = 16.dp))
                 PeriodSection(state.settings.monthRule, viewModel::setMonthRule)
                 HorizontalDivider()
                 SectionHeader(stringResource(R.string.onboarding_step_account))
-                Note(stringResource(R.string.onboarding_account_note_example), Modifier.padding(horizontal = 16.dp))
                 AccountsSection(state, viewModel)
                 HorizontalDivider()
                 SectionHeader(stringResource(R.string.onboarding_step_income))
@@ -130,6 +139,7 @@ fun OnboardingScreen(
                 }
                 if (low) buttons()
             }
+            SnackbarHost(snackbar)
             if (!low) buttons()
         }
     }

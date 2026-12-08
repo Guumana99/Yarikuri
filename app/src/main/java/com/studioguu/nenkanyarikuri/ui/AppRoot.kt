@@ -26,6 +26,8 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -33,6 +35,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -58,6 +62,7 @@ import com.studioguu.nenkanyarikuri.ui.actual.ActualScreen
 import com.studioguu.nenkanyarikuri.ui.ads.AdBanner
 import com.studioguu.nenkanyarikuri.ui.common.NoticeDialog
 import com.studioguu.nenkanyarikuri.ui.common.ScrollingPage
+import com.studioguu.nenkanyarikuri.ui.common.showPlanHint
 import com.studioguu.nenkanyarikuri.ui.compare.CompareScreen
 import com.studioguu.nenkanyarikuri.ui.data.DataEvent
 import com.studioguu.nenkanyarikuri.ui.data.DataViewModel
@@ -78,7 +83,9 @@ import com.studioguu.nenkanyarikuri.ui.settings.SettingsUiState
 import com.studioguu.nenkanyarikuri.ui.settings.SettingsViewModel
 import com.studioguu.nenkanyarikuri.ui.support.LicensesScreen
 import com.studioguu.nenkanyarikuri.ui.support.findActivity
+import com.studioguu.nenkanyarikuri.ui.year.NewItem
 import com.studioguu.nenkanyarikuri.ui.year.YearScreen
+import kotlinx.coroutines.launch
 
 private enum class Tab(val route: String, @param:StringRes val label: Int) {
     HOME("home", R.string.tab_home),
@@ -102,14 +109,18 @@ private const val CATEGORIES_ROUTE = "settings/categories"
 private const val ITEMS_ROUTE = "settings/items"
 private const val LICENSES_ROUTE = "settings/licenses"
 private const val IMPORT_ROUTE = "settings/import"
-private const val ITEM_ROUTE = "settings/item?id={id}"
+private const val ITEM_ROUTE = "settings/item?id={id}&table={table}"
 private const val ITEM_ID = "id"
+
+// The year the yearly table shows, when the item is added from there; else NOT_FROM_TABLE.
+private const val TABLE_YEAR = "table"
+private const val NOT_FROM_TABLE = 0
 
 // Under the settings' routes, so that it is treated like them: no tabs and no ads.
 private const val GUIDE_ROUTE = "settings/guide"
 
 /** [id] 0 adds a new item. */
-private fun itemRoute(id: Long) = "settings/item?id=$id"
+private fun itemRoute(id: Long, tableYear: Int = NOT_FROM_TABLE) = "settings/item?id=$id&table=$tableYear"
 
 @Composable
 fun AppRoot(
@@ -120,7 +131,7 @@ fun AppRoot(
 ) {
     val onboardingDone by viewModel.onboardingDone.collectAsStateWithLifecycle()
     val settingsState by settingsViewModel.state.collectAsStateWithLifecycle()
-    // Set by the first-run setup's "to the yearly table": the main screen opens there.
+    // Set by the first-run setup's "put in the plan": the main screen opens at the yearly table.
     var openYearly by rememberSaveable { mutableStateOf(false) }
     Surface(Modifier.fillMaxSize()) {
         when (onboardingDone) {
@@ -162,6 +173,13 @@ private fun MainScaffold(
     val canRequestAds by AdConsent.canRequestAds.collectAsStateWithLifecycle()
     // The month (yyyyMM) the home screen asks the actual-amounts screen to open at.
     var actualMonth by rememberSaveable { mutableStateOf<Int?>(null) }
+    // Asks the yearly table to show this year's plan.
+    var planRequested by rememberSaveable { mutableStateOf(false) }
+    // The item just added from the yearly table, for the table to bring into view.
+    var addedCategory by rememberSaveable { mutableStateOf<Long?>(null) }
+    var addedName by rememberSaveable { mutableStateOf("") }
+    val snackbar = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
     val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     LaunchedEffect(ledgerViewModel) {
         ledgerViewModel.reviewRequests.collect {
@@ -189,6 +207,12 @@ private fun MainScaffold(
         }
     }
     fun openSettings() = navController.navigate(SETTINGS_ROUTE) { launchSingleTop = true }
+    fun openPlan() {
+        planRequested = true
+        // Whatever lies over the first screen (settings) is closed, not kept for later.
+        navController.popBackStack(navController.graph.findStartDestination().id, inclusive = false)
+        if (navController.currentDestination?.route != Tab.YEAR.route) openTab(Tab.YEAR)
+    }
     val backStackEntry by navController.currentBackStackEntryAsState()
     val route = backStackEntry?.destination?.route
     val currentTab = Tab.entries.firstOrNull { it.route == route }
@@ -239,6 +263,7 @@ private fun MainScaffold(
                 },
             )
         },
+        snackbarHost = { SnackbarHost(snackbar) },
         bottomBar = {
             Column {
                 // The banner sits on the tabs, on the four tab screens only. Kept (hidden) in
@@ -283,7 +308,19 @@ private fun MainScaffold(
             }
             composable(Tab.YEAR.route) {
                 val today = rememberToday()
-                ledger?.let { YearScreen(it, today, ledgerViewModel, if (landscape) ::openSettings else null) }
+                ledger?.let { data ->
+                    YearScreen(
+                        data,
+                        today,
+                        ledgerViewModel,
+                        onOpenSettings = if (landscape) ::openSettings else null,
+                        onAddItem = { year -> navController.navigate(itemRoute(0, year)) { launchSingleTop = true } },
+                        planRequested = planRequested,
+                        onPlanRequestTaken = { planRequested = false },
+                        reveal = addedCategory?.let { NewItem(it, addedName) },
+                        onRevealed = { addedCategory = null },
+                    )
+                }
             }
             composable(Tab.ACTUAL.route) {
                 val today = rememberToday()
@@ -341,11 +378,30 @@ private fun MainScaffold(
                         type = NavType.LongType
                         defaultValue = 0L
                     },
+                    navArgument(TABLE_YEAR) {
+                        type = NavType.IntType
+                        defaultValue = NOT_FROM_TABLE
+                    },
                 ),
             ) { entry ->
                 val id = entry.arguments?.getLong(ITEM_ID)?.takeIf { it != 0L }
+                val tableYear = entry.arguments?.getInt(TABLE_YEAR)?.takeIf { it != NOT_FROM_TABLE }
                 SettingsPage(state) {
-                    ItemEditor(it, viewModel, id, onDone = { navController.popBackStack(ITEM_ROUTE, inclusive = true) })
+                    ItemEditor(
+                        it,
+                        viewModel,
+                        id,
+                        onDone = { navController.popBackStack(ITEM_ROUTE, inclusive = true) },
+                        planYear = tableYear,
+                        onAdded = { draft ->
+                            if (tableYear != null) {
+                                addedCategory = draft.categoryId
+                                addedName = draft.name.trim()
+                            } else {
+                                scope.launch { snackbar.showPlanHint(context, ::openPlan) }
+                            }
+                        },
+                    )
                 }
             }
             composable(LICENSES_ROUTE) { LicensesScreen() }

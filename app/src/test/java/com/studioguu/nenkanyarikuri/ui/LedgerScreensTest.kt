@@ -9,7 +9,9 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.performTouchInput
@@ -26,9 +28,13 @@ import com.studioguu.nenkanyarikuri.domain.BudgetMonth
 import com.studioguu.nenkanyarikuri.domain.PlanScope
 import com.studioguu.nenkanyarikuri.ui.home.HOME_TAG
 import com.studioguu.nenkanyarikuri.ui.ledger.LedgerViewModel
+import com.studioguu.nenkanyarikuri.ui.settings.ITEM_AMOUNT_TAG
+import com.studioguu.nenkanyarikuri.ui.settings.ITEM_NAME_TAG
+import com.studioguu.nenkanyarikuri.ui.settings.ITEM_SAVE_TAG
 import com.studioguu.nenkanyarikuri.ui.settings.SettingsViewModel
 import com.studioguu.nenkanyarikuri.ui.theme.YarikuriTheme
 import com.studioguu.nenkanyarikuri.ui.year.TableMode
+import com.studioguu.nenkanyarikuri.ui.year.YEAR_ADD_ITEM_TAG
 import com.studioguu.nenkanyarikuri.ui.year.cellTag
 import com.studioguu.nenkanyarikuri.ui.year.modeTag
 import java.time.LocalDate
@@ -107,6 +113,7 @@ class LedgerScreensTest {
             amounts.setPlan(rent, now, PlanScope.THIS_MONTH, 13_345)
         }
         waitFor("口座ごとの振り分け額")
+        waitFor("見込み＝入力した実績＋今月から先のまだの所は計画")
         waitFor("未確定 1件")
         waitFor("未確定の項目 2件")
     }
@@ -172,8 +179,78 @@ class LedgerScreensTest {
         // Through the semantics: under Robolectric a second tap on the buttons is not picked up (the
         // taps are tried on the emulator).
         compose.onNodeWithTag(modeTag(TableMode.COMPARE)).performSemanticsAction(SemanticsActions.OnClick)
-        waitFor("−20,000")
-        waitFor("−25%")
+        waitFor("+20,000")
+        waitFor("+25%")
+    }
+
+    @Test
+    fun anItemIsAddedFromThePlanningModeAndItsRowIsInSight() {
+        register()
+        runBlocking {
+            val expense = db.categoryDao().all().first { it.name == "支出" }.id
+            (1..30).forEach { registry.addItem(ItemDraft("項目$it", expense), null) }
+        }
+        start()
+        openYear()
+        compose.onNodeWithTag(modeTag(TableMode.ACTUAL)).performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag(YEAR_ADD_ITEM_TAG).assertDoesNotExist()
+        compose.onNodeWithTag(modeTag(TableMode.PLAN)).performSemanticsAction(SemanticsActions.OnClick)
+        compose.onNodeWithTag(YEAR_ADD_ITEM_TAG).performClick()
+        waitFor("項目の名前")
+        // The first category (income) is chosen; moved to spending, far down the table.
+        text("収入").performClick()
+        text("支出").performClick()
+        compose.onNodeWithTag(ITEM_NAME_TAG).performTextInput("電気代")
+        compose.onNodeWithTag(ITEM_SAVE_TAG).performScrollTo().performClick()
+        waitFor("小計")
+        waitFor("電気代")
+        assertEquals(0, compose.onAllNodesWithText("月ごとの金額は年間表で入れられます").fetchSemanticsNodes().size)
+    }
+
+    @Test
+    fun anItemAddedWhileAnotherYearIsInViewIsPlannedForThatYear() {
+        register()
+        start()
+        openYear()
+        compose.onNodeWithContentDescription("次の年").performClick()
+        waitFor("${now.year + 1}年")
+        compose.onNodeWithTag(YEAR_ADD_ITEM_TAG).performClick()
+        waitFor("${now.year + 1}年の計画の金額")
+        compose.onNodeWithTag(ITEM_NAME_TAG).performTextInput("賞与")
+        compose.onNodeWithTag(ITEM_AMOUNT_TAG).performScrollTo().performTextInput("1000")
+        compose.onNodeWithTag(ITEM_SAVE_TAG).performScrollTo().performClick()
+        waitFor("小計")
+        // Still the year that was in view.
+        waitFor("${now.year + 1}年")
+        runBlocking {
+            assertEquals(
+                (1..12).map { (now.year + 1) * 100 + it },
+                amounts.entries.first().map { it.yearMonth }.sorted(),
+            )
+        }
+    }
+
+    @Test
+    fun theHintAfterAddingInSettingsOpensThePlanningMode() {
+        register()
+        start()
+        openYear()
+        compose.onNodeWithTag(modeTag(TableMode.ACTUAL)).performClick()
+        text("ホーム").performClick()
+        waitFor("カテゴリごと")
+        compose.onNodeWithContentDescription("設定").performClick()
+        text("項目").performScrollTo().performClick()
+        text("項目を追加").performClick()
+        compose.onNodeWithTag(ITEM_NAME_TAG).performTextInput("賞与")
+        compose.onNodeWithTag(ITEM_SAVE_TAG).performScrollTo().performClick()
+        waitFor("月ごとの金額は年間表で入れられます")
+        text("計画を入れる").performClick()
+        waitFor("小計")
+        compose.onNodeWithTag(YEAR_ADD_ITEM_TAG).assertExists()
+        // Back to the first screen as before.
+        text("ホーム").performClick()
+        waitFor("カテゴリごと")
     }
 
     @Test

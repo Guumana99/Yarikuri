@@ -160,9 +160,10 @@ class LedgerTest {
         // November went by without being entered.
         assertNull(l.compare(salary.id, november))
         val confirmed = l.compare(rent.id, december)!!
-        // 20,000 more spent than planned: worse by a quarter.
-        assertEquals(-20_000L, confirmed.difference)
-        assertEquals(-25L, confirmed.percent)
+        // 20,000 more spent than planned, a quarter over: not welcome.
+        assertEquals(20_000L, confirmed.difference)
+        assertEquals(25L, confirmed.percent)
+        assertEquals(Tone.BAD, confirmed.tone)
     }
 
     @Test
@@ -280,22 +281,29 @@ class LedgerTest {
     }
 
     @Test
-    fun aPlusDifferenceIsAlwaysTheBetterOne() {
-        fun of(type: CategoryType, actual: Long) = Comparison(1_000, actual, 10, type.higherIsBetter)
-        for (type in listOf(CategoryType.INCOME, CategoryType.SAVING, CategoryType.INVESTMENT)) {
-            assertEquals(200L, of(type, 1_200).difference)
-            assertEquals(20L, of(type, 1_200).percent)
-            assertEquals(Tone.GOOD, of(type, 1_200).tone)
-            assertEquals(-200L, of(type, 800).difference)
-            assertEquals(-20L, of(type, 800).percent)
-            assertEquals(Tone.BAD, of(type, 800).tone)
+    fun theDifferenceIsActualLessPlanAndTheColourSaysWhetherItIsWelcome() {
+        fun of(type: CategoryType, actual: Long) = Comparison(12_000, actual, 10, type.higherIsBetter)
+        for (type in CategoryType.entries) {
+            val more = of(type, 14_000)
+            val less = of(type, 10_000)
+            assertEquals(2_000L, more.difference)
+            assertEquals(17L, more.percent)
+            assertEquals(-2_000L, less.difference)
+            assertEquals(-17L, less.percent)
+            val spending = type == CategoryType.EXPENSE
+            assertEquals(if (spending) Tone.BAD else Tone.GOOD, more.tone)
+            assertEquals(if (spending) Tone.GOOD else Tone.BAD, less.tone)
         }
-        assertEquals(200L, of(CategoryType.EXPENSE, 800).difference)
-        assertEquals(20L, of(CategoryType.EXPENSE, 800).percent)
-        assertEquals(Tone.GOOD, of(CategoryType.EXPENSE, 800).tone)
-        assertEquals(-200L, of(CategoryType.EXPENSE, 1_200).difference)
-        assertEquals(-20L, of(CategoryType.EXPENSE, 1_200).percent)
-        assertEquals(Tone.BAD, of(CategoryType.EXPENSE, 1_200).tone)
+    }
+
+    @Test
+    fun unplannedMoneyIsAPlusOfEveryType() {
+        for (type in CategoryType.entries) {
+            val result = Comparison(0, 500, 10, type.higherIsBetter)
+            assertEquals(500L, result.difference)
+            assertNull(result.percent)
+            assertEquals(if (type == CategoryType.EXPENSE) Tone.BAD else Tone.GOOD, result.tone)
+        }
     }
 
     @Test
@@ -308,7 +316,7 @@ class LedgerTest {
         assertNull(mixed.percent)
         assertEquals(Tone.NEUTRAL, mixed.tone)
         // One type only, even if not all of its items are in the sum.
-        assertEquals(80_000L, l.compare(l.itemsOf(spend.id), listOf(december))!!.difference)
+        assertEquals(-80_000L, l.compare(l.itemsOf(spend.id), listOf(december))!!.difference)
         assertEquals(70_000L, l.compare(listOf(fund), listOf(december))!!.difference)
         // The item no longer in use, with nothing confirmed, does not make the sum a mixed one.
         assertEquals(70_000L, l.compare(listOf(old, fund), listOf(december))!!.difference)
@@ -355,7 +363,7 @@ class LedgerTest {
         for (planned in listOf(null, 0L)) {
             val entries = listOfNotNull(planned?.let { plan(rent, december, it) }, actual(rent, december, 500))
             val result = ledger(entries).compare(rent.id, december)!!
-            assertEquals(-500L, result.difference)
+            assertEquals(500L, result.difference)
             assertNull(result.percent)
             assertFalse(result.exceeds)
             assertTrue(result.isUnplanned)

@@ -41,16 +41,16 @@ data class Amounts(val plan: Long = 0, val expected: Long = 0) {
 enum class Tone { NEUTRAL, GOOD, BAD }
 
 /**
- * Actual against plan. Only confirmed cells are compared. A positive difference is always the
- * welcome one.
+ * Actual against plan. Only confirmed cells are compared. The difference is always actual less
+ * plan; whether that is welcome depends on the type, and shows in the [tone] only.
  *
  * @param higherIsBetter true for income, saving, investment and the free allowance, false for
  *   expenses; null for a sum of different types, which has amounts only.
  */
 data class Comparison(val plan: Long, val actual: Long, private val threshold: Int, val higherIsBetter: Boolean?) {
-    /** How much better than planned (negative: worse). */
+    /** Actual less plan; null for a sum of different types. */
     val difference: Long?
-        get() = higherIsBetter?.let { if (it) actual - plan else plan - actual }
+        get() = higherIsBetter?.let { actual - plan }
 
     /**
      * The difference as a share of the plan, in whole percent with the same sign; null when there
@@ -76,7 +76,7 @@ data class Comparison(val plan: Long, val actual: Long, private val threshold: I
             val by = difference ?: return Tone.NEUTRAL
             return when {
                 !exceeds && !isUnplanned -> Tone.NEUTRAL
-                by > 0 -> Tone.GOOD
+                (by > 0) == higherIsBetter -> Tone.GOOD
                 else -> Tone.BAD
             }
         }

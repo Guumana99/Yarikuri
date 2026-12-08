@@ -86,6 +86,8 @@ fun PeriodSection(rule: MonthRule, onChange: (MonthRule) -> Unit, today: LocalDa
             range.start.format(format),
             range.endInclusive.format(format),
         )
+        Note(stringResource(R.string.period_note))
+        Note(stringResource(R.string.period_note_example), Modifier.padding(bottom = 8.dp))
         StartDayRow(
             example = example,
             field = { modifier ->
