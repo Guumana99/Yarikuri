@@ -27,6 +27,7 @@
     <string name="home_back_to_current">今月に戻る</string>
     <string name="home_by_category">カテゴリごと</string>
     <string name="home_by_account">口座ごとの振り分け額</string>
+    <string name="home_expected_note">見込み＝入力した実績＋まだの所は計画</string>
     <string name="home_cards">カードの引き落とし予定</string>
     <string name="home_no_cards">カードの項目はありません</string>
     <string name="home_plan">計画</string>
@@ -89,7 +90,7 @@
     <string name="compare_by_year">年</string>
     <string name="compare_back_to_year">今年に戻る</string>
     <string name="compare_note">確定した月の計画と実績を比べます（金額は円）</string>
-    <string name="compare_sign_note">＋は計画より良かった額、−は計画より悪かった額</string>
+    <string name="compare_sign_note">差額＝実績−計画。緑は計画より良い、赤は計画より悪い</string>
     <string name="compare_plan">計画</string>
     <string name="compare_actual">実績</string>
     <string name="compare_difference">差額</string>
@@ -233,6 +234,8 @@
     <string name="csv_account_conflict">同じ項目で口座の名前が違います：「%1$s」</string>
 
     <!-- Month rule -->
+    <string name="period_note">1か月の始まりの日（○月分の開始日）を選びます。給料日に合わせるなど、使い方に合わせて決めてください</string>
+    <string name="period_note_example">例：給料日が25日なら、開始日を25日にします</string>
     <string name="start_day_label">開始日</string>
     <string name="start_day_number">%1$d日</string>
     <string name="start_day_month_end">月末</string>
@@ -255,15 +258,16 @@
     <string name="period_change_note">入力済みの金額は同じ「○月分」のまま、日付の区切りだけが変わります</string>
 
     <!-- Accounts -->
-    <string name="account_note">名前だけを登録します（口座番号などは入れません）。給料をどの口座にいくら振り分けるかを出すために使います</string>
+    <string name="account_note">名前だけを登録します（口座番号などは入れません）。\n給料をどの口座にいくら振り分けるかを出すために使います</string>
+    <string name="account_note_example">例：メイン口座、生活費口座、貯金口座</string>
     <string name="account_add">口座を追加</string>
     <string name="account_rename">口座の名前を変更</string>
     <string name="account_name">口座の名前</string>
     <string name="account_limit">口座は10件まで</string>
     <string name="account_empty">口座はまだありません</string>
-    <string name="account_linked">振り分け先にしている項目 %1$d件</string>
+    <string name="account_linked">この口座を使う項目 %1$d件</string>
     <string name="account_delete_title">「%1$s」を削除しますか？</string>
-    <string name="account_delete_message">振り分け先にしている項目%1$d件の口座の指定が外れます（項目と金額は残ります）</string>
+    <string name="account_delete_message">この口座を使う項目%1$d件の口座の指定が外れます（項目と金額は残ります）</string>
 
     <!-- Categories -->
     <string name="category_add">カテゴリを追加</string>
@@ -283,10 +287,11 @@
     <string name="item_edit_title">項目の変更</string>
     <string name="item_name">項目の名前</string>
     <string name="item_category">カテゴリ</string>
-    <string name="item_account">振り分け先の口座</string>
+    <string name="item_account_debit">引き落とし口座</string>
+    <string name="item_account_deposit">入金先の口座</string>
     <string name="item_no_account">なし</string>
     <string name="item_card">カード</string>
-    <string name="item_card_account_note">振り分け先の口座が引き落としの口座になります</string>
+    <string name="item_card_account_note">オンにすると、上の口座が引き落とし口座になります</string>
     <string name="item_card_no_accounts">先に口座を登録してください</string>
     <string name="item_active">使用中</string>
     <string name="item_show_inactive">使用していない項目も表示</string>
@@ -319,8 +324,6 @@
     <!-- First-run setup -->
     <string name="onboarding_title">初回の設定</string>
     <string name="onboarding_lead">給料をどの口座にいくら振り分けるか、1年の計画と実績を管理します</string>
-    <string name="onboarding_month_note">例：給料日が25日なら、開始日を25日にします</string>
-    <string name="onboarding_account_note_example">例：電気・ガス・通信用のA口座、貯金・投資用のB口座</string>
     <string name="onboarding_income_note">例：給料、ボーナス（月ごとの金額は、あとで年間表に入れます）</string>
     <string name="onboarding_note">あとから設定画面でいつでも変更できます</string>
     <string name="onboarding_step_month">1. 月の区切り</string>
@@ -330,8 +333,9 @@
     <string name="onboarding_no_income">収入はまだありません</string>
     <string name="onboarding_later">あとで</string>
     <string name="onboarding_done">ホームへ進む</string>
-    <string name="onboarding_to_yearly">年間表へ進む</string>
+    <string name="onboarding_to_yearly">計画を入れる</string>
     <string name="plan_hint_after_add">月ごとの金額は年間表で入れられます</string>
+    <string name="plan_hint_action">計画を入れる</string>
     <string name="year_empty_plan_hint">セルを押すと計画を入れられます</string>
 
     <!-- Support (as in PocketGarden) -->
@@ -376,9 +380,9 @@
 
     <string name="guide_plan">計画を入れる</string>
     <string name="guide_plan_summary">1年の予定の金額を入れます</string>
-    <string name="guide_plan_1">「年間表」で「計画」を選び、金額を入れたい月のセルを押します。</string>
+    <string name="guide_plan_1">「年間表」で「計画」を選び、金額を入れたい月のセルを押します。初回の設定の最後や、項目を追加したあとの「計画を入れる」からも開けます。</string>
     <string name="guide_plan_2">金額を入れ、「この月だけ」「この月から12月まで」「12か月すべて」から選んで保存します。</string>
-    <string name="guide_plan_3">項目を追加するときにも、「毎月同じ額」か「月を選んで入れる」で計画を入れられます。</string>
+    <string name="guide_plan_3">足りない項目は、年間表の「項目を追加」で足せます。追加の画面の「毎月同じ額」か「月を選んで入れる」で、計画も一緒に入れられます。</string>
     <string name="guide_plan_4">計画がまだない年を開くと「前の年の計画をコピーしますか？」と出ます。「コピーする」で同じ月に入ります。</string>
 
     <string name="guide_actual">実績を入れる</string>
@@ -389,14 +393,14 @@
 
     <string name="guide_compare">比較を見る</string>
     <string name="guide_compare_summary">計画より良かったかを確かめます</string>
-    <string name="guide_compare_1">「比較」の＋は計画より良かった額、−は悪かった額です。しきい値を超えると、＋は緑系、−は赤になります。</string>
-    <string name="guide_compare_2">支出は計画より少ないと＋、収入・貯める・投資は計画より多いと＋になります。</string>
+    <string name="guide_compare_1">「比較」の差額は「実績−計画」です。しきい値を超えると、緑は計画より良い、赤は計画より悪いことを表します。</string>
+    <string name="guide_compare_2">支出は計画より少ない（−）と緑、収入・貯める・投資は計画より多い（＋）と緑になります。</string>
     <string name="guide_compare_3">過ぎた月で実績がないものは「未入力」と出ます。区分が混ざる合計は、金額だけを出します。</string>
 
     <string name="guide_card">カードを使う</string>
     <string name="guide_card_summary">カードの引き落としを管理します</string>
     <string name="guide_card_1">設定の「カードの機能」をオンにします。</string>
-    <string name="guide_card_2">設定の「項目」で、収入ではない項目の「カード」をオンにして、引き落とし口座を「振り分け先の口座」で選びます。</string>
+    <string name="guide_card_2">設定の「項目」で、収入ではない項目の「カード」をオンにして、「引き落とし口座」を選びます。</string>
     <string name="guide_card_3">月ごとの引き落とし額を入れると、「ホーム」の「カードの引き落とし予定」と振り分け額に出ます。</string>
 
     <string name="guide_csv">Excel と CSV</string>

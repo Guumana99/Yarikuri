@@ -76,6 +76,7 @@ fun HomeScreen(
         // What to move into each account this month comes first.
         if (ledger.accounts.isNotEmpty()) {
             TableHeader(stringResource(R.string.home_by_account))
+            Note(stringResource(R.string.home_expected_note), Modifier.padding(horizontal = 16.dp))
             ledger.accounts.forEach { account ->
                 val paid = ledger.paidFrom(account.id)
                 val amounts = ledger.amounts(paid, month)

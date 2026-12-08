@@ -90,16 +90,16 @@ class TableModelTest {
         // October went by without being entered; November was confirmed at zero.
         assertEquals(CellView(faded = true, notEntered = true), view(TableRow.Item(rent), COMPARE, 10))
         val confirmed = view(TableRow.Item(rent), COMPARE, 11)
-        assertEquals("+80,000", confirmed.text)
-        assertEquals(100L, confirmed.percent)
+        assertEquals("−80,000", confirmed.text)
+        assertEquals(-100L, confirmed.percent)
         // Less going out than planned is welcome.
         assertEquals(Tone.GOOD, confirmed.tone)
         assertEquals(false, confirmed.negative)
         assertEquals(CellView(), view(TableRow.Item(rent), COMPARE, 12))
         // Sums and totals take the confirmed month alone.
-        assertEquals("+80,000", view(TableRow.Item(rent), COMPARE, null).text)
+        assertEquals("−80,000", view(TableRow.Item(rent), COMPARE, null).text)
         assertEquals(CellView(), view(TableRow.Subtotal(spend), COMPARE, 10))
-        assertEquals("+80,000", view(TableRow.Outflow, COMPARE, null).text)
+        assertEquals("−80,000", view(TableRow.Outflow, COMPARE, null).text)
         assertEquals(Tone.GOOD, view(TableRow.Account(bank), COMPARE, 11).tone)
         // More left over than planned is welcome too.
         assertEquals("+80,000", view(TableRow.Free, COMPARE, 11).text)
@@ -143,8 +143,10 @@ class TableModelTest {
             assertEquals(CompareLine(plan = "100,000", actual = "130,000"), compareLine(l, row, listOf(month(12))))
         }
         // Within one type the subtotals keep their own direction.
-        assertEquals("−20,000", cellView(l, TableRow.Subtotal(spend), COMPARE, 2026, month(12)).text)
-        assertEquals("+10,000", cellView(l, TableRow.Subtotal(save), COMPARE, 2026, month(12)).text)
+        val spent = cellView(l, TableRow.Subtotal(spend), COMPARE, 2026, month(12))
+        assertEquals(CellView("+20,000", percent = 25, tone = Tone.BAD), spent)
+        val saved = cellView(l, TableRow.Subtotal(save), COMPARE, 2026, month(12))
+        assertEquals(CellView("+10,000", percent = 50, tone = Tone.GOOD), saved)
     }
 
     @Test
@@ -156,7 +158,7 @@ class TableModelTest {
         val year = compareLine(l, TableRow.Item(rent), Ledger.monthsOf(2026))
         assertEquals("80,000", year.plan)
         assertEquals("0", year.actual)
-        assertEquals("+80,000", year.difference)
+        assertEquals("−80,000", year.difference)
         assertEquals(CompareLine(), compareLine(l, TableRow.Subtotal(spend), listOf(month(10))))
         assertEquals(CompareLine(notEntered = true), compareLine(l, TableRow.Item(rent), Ledger.monthsOf(2026).take(10)))
     }

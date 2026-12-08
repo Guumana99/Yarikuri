@@ -42,6 +42,7 @@ fun AccountsSection(state: SettingsUiState, viewModel: SettingsViewModel) {
 
     Column(Modifier.fillMaxWidth()) {
         Note(stringResource(R.string.account_note), Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
+        Note(stringResource(R.string.account_note_example), Modifier.padding(horizontal = 16.dp))
         if (state.accounts.isEmpty()) {
             Note(stringResource(R.string.account_empty), Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
         }
