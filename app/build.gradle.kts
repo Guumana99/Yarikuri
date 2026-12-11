@@ -86,6 +86,13 @@ android {
     testOptions {
         // Compose UI tests run under Robolectric and need the app's strings and themes.
         unitTests.isIncludeAndroidResources = true
+        unitTests.all {
+            // Fetch Robolectric runtime jars from the Google-hosted Maven Central mirror.
+            it.systemProperty(
+                "robolectric.dependency.repo.url",
+                "https://maven-central.storage-download.googleapis.com/maven2"
+            )
+        }
     }
 
     packaging {
