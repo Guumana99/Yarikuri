@@ -31,9 +31,6 @@ fun LicensesScreen() {
     val libraries = remember { OssLicenses.load(context) }
     var shown by rememberSaveable { mutableStateOf<String?>(null) }
 
-    if (libraries.isEmpty()) {
-        Text(stringResource(R.string.licenses_empty), Modifier.padding(16.dp))
-    }
     LazyColumn(Modifier.fillMaxSize()) {
         items(libraries, key = { it.name }) { library ->
             SettingRow(title = library.name, onClick = { shown = library.name })

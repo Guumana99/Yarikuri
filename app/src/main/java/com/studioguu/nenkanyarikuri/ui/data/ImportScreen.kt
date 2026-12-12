@@ -34,6 +34,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.studioguu.nenkanyarikuri.R
+import com.studioguu.nenkanyarikuri.ui.common.PAGE_PADDING
+import com.studioguu.nenkanyarikuri.ui.common.PrimaryButton
+import com.studioguu.nenkanyarikuri.ui.common.SegmentedChoice
+import com.studioguu.nenkanyarikuri.ui.theme.AppTheme
 import com.studioguu.nenkanyarikuri.domain.csv.AllData
 import com.studioguu.nenkanyarikuri.domain.csv.CSV_YEARS
 import com.studioguu.nenkanyarikuri.domain.csv.CsvError
@@ -107,13 +111,14 @@ fun ImportPreview(
         }
         HorizontalDivider()
         if (session.errors.isEmpty() && session.tablePlan?.isEmpty == true) {
-            Note(stringResource(R.string.import_nothing), Modifier.padding(start = 16.dp, top = 8.dp))
+            Note(stringResource(R.string.import_nothing), Modifier.padding(start = PAGE_PADDING, top = 8.dp))
         }
-        Button(
+        PrimaryButton(
+            stringResource(R.string.import_action),
             onClick = { confirming = true },
             enabled = session.canImport && !busy,
-            modifier = Modifier.fillMaxWidth().padding(16.dp).testTag(IMPORT_BUTTON_TAG),
-        ) { Text(stringResource(R.string.import_action)) }
+            modifier = Modifier.padding(PAGE_PADDING).testTag(IMPORT_BUTTON_TAG),
+        )
     }
     if (confirming) {
         ConfirmDialog(
@@ -138,8 +143,8 @@ private fun LazyListScope.errorList(errors: List<CsvError>) {
         Text(
             stringResource(R.string.import_errors, errors.size),
             color = MaterialTheme.colorScheme.error,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 4.dp),
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.padding(start = PAGE_PADDING, end = PAGE_PADDING, top = 16.dp, bottom = 4.dp),
         )
     }
     items(errors.take(SHOWN_ERRORS)) { Body(errorText(it), error = true) }
@@ -183,7 +188,7 @@ private fun LazyListScope.table(
     line { Body(stringResource(R.string.import_amounts, plan.writes.size, plan.planned, plan.entered)) }
     line { Body(stringResource(R.string.import_added, plan.added)) }
     line { Body(stringResource(R.string.import_overwritten, plan.overwritten, plan.changed)) }
-    line { Note(stringResource(R.string.import_confirms_note), Modifier.padding(horizontal = 16.dp)) }
+    line { Note(stringResource(R.string.import_confirms_note), Modifier.padding(horizontal = PAGE_PADDING)) }
 
     line { SectionHeader(stringResource(R.string.import_new)) }
     if (plan.newAccounts.isEmpty() && plan.newCategories.isEmpty() && plan.newItems.isEmpty()) {
@@ -192,19 +197,15 @@ private fun LazyListScope.table(
     names(plan.newAccounts) { Body(stringResource(R.string.import_new_account, it)) }
     // Every new category is listed: each has its type to be chosen.
     items(plan.newCategories) { name ->
-        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = PAGE_PADDING, vertical = 4.dp)) {
             Text(stringResource(R.string.import_new_category, name))
-            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                CategoryType.entries.forEachIndexed { index, type ->
-                    SegmentedButton(
-                        selected = session.typeOf(name) == type,
-                        onClick = { onType(name, type) },
-                        shape = SegmentedButtonDefaults.itemShape(index, CategoryType.entries.size),
-                        // No tick: the four words need the width.
-                        icon = {},
-                    ) { Text(typeText(type), maxLines = 1, softWrap = false) }
-                }
-            }
+            SegmentedChoice(
+                choices = CategoryType.entries,
+                selected = session.typeOf(name),
+                label = { typeText(it) },
+                onSelect = { onType(name, it) },
+                modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+            )
         }
     }
     names(plan.newItems) { item ->
@@ -266,7 +267,7 @@ private fun Heading(text: String) {
     Text(
         text,
         style = MaterialTheme.typography.titleMedium,
-        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp),
+        modifier = Modifier.padding(start = PAGE_PADDING, end = PAGE_PADDING, top = 16.dp),
     )
 }
 
@@ -274,29 +275,22 @@ private fun Heading(text: String) {
 private fun Body(text: String, error: Boolean = false) {
     Text(
         text,
-        style = MaterialTheme.typography.bodyMedium,
+        style = MaterialTheme.typography.bodyLarge,
         color = if (error) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
-        modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp),
+        modifier = Modifier.padding(horizontal = PAGE_PADDING, vertical = 2.dp),
     )
 }
 
 @Composable
 private fun Warning() {
-    Card(
-        Modifier.fillMaxWidth().padding(16.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.errorContainer,
-            contentColor = MaterialTheme.colorScheme.onErrorContainer,
-        ),
-    ) {
-        Column(Modifier.padding(16.dp)) {
-            Text(
-                stringResource(R.string.import_replaces),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-            )
-            Text(stringResource(R.string.import_replaces_note), style = MaterialTheme.typography.bodySmall)
-        }
+    // Not a box: the warning is told by its colour.
+    Column(Modifier.fillMaxWidth().padding(horizontal = PAGE_PADDING, vertical = 16.dp)) {
+        Text(
+            stringResource(R.string.import_replaces),
+            style = MaterialTheme.typography.titleMedium,
+            color = AppTheme.colors.bad,
+        )
+        Note(stringResource(R.string.import_replaces_note))
     }
 }
 

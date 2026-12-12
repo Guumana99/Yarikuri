@@ -2,6 +2,21 @@ package com.studioguu.nenkanyarikuri.ui.year
 
 import com.studioguu.nenkanyarikuri.domain.formatDifference
 import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.ui.composed
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import com.studioguu.nenkanyarikuri.ui.common.PAGE_PADDING
+import com.studioguu.nenkanyarikuri.ui.common.SegmentedChoice
+import com.studioguu.nenkanyarikuri.ui.theme.AppTheme
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
@@ -77,7 +92,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.studioguu.nenkanyarikuri.R
 import com.studioguu.nenkanyarikuri.domain.BudgetMonth
 import com.studioguu.nenkanyarikuri.domain.Ledger
@@ -90,11 +104,11 @@ import java.time.LocalDate
 import kotlinx.coroutines.flow.first
 
 // The least widths: the columns are widened to fill the screen (see tableColumns).
-private val NAME_WIDTH = 112.dp
+private val NAME_WIDTH = 132.dp
 private val CELL_WIDTH = 92.dp
 private val ROW_HEIGHT = 48.dp
 private val TITLE_HEIGHT = 32.dp
-private val DRAG_SHADOW = 8.dp
+private val DRAG_SHADOW = 6.dp
 const val YEAR_EMPTY_HINT_TAG = "year_empty_hint"
 const val YEAR_ADD_ITEM_TAG = "year_add_item"
 
@@ -194,6 +208,7 @@ fun YearScreen(
     val density = LocalDensity.current
     val rowHeight = with(density) { ROW_HEIGHT.toPx() }
     val latestBase by rememberUpdatedState(baseRows)
+    val latestRows by rememberUpdatedState(rows)
     val haptic = LocalHapticFeedback.current
     // Held at an edge of the list, the dragged row makes the list scroll under it.
     val edge = with(density) { SCROLL_EDGE.toPx() }
@@ -220,6 +235,10 @@ fun YearScreen(
             onMove = { dy -> reorder.drag(dy, rowHeight) },
             onEnd = { reorder.end()?.let(viewModel::reorderItems) },
             onCancel = reorder::cancel,
+            // "Move up / down" of screen readers: one place inside the category, saved like a drag.
+            onStep = { row, by ->
+                movedOneStep(latestRows, row.item.categoryId, row.item.id, by)?.let(viewModel::reorderItems)
+            },
         )
     }
 
@@ -238,7 +257,7 @@ fun YearScreen(
         if (noPlan) {
             Note(
                 stringResource(R.string.year_empty_plan_hint),
-                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).testTag(YEAR_EMPTY_HINT_TAG),
+                Modifier.fillMaxWidth().padding(horizontal = PAGE_PADDING, vertical = 4.dp).testTag(YEAR_EMPTY_HINT_TAG),
             )
         }
         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
@@ -257,14 +276,21 @@ fun YearScreen(
 
             Column(Modifier.fillMaxSize().tableDrag(across, listState, columns.cell, paused = { reorder.dragging })) {
                 HeaderRow(ledger, year, across, widths)
-                HorizontalDivider()
+                HorizontalDivider(color = AppTheme.colors.line)
                 LazyColumn(Modifier.weight(1f).testTag("year_table"), state = listState) {
                     items(rows, key = { it.key }) { row ->
-                        BodyRow(ledger, row, mode, year, across, widths, reorder, rowDrag, onEditItem) { itemId, month ->
+                        val order = (row as? TableRow.Item)?.let { categoryItemIds(rows, it.item.categoryId) }
+                        val at = order?.indexOf((row as TableRow.Item).item.id) ?: -1
+                        BodyRow(
+                            ledger, row, mode, year, across, widths, reorder, rowDrag, onEditItem,
+                            canMoveUp = at > 0,
+                            canMoveDown = order != null && at in 0 until order.lastIndex,
+                        ) { itemId, month ->
                             editingItem = itemId
                             editingMonth = month
                         }
-                        HorizontalDivider()
+                        // The dragged row has its own frame.
+                        HorizontalDivider(color = AppTheme.colors.hairline)
                     }
                 }
             }
@@ -312,7 +338,7 @@ fun YearScreen(
 }
 
 /** Side by side where there is room (the device turned), one under the other where not. */
-@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Controls(
     mode: TableMode,
@@ -325,49 +351,63 @@ private fun Controls(
     onAddItem: () -> Unit,
     onOpenSettings: (() -> Unit)?,
 ) {
+    val colors = AppTheme.colors
     FlowRow(
-        Modifier.fillMaxWidth().padding(horizontal = 8.dp),
-        horizontalArrangement = Arrangement.SpaceAround,
+        Modifier.fillMaxWidth().padding(horizontal = PAGE_PADDING, vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        verticalArrangement = Arrangement.Center,
     ) {
-        SingleChoiceSegmentedButtonRow(Modifier.width(280.dp).align(Alignment.CenterVertically)) {
-            TableMode.entries.forEach { choice ->
-                val label = when (choice) {
-                    TableMode.PLAN -> R.string.year_mode_plan
-                    TableMode.ACTUAL -> R.string.year_mode_actual
-                    TableMode.COMPARE -> R.string.year_mode_compare
-                }
-                SegmentedButton(
-                    selected = mode == choice,
-                    onClick = { onMode(choice) },
-                    shape = SegmentedButtonDefaults.itemShape(choice.ordinal, TableMode.entries.size),
-                    modifier = Modifier.testTag(modeTag(choice)),
-                ) { Text(stringResource(label)) }
-            }
-        }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onPrevious, enabled = canPrevious) {
-                Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, stringResource(R.string.year_previous))
-            }
-            Text(stringResource(R.string.year_value, year), style = MaterialTheme.typography.titleMedium)
-            IconButton(onClick = onNext, enabled = canNext) {
-                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, stringResource(R.string.year_next))
-            }
-        }
-        // In the planning mode only. Its place is held in the others, so that nothing else moves.
-        val adding = mode == TableMode.PLAN
-        TextButton(
-            onClick = onAddItem,
-            enabled = adding,
-            modifier = Modifier
-                .align(Alignment.CenterVertically)
-                .then(if (adding) Modifier.testTag(YEAR_ADD_ITEM_TAG) else Modifier.alpha(0f).clearAndSetSemantics {}),
+        SegmentedChoice(
+            choices = TableMode.entries,
+            selected = mode,
+            label = {
+                stringResource(
+                    when (it) {
+                        TableMode.PLAN -> R.string.year_mode_plan
+                        TableMode.ACTUAL -> R.string.year_mode_actual
+                        TableMode.COMPARE -> R.string.year_mode_compare
+                    },
+                )
+            },
+            onSelect = onMode,
+            modifier = Modifier.widthIn(min = 280.dp).fillMaxWidth().align(Alignment.CenterVertically),
+            tag = ::modeTag,
+        )
+        Row(
+            Modifier.fillMaxWidth().padding(top = 2.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(Icons.Filled.Add, contentDescription = null)
-            Text(stringResource(R.string.item_add))
-        }
-        if (onOpenSettings != null) {
-            IconButton(onClick = onOpenSettings, modifier = Modifier.align(Alignment.CenterVertically)) {
-                Icon(Icons.Filled.Settings, stringResource(R.string.settings_title))
+            IconButton(onClick = onPrevious, enabled = canPrevious) {
+                Icon(
+                    ImageVector.vectorResource(R.drawable.ic_chevron_left),
+                    stringResource(R.string.year_previous),
+                    tint = if (canPrevious) colors.textSub else colors.textNone,
+                )
+            }
+            Text(stringResource(R.string.year_value, year), style = AppTheme.text.amount.copy(fontWeight = FontWeight.Medium), color = colors.text)
+            IconButton(onClick = onNext, enabled = canNext) {
+                Icon(
+                    ImageVector.vectorResource(R.drawable.ic_chevron_right),
+                    stringResource(R.string.year_next),
+                    tint = if (canNext) colors.textSub else colors.textNone,
+                )
+            }
+            Spacer(Modifier.weight(1f))
+            // In the planning mode only. Its place is held in the others, so that nothing else moves.
+            val adding = mode == TableMode.PLAN
+            TextButton(
+                onClick = onAddItem,
+                enabled = adding,
+                colors = ButtonDefaults.textButtonColors(contentColor = colors.accent),
+                modifier = if (adding) Modifier.testTag(YEAR_ADD_ITEM_TAG) else Modifier.alpha(0f).clearAndSetSemantics {},
+            ) {
+                Icon(ImageVector.vectorResource(R.drawable.ic_plus), contentDescription = null, modifier = Modifier.size(20.dp))
+                Text(stringResource(R.string.item_add), style = MaterialTheme.typography.labelLarge)
+            }
+            if (onOpenSettings != null) {
+                IconButton(onClick = onOpenSettings) {
+                    Icon(Icons.Outlined.Settings, stringResource(R.string.settings_title), tint = colors.textSub)
+                }
             }
         }
     }
@@ -375,8 +415,8 @@ private fun Controls(
 
 @Composable
 private fun HeaderRow(ledger: Ledger, year: Int, across: ScrollState, widths: ColumnWidths) {
-    Row(Modifier.height(TITLE_HEIGHT)) {
-        NameCell(stringResource(R.string.year_item), widths.name, bold = true)
+    Row(Modifier.height(TITLE_HEIGHT + 4.dp)) {
+        NameCell(stringResource(R.string.year_item), widths.name, head = true)
         Row(Modifier.horizontalScroll(across)) {
             for (month in 1..12) {
                 val current = BudgetMonth(year, month) == ledger.currentMonth
@@ -387,20 +427,28 @@ private fun HeaderRow(ledger: Ledger, year: Int, across: ScrollState, widths: Co
     }
 }
 
+/** A column's heading: faint; this month's has the accent colour as a line under it. */
 @Composable
 private fun HeadCell(text: String, current: Boolean, width: Dp) {
+    val colors = AppTheme.colors
     Box(
         Modifier
             .width(width)
             .fillMaxHeight()
-            .background(if (current) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface),
-        contentAlignment = Alignment.Center,
+            .drawBehind {
+                if (current) {
+                    val line = 2.dp.toPx()
+                    drawLine(colors.accent, Offset(0f, size.height - line / 2), Offset(size.width, size.height - line / 2), line)
+                }
+            }
+            .padding(horizontal = 6.dp),
+        contentAlignment = Alignment.CenterEnd,
     ) {
         Text(
             text,
-            fontWeight = FontWeight.Bold,
-            fontSize = 13.sp,
-            color = if (current) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+            style = MaterialTheme.typography.labelSmall,
+            color = if (current) colors.text else colors.textFaint,
+            maxLines = 1,
         )
     }
 }
@@ -410,31 +458,32 @@ private fun NameCell(
     text: String,
     width: Dp,
     bold: Boolean = false,
+    head: Boolean = false,
     highlight: Boolean = false,
+    color: Color = AppTheme.colors.text,
     modifier: Modifier = Modifier,
 ) {
-    val edge = MaterialTheme.colorScheme.outlineVariant
-    val ground = if (highlight) MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.surface
+    val edge = AppTheme.colors.hairline
     Box(
         modifier
             .width(width)
             .fillMaxHeight()
-            .background(ground)
             // A line where the months go under the names.
             .drawBehind {
                 val line = 1.dp.toPx()
                 drawLine(edge, Offset(size.width - line / 2, 0f), Offset(size.width - line / 2, size.height), line)
             }
-            .padding(horizontal = 8.dp),
-        contentAlignment = Alignment.CenterStart,
+            .padding(start = PAGE_PADDING, end = 8.dp),
+        contentAlignment = if (head) Alignment.BottomStart else Alignment.CenterStart,
     ) {
         Text(
             text,
-            fontSize = 13.sp,
-            lineHeight = 16.sp,
+            style = if (head) MaterialTheme.typography.labelSmall else AppTheme.text.tableName,
+            color = if (head) AppTheme.colors.textFaint else color,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
-            fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal,
+            fontWeight = if (bold) FontWeight.SemiBold else null,
+            modifier = if (head) Modifier.padding(bottom = 6.dp) else Modifier,
         )
     }
 }
@@ -450,19 +499,18 @@ private fun BodyRow(
     reorder: RowReorder,
     rowDrag: RowDragActions,
     onEditItem: (Long) -> Unit,
+    canMoveUp: Boolean,
+    canMoveDown: Boolean,
     onEdit: (Long, Int) -> Unit,
 ) {
     if (row is TableRow.CategoryTitle || row == TableRow.SummaryTitle) {
+        // Not a band: a small heading in the accent colour, inside the table.
         val title = if (row is TableRow.CategoryTitle) row.category.name else stringResource(R.string.year_summary)
         Box(
-            Modifier
-                .fillMaxWidth()
-                .height(TITLE_HEIGHT)
-                .background(MaterialTheme.colorScheme.surfaceVariant)
-                .padding(horizontal = 8.dp),
-            contentAlignment = Alignment.CenterStart,
+            Modifier.fillMaxWidth().height(TITLE_HEIGHT + 8.dp).padding(start = PAGE_PADDING, end = 8.dp),
+            contentAlignment = Alignment.BottomStart,
         ) {
-            Text(title, fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1)
+            Text(title, style = AppTheme.text.categoryHeading, maxLines = 1, modifier = Modifier.padding(bottom = 6.dp))
         }
         return
     }
@@ -478,23 +526,35 @@ private fun BodyRow(
     val strong = row !is TableRow.Item
     val dragged = row is TableRow.Item && reorder.draggedId == row.item.id
     val shadow = with(LocalDensity.current) { DRAG_SHADOW.toPx() }
+    val colors = AppTheme.colors
     val rowModifier = if (dragged) {
-        // Lifted a little, over the rows around it.
-        Modifier.zIndex(1f).graphicsLayer {
-            translationY = reorder.offset
-            shadowElevation = shadow
-        }
+        // Lifted a little, over the rows around it: a lighter face with a thin accent edge.
+        Modifier
+            .zIndex(1f)
+            .graphicsLayer {
+                translationY = reorder.offset
+                shadowElevation = shadow
+            }
+            .background(colors.surface)
+            .border(1.dp, colors.accent)
     } else {
         Modifier
     }
     // An item's name opens the item; held, the row can be moved up and down (inside its category).
     val nameModifier = if (row is TableRow.Item) {
-        Modifier.testTag(nameTag(row.key)).itemName(row, rowDrag) { onEditItem(row.item.id) }
+        Modifier.testTag(nameTag(row.key)).itemName(row, rowDrag, canMoveUp, canMoveDown) { onEditItem(row.item.id) }
     } else {
         Modifier
     }
     Row(rowModifier.height(ROW_HEIGHT)) {
-        NameCell(name, widths.name, bold = strong, highlight = dragged, modifier = nameModifier)
+        NameCell(
+            name,
+            widths.name,
+            bold = strong && row !is TableRow.Subtotal,
+            highlight = dragged,
+            color = if (row is TableRow.Subtotal) colors.textSub else colors.text,
+            modifier = nameModifier,
+        )
         Row(Modifier.horizontalScroll(across)) {
             // Months 1..12, then 0 for the total.
             for (number in (1..12) + 0) {
@@ -505,7 +565,7 @@ private fun BodyRow(
                 } else {
                     null
                 }
-                ValueCell(view, current = month == ledger.currentMonth, strong, widths.cell, cellTag(row.key, number), edit)
+                ValueCell(view, current = month == ledger.currentMonth, row, widths.cell, cellTag(row.key, number), edit)
             }
         }
     }
@@ -515,28 +575,34 @@ private fun BodyRow(
 private fun ValueCell(
     view: CellView,
     current: Boolean,
-    strong: Boolean,
+    row: TableRow,
     width: Dp,
     tag: String,
     onClick: (() -> Unit)?,
 ) {
-    val colors = MaterialTheme.colorScheme
+    val colors = AppTheme.colors
     val tone = toneColors(view.tone)
+    val subtotal = row is TableRow.Subtotal
     val background = when {
         tone != null -> tone.ground
-        current -> colors.primary.copy(alpha = 0.12f)
-        else -> colors.surface
+        current -> colors.currentColumn
+        else -> Color.Transparent
     }
     val ink = when {
         tone != null -> tone.ink
-        view.negative -> colors.error
-        view.faded -> colors.onSurface.copy(alpha = DISABLED_ALPHA)
-        else -> colors.onSurface
+        view.negative -> colors.bad
+        view.faded -> colors.textFaint
+        subtotal -> colors.textSub
+        else -> colors.text
     }
     val text = when {
         view.notEntered -> stringResource(R.string.not_entered)
+        // An empty cell says so with a dash, not with nothing.
+        view.text.isEmpty() -> stringResource(R.string.none_mark)
         else -> view.text
     }
+    val empty = view.text.isEmpty() && !view.notEntered
+    val figures = AppTheme.text
     Column(
         Modifier
             .width(width)
@@ -544,26 +610,29 @@ private fun ValueCell(
             .background(background)
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .testTag(tag)
-            .padding(horizontal = 6.dp),
+            .padding(horizontal = 8.dp),
         horizontalAlignment = Alignment.End,
         verticalArrangement = Arrangement.Center,
     ) {
-        if (text.isNotEmpty()) {
-            Text(
-                text,
-                color = ink,
-                // Ten digits, their commas and a sign still fit, in smaller type.
-                fontSize = if (text.length > 11) 11.sp else 13.sp,
-                fontWeight = if (strong) FontWeight.Bold else FontWeight.Normal,
-                textAlign = TextAlign.End,
-                maxLines = 1,
-                softWrap = false,
-            )
+        // Ten digits, their commas and a sign still fit, in smaller type.
+        val base = when {
+            subtotal -> figures.amountSmall
+            text.length > 11 -> figures.amountLong
+            else -> figures.amountTable
         }
+        Text(
+            text,
+            color = if (empty) colors.textNone else ink,
+            style = if (view.notEntered) MaterialTheme.typography.bodySmall.copy(color = colors.textFaint) else base,
+            fontWeight = if (row !is TableRow.Item && !subtotal) FontWeight.SemiBold else null,
+            textAlign = TextAlign.End,
+            maxLines = 1,
+            softWrap = false,
+        )
         val under = view.percent?.let { stringResource(R.string.year_percent, formatDifference(it)) }
             ?: if (view.unplanned) stringResource(R.string.year_unplanned) else null
         if (under != null) {
-            Text(under, fontSize = 11.sp, lineHeight = 13.sp, color = tone?.ink ?: colors.onSurfaceVariant, maxLines = 1)
+            Text(under, style = figures.underNote, color = tone?.ink ?: colors.textSub, maxLines = 1)
         }
     }
 }
@@ -574,6 +643,8 @@ class RowDragActions(
     val onMove: (Float) -> Unit,
     val onEnd: () -> Unit,
     val onCancel: () -> Unit,
+    /** A screen reader's "move up" (-1) or "move down" (1) of an item's name: one place, saved at once. */
+    val onStep: (TableRow.Item, Int) -> Unit = { _, _ -> },
 )
 
 /**
@@ -581,8 +652,24 @@ class RowDragActions(
  * done here and not with a click modifier, which would take the long press for its own; the click
  * action is kept in the semantics for screen readers.
  */
-private fun Modifier.itemName(row: TableRow.Item, drag: RowDragActions, onTap: () -> Unit): Modifier = this
-    .semantics { onClick { onTap(); true } }
+private fun Modifier.itemName(
+    row: TableRow.Item,
+    drag: RowDragActions,
+    canMoveUp: Boolean,
+    canMoveDown: Boolean,
+    onTap: () -> Unit,
+): Modifier = composed {
+    val up = stringResource(R.string.year_move_up)
+    val down = stringResource(R.string.year_move_down)
+    this
+    .semantics {
+        onClick { onTap(); true }
+        // Only inside the category, and not past its ends: the same as the long-press drag.
+        customActions = buildList {
+            if (canMoveUp) add(CustomAccessibilityAction(up) { drag.onStep(row, -1); true })
+            if (canMoveDown) add(CustomAccessibilityAction(down) { drag.onStep(row, 1); true })
+        }
+    }
     .pointerInput(row.item.id) { detectTapGestures(onTap = { onTap() }) }
     .pointerInput(row.item.id, drag) {
         detectDragGesturesAfterLongPress(
@@ -595,3 +682,4 @@ private fun Modifier.itemName(row: TableRow.Item, drag: RowDragActions, onTap: (
             onDragCancel = { drag.onCancel() },
         )
     }
+}

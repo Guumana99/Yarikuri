@@ -2,6 +2,12 @@ package com.studioguu.nenkanyarikuri.ui.home
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import com.studioguu.nenkanyarikuri.domain.formatAmount
+import com.studioguu.nenkanyarikuri.ui.common.PAGE_PADDING
+import com.studioguu.nenkanyarikuri.ui.common.PrimaryButton
+import com.studioguu.nenkanyarikuri.ui.common.QuietButton
+import com.studioguu.nenkanyarikuri.ui.common.SmallHeading
+import com.studioguu.nenkanyarikuri.ui.theme.AppTheme
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -9,12 +15,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -31,18 +34,16 @@ import androidx.compose.ui.unit.dp
 import com.studioguu.nenkanyarikuri.R
 import com.studioguu.nenkanyarikuri.domain.BudgetMonth
 import com.studioguu.nenkanyarikuri.domain.Ledger
-import com.studioguu.nenkanyarikuri.domain.formatYen
 import com.studioguu.nenkanyarikuri.ui.common.MonthStepper
 import com.studioguu.nenkanyarikuri.ui.common.canMove
 import com.studioguu.nenkanyarikuri.ui.common.Note
-import com.studioguu.nenkanyarikuri.ui.common.SectionHeader
 import com.studioguu.nenkanyarikuri.ui.common.swipeToMove
 import com.studioguu.nenkanyarikuri.ui.ledger.LedgerData
 import java.time.LocalDate
 
 const val HOME_TAG = "home"
 
-private val AMOUNT_WIDTH = 112.dp
+private val AMOUNT_WIDTH = 92.dp
 
 /** This month at a glance, and the months around it. */
 @Composable
@@ -67,15 +68,17 @@ fun HomeScreen(
     ) {
         MonthStepper(ledger.period, month, onPrevious = { if (month.canMove(-1)) offset-- }, onNext = { if (month.canMove(1)) offset++ })
         if (offset != 0) {
-            TextButton(onClick = { offset = 0 }, modifier = Modifier.align(Alignment.CenterHorizontally)) {
-                Text(stringResource(R.string.home_back_to_current))
-            }
+            QuietButton(
+                stringResource(R.string.home_back_to_current),
+                onClick = { offset = 0 },
+                modifier = Modifier.align(Alignment.CenterHorizontally),
+            )
         }
-        if (data.accounts.isEmpty() || data.items.isEmpty()) SetupCard(onOpenSettings)
+        if (data.accounts.isEmpty() || data.items.isEmpty()) SetupNotice(onOpenSettings)
 
         // What to move into each account this month comes first.
         if (ledger.accounts.isNotEmpty()) {
-            TableHeader(stringResource(R.string.home_by_account))
+            TableHeader(stringResource(R.string.home_by_account), Modifier.padding(top = 20.dp))
             ledger.accounts.forEach { account ->
                 val paid = ledger.paidFrom(account.id)
                 val amounts = ledger.amounts(paid, month)
@@ -88,7 +91,7 @@ fun HomeScreen(
             }
         }
 
-        TableHeader(stringResource(R.string.home_by_category))
+        TableHeader(stringResource(R.string.home_by_category), Modifier.padding(top = 28.dp))
         ledger.categories.forEach { category ->
             val amounts = ledger.amounts(ledger.itemsOf(category.id), month)
             AmountRow(category.name, null, amounts.plan, ledger.actualSum(ledger.itemsOf(category.id), month))
@@ -96,82 +99,97 @@ fun HomeScreen(
 
         if (ledger.cardEnabled) Cards(ledger, month)
 
-        HorizontalDivider(Modifier.padding(top = 16.dp))
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(stringResource(R.string.home_unconfirmed_all, ledger.unconfirmedCount(ledger.items, month)))
-            Button(onClick = { onEnterActuals(month) }, modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(R.string.home_enter_actuals))
-            }
-        }
+        // The count of what is left to confirm sits in the button; with none left there is no count.
+        val left = ledger.unconfirmedCount(ledger.items, month)
+        PrimaryButton(
+            stringResource(R.string.home_enter_actuals),
+            onClick = { onEnterActuals(month) },
+            badge = left.takeIf { it > 0 },
+            modifier = Modifier.padding(horizontal = PAGE_PADDING).padding(top = 32.dp),
+        )
     }
 }
 
 @Composable
-private fun SetupCard(onOpenSettings: () -> Unit) {
-    Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(stringResource(R.string.home_setup_needed))
-            Button(onClick = onOpenSettings) { Text(stringResource(R.string.home_open_settings)) }
-        }
+private fun SetupNotice(onOpenSettings: () -> Unit) {
+    Column(
+        Modifier.fillMaxWidth().padding(horizontal = PAGE_PADDING, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Text(stringResource(R.string.home_setup_needed), style = MaterialTheme.typography.bodyLarge)
+        QuietButton(stringResource(R.string.home_open_settings), onClick = onOpenSettings)
     }
 }
 
 @Composable
 private fun Cards(ledger: Ledger, month: BudgetMonth) {
-    SectionHeader(stringResource(R.string.home_cards))
+    TableHeader(stringResource(R.string.home_cards), Modifier.padding(top = 28.dp), columns = false)
     // A card no longer in use is listed only while it still has something to be drawn.
     val cards = ledger.cards().filter { it.isActive || ledger.cell(it.id, month).expected != 0L }
-    if (cards.isEmpty()) Note(stringResource(R.string.home_no_cards), Modifier.padding(horizontal = 16.dp))
+    if (cards.isEmpty()) Note(stringResource(R.string.home_no_cards), Modifier.padding(horizontal = PAGE_PADDING, vertical = 8.dp))
     cards.forEach { card ->
         val account = ledger.accounts.find { it.id == card.accountId }?.name
             ?: stringResource(R.string.item_no_account)
         val amount = ledger.cell(card.id, month).expected
-        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = PAGE_PADDING, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text(card.name)
+                Text(card.name, style = MaterialTheme.typography.bodyLarge)
                 Note(stringResource(R.string.home_card_account, account))
             }
             Amount(amount)
         }
+        HorizontalDivider(Modifier.padding(horizontal = PAGE_PADDING), color = AppTheme.colors.hairline)
     }
 }
 
+/** A small heading with the names of the two columns at its right, and a line under them. */
 @Composable
-private fun TableHeader(title: String) {
-    Row(Modifier.fillMaxWidth().padding(end = 16.dp), verticalAlignment = Alignment.Bottom) {
-        SectionHeader(title, Modifier.weight(1f))
-        listOf(R.string.home_plan, R.string.home_actual).forEach {
-            Text(
-                stringResource(it),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.End,
-                modifier = Modifier.width(AMOUNT_WIDTH).padding(bottom = 4.dp),
-            )
+private fun TableHeader(title: String, modifier: Modifier = Modifier, columns: Boolean = true) {
+    Column(modifier) {
+        Row(Modifier.fillMaxWidth().padding(end = PAGE_PADDING), verticalAlignment = Alignment.Bottom) {
+            SmallHeading(title, Modifier.weight(1f))
+            if (columns) {
+                listOf(R.string.home_plan, R.string.home_actual).forEach {
+                    Text(
+                        stringResource(it),
+                        style = MaterialTheme.typography.labelSmall,
+                        textAlign = TextAlign.End,
+                        modifier = Modifier.width(AMOUNT_WIDTH).padding(bottom = 6.dp),
+                    )
+                }
+            }
         }
+        HorizontalDivider(Modifier.padding(horizontal = PAGE_PADDING), color = AppTheme.colors.line)
     }
 }
 
 @Composable
 private fun AmountRow(name: String, note: String?, plan: Long, actual: Long) {
-    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = PAGE_PADDING, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
-            Text(name, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(name, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
             if (note != null) Note(note)
         }
         Amount(plan)
         Amount(actual)
     }
+    HorizontalDivider(Modifier.padding(horizontal = PAGE_PADDING), color = AppTheme.colors.hairline)
 }
 
+/** A figure with no unit, to the right; a zero is quiet and a minus is in the bad colour. */
 @Composable
 private fun Amount(amount: Long) {
     // Ten digits and their commas have to fit: the text shrinks rather than wraps.
-    val long = formatYen(amount).length > 11
+    val text = formatAmount(amount)
+    val style = when {
+        text.length > 12 -> AppTheme.text.amountLong
+        text.length > 9 -> AppTheme.text.amountSmall
+        else -> AppTheme.text.amount
+    }
     Text(
-        formatYen(amount),
+        text,
         color = amountColor(amount),
-        style = if (long) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyMedium,
+        style = style,
         textAlign = TextAlign.End,
         maxLines = 1,
         softWrap = false,
@@ -180,5 +198,8 @@ private fun Amount(amount: Long) {
 }
 
 @Composable
-private fun amountColor(amount: Long) =
-    if (amount < 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
+private fun amountColor(amount: Long) = when {
+    amount < 0 -> AppTheme.colors.bad
+    amount == 0L -> AppTheme.colors.textSub
+    else -> AppTheme.colors.text
+}

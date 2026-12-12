@@ -4,7 +4,21 @@ import com.studioguu.nenkanyarikuri.ui.guide.GuideScreen
 import android.content.res.Configuration
 import android.widget.Toast
 import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import com.studioguu.nenkanyarikuri.ui.common.ScreenTitle
+import com.studioguu.nenkanyarikuri.ui.theme.AppTheme
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -15,11 +29,10 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.List
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.automirrored.outlined.List
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -90,9 +103,9 @@ private enum class Tab(val route: String, @param:StringRes val label: Int) {
 
 @Composable
 private fun Tab.icon(): ImageVector = when (this) {
-    Tab.HOME -> Icons.Filled.Home
-    Tab.YEAR -> Icons.AutoMirrored.Filled.List
-    Tab.ACTUAL -> Icons.Filled.Edit
+    Tab.HOME -> Icons.Outlined.Home
+    Tab.YEAR -> Icons.AutoMirrored.Outlined.List
+    Tab.ACTUAL -> Icons.Outlined.Edit
     Tab.COMPARE -> ImageVector.vectorResource(R.drawable.ic_tab_compare)
 }
 
@@ -127,7 +140,7 @@ fun AppRoot(
     val settingsState by settingsViewModel.state.collectAsStateWithLifecycle()
     // Set by the first-run setup's "put in the plan": the main screen opens at the yearly table.
     var openYearly by rememberSaveable { mutableStateOf(false) }
-    Surface(Modifier.fillMaxSize()) {
+    Surface(Modifier.fillMaxSize(), color = AppTheme.colors.ground) {
         when (onboardingDone) {
             null -> Unit
             false -> settingsState?.let {
@@ -209,7 +222,7 @@ private fun MainScaffold(
         topBar = {
             // Turned sideways, the yearly table needs the height more than its heading.
             // The guide has a heading of its own.
-            if (!(landscape && route == Tab.YEAR.route) && route != GUIDE_ROUTE) TopAppBar(
+            if (!(landscape && route == Tab.YEAR.route) && route != GUIDE_ROUTE) TopBar(
                 title = {
                     val title = when (route) {
                         SETTINGS_ROUTE -> R.string.settings_title
@@ -220,28 +233,34 @@ private fun MainScaffold(
                         LICENSES_ROUTE -> R.string.menu_licenses
                         IMPORT_ROUTE -> R.string.import_title
                         ITEM_ROUTE -> if (isNewItem) R.string.item_add_title else R.string.item_edit_title
-                        else -> currentTab?.label
+                        // The home screen has no title here: its heading is the month.
+                        else -> currentTab?.label?.takeIf { currentTab != Tab.HOME }
                     }
-                    if (title != null) Text(stringResource(title))
+                    // The home screen's heading is the month, under the bar.
+                    if (title != null) ScreenTitle(stringResource(title), Modifier.padding(start = 12.dp))
                 },
                 navigationIcon = {
                     if (inSettings) {
                         IconButton(onClick = { navController.popBackStack() }) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back))
+                            Icon(ImageVector.vectorResource(R.drawable.ic_arrow_back), stringResource(R.string.back))
                         }
                     }
                 },
                 actions = {
                     if (route == Tab.HOME.route) {
                         IconButton(onClick = { navController.navigate(GUIDE_ROUTE) { launchSingleTop = true } }) {
-                            Icon(ImageVector.vectorResource(R.drawable.ic_help), stringResource(R.string.guide_title))
+                            Icon(
+                                ImageVector.vectorResource(R.drawable.ic_help),
+                                stringResource(R.string.guide_title),
+                                tint = AppTheme.colors.textSub,
+                            )
                         }
                     }
                     if (!inSettings) {
                         IconButton(onClick = {
                             navController.navigate(SETTINGS_ROUTE) { launchSingleTop = true }
                         }) {
-                            Icon(Icons.Filled.Settings, stringResource(R.string.settings_title))
+                            Icon(Icons.Outlined.Settings, stringResource(R.string.settings_title), tint = AppTheme.colors.textSub)
                         }
                     }
                 },
@@ -256,13 +275,22 @@ private fun MainScaffold(
                 val hideForTable = landscape && route == Tab.YEAR.route
                 if (canRequestAds && !hideForTable) AdBanner(visible = !inSettings)
                 if (!inSettings) {
-                    NavigationBar {
+                    HorizontalDivider(color = AppTheme.colors.line)
+                    NavigationBar(containerColor = AppTheme.colors.ground, tonalElevation = 0.dp) {
                         Tab.entries.forEach { tab ->
                             NavigationBarItem(
                                 selected = tab == currentTab,
                                 onClick = { openTab(tab) },
                                 icon = { Icon(tab.icon(), contentDescription = null) },
-                                label = { Text(stringResource(tab.label)) },
+                                label = { Text(stringResource(tab.label), style = MaterialTheme.typography.labelMedium.copy(color = Color.Unspecified)) },
+                                // The tab in view is told by the accent colour alone: no disc behind it.
+                                colors = NavigationBarItemDefaults.colors(
+                                    selectedIconColor = AppTheme.colors.accent,
+                                    selectedTextColor = AppTheme.colors.accent,
+                                    unselectedIconColor = AppTheme.colors.textFaint,
+                                    unselectedTextColor = AppTheme.colors.textFaint,
+                                    indicatorColor = Color.Transparent,
+                                ),
                             )
                         }
                     }
@@ -392,6 +420,27 @@ private fun MainScaffold(
                 ImportScreen(dataViewModel, onGone = { navController.popBackStack(IMPORT_ROUTE, inclusive = true) })
             }
         }
+    }
+}
+
+/** The bar over a screen: back, the heading in serif, and the buttons at the right (no colour of its own). */
+@Composable
+private fun TopBar(
+    title: @Composable () -> Unit,
+    navigationIcon: @Composable () -> Unit,
+    actions: @Composable RowScope.() -> Unit,
+) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .windowInsetsPadding(WindowInsets.statusBars.only(WindowInsetsSides.Top))
+            .heightIn(min = 56.dp)
+            .padding(start = 8.dp, end = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        navigationIcon()
+        Box(Modifier.weight(1f)) { title() }
+        actions()
     }
 }
 
