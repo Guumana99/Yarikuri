@@ -104,6 +104,12 @@ class ScreensTest {
     fun firstRunSetupRegistersAnAccountAndAnIncome() {
         start()
         waitFor("初回の設定")
+        waitFor("お金をどの口座にいくら振り分けるか、1年の計画と実績を管理します")
+        assertEquals(0, compose.onAllNodesWithText("給料をどの口座", substring = true).fetchSemanticsNodes().size)
+        waitFor("お金をどの口座にいくら振り分けるかを出すために使います")
+        // The brackets of the example are half-width.
+        waitFor("月分(")
+        assertEquals(0, compose.onAllNodesWithText("月分（", substring = true).fetchSemanticsNodes().size)
         // Saved directly: a dialog holding a text field never goes idle under Robolectric (a bare
         // AlertDialog with one does the same), so the name dialog has to be tried on a device.
         waitFor("口座を追加")
@@ -118,6 +124,9 @@ class ScreensTest {
         compose.onNodeWithTag(ITEM_SAVE_TAG).performScrollTo().performClick()
         waitFor("3. 収入の登録")
         waitFor("給料")
+        // Nothing says where the monthly amounts go, with a button, after an item is added.
+        compose.waitForIdle()
+        assertEquals(0, compose.onAllNodesWithText("月ごとの金額は年間表で入れられます").fetchSemanticsNodes().size)
 
         text("ホームへ進む").performClick()
         waitFor("実績の入力")

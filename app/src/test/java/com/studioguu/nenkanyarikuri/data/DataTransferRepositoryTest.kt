@@ -107,6 +107,30 @@ class DataTransferRepositoryTest {
     }
 
     @Test
+    fun aReorderedItemListReadsTheSameInTheLedgerAndInTheFile(): Unit = runBlocking {
+        val expense = db.categoryDao().all().first { it.name == "支出" }.id
+        registry.addItem(ItemDraft("食費", expense))
+        registry.addItem(ItemDraft("光熱費", expense))
+        val ids = db.itemDao().all().filter { it.categoryId == expense }.map { it.id }
+        registry.reorderItems(listOf(ids[2], ids[0], ids[1]))
+        val expected = listOf("光熱費", "家賃", "食費")
+
+        val data = com.studioguu.nenkanyarikuri.ui.ledger.LedgerData(
+            settings.settings.first(),
+            db.accountDao().all(),
+            db.categoryDao().all(),
+            db.itemDao().all(),
+            db.entryDao().all(),
+            emptySet(),
+        )
+        val ledger = data.ledger(LocalDate.of(2026, 12, 6))
+        assertEquals(expected, ledger.shownItemsOf(expense).map { it.name })
+        assertEquals(expected, transfer.snapshot().items.filter { it.category == "支出" }.map { it.name })
+        val read = CsvReader.read(CsvWriter.all(transfer.snapshot(), info())) as CsvRead.Everything
+        assertEquals(expected, read.data.items.filter { it.category == "支出" }.map { it.name })
+    }
+
+    @Test
     fun everythingIsReplacedButTheAppsOwnNotes(): Unit = runBlocking {
         transfer.replaceAll(other, info())
         assertEquals(other, transfer.snapshot())

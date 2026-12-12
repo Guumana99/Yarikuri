@@ -159,6 +159,9 @@ class Ledger(
         return Amounts(plan, expected)
     }
 
+    /** What has been entered as actual for [of] in [month]. An item not entered yet counts as 0: the plan does not stand in. */
+    fun actualSum(of: List<LedgerItem>, month: BudgetMonth): Long = of.sumOf { cell(it.id, month).actual ?: 0L }
+
     /** Income less everything going out. */
     fun free(month: BudgetMonth): Amounts = amounts(incomeItems, month) - amounts(outflowItems, month)
 
