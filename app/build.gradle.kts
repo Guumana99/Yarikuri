@@ -8,6 +8,7 @@ plugins {
     alias(libs.plugins.ksp)
     alias(libs.plugins.hilt)
     alias(libs.plugins.oss.licenses)
+    alias(libs.plugins.roborazzi)
 }
 
 // AdMob ids: the one place they live (as in PocketGarden). debug keeps Google's public TEST ids,
@@ -176,6 +177,8 @@ dependencies {
     testImplementation(libs.robolectric)
     testImplementation(platform(libs.androidx.compose.bom))
     testImplementation(libs.androidx.compose.ui.test.junit4)
+    testImplementation(libs.roborazzi)
+    testImplementation(libs.roborazzi.compose)
     // The empty activity the Compose test rule shows its content in; debug builds only.
     debugImplementation(libs.androidx.compose.ui.test.manifest)
 }
