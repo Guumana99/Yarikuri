@@ -5,6 +5,7 @@ import android.content.Context
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -121,7 +122,11 @@ class LedgerScreensTest {
         waitFor("実績")
         assertEquals(0, compose.onAllNodesWithText("見込み", substring = true).fetchSemanticsNodes().size)
         waitFor("未確定 1件")
-        waitFor("未確定の項目 2件")
+        // The count of what is left is a small badge in the button, not a line of its own.
+        assertEquals(0, compose.onAllNodesWithText("未確定の項目", substring = true).fetchSemanticsNodes().size)
+        compose.waitUntil(10_000) {
+            compose.onAllNodes(hasText("実績を入力") and hasText("2")).fetchSemanticsNodes().isNotEmpty()
+        }
     }
 
     @Test

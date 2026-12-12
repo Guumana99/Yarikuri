@@ -5,6 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.viewModelScope
@@ -132,9 +133,13 @@ class LedgerViewModel @Inject constructor(
     }
 }
 
+/** A date to stand for today, given by the screenshot tests so that their pictures do not change with the day. */
+val LocalToday = staticCompositionLocalOf<LocalDate?> { null }
+
 /** Today's date, read again each time the screen comes back to the front. */
 @Composable
 fun rememberToday(): LocalDate {
+    LocalToday.current?.let { return it }
     var today by remember { mutableStateOf(LocalDate.now()) }
     LifecycleResumeEffect(Unit) {
         today = LocalDate.now()

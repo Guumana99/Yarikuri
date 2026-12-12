@@ -36,8 +36,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.studioguu.nenkanyarikuri.R
+import com.studioguu.nenkanyarikuri.ui.common.PAGE_PADDING
+import com.studioguu.nenkanyarikuri.ui.common.QuietButton
+import com.studioguu.nenkanyarikuri.ui.common.SegmentedChoice
+import com.studioguu.nenkanyarikuri.ui.theme.AppTheme
 import com.studioguu.nenkanyarikuri.domain.Ledger
 import com.studioguu.nenkanyarikuri.ui.common.DISABLED_ALPHA
 import com.studioguu.nenkanyarikuri.ui.common.MOVABLE_YEARS
@@ -93,16 +96,14 @@ fun CompareScreen(data: LedgerData, today: LocalDate) {
     ) {
         item(key = "controls") {
             Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                SingleChoiceSegmentedButtonRow(Modifier.width(220.dp)) {
-                    listOf(false, true).forEachIndexed { index, choice ->
-                        SegmentedButton(
-                            selected = byYear == choice,
-                            onClick = { byYear = choice },
-                            shape = SegmentedButtonDefaults.itemShape(index, 2),
-                            modifier = Modifier.testTag(spanTag(choice)),
-                        ) { Text(stringResource(if (choice) R.string.compare_by_year else R.string.compare_by_month)) }
-                    }
-                }
+                SegmentedChoice(
+                    choices = listOf(false, true),
+                    selected = byYear,
+                    label = { stringResource(if (it) R.string.compare_by_year else R.string.compare_by_month) },
+                    onSelect = { byYear = it },
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = PAGE_PADDING),
+                    tag = ::spanTag,
+                )
                 if (byYear) {
                     Stepper(
                         title = stringResource(R.string.year_value, year),
@@ -118,23 +119,29 @@ fun CompareScreen(data: LedgerData, today: LocalDate) {
                     MonthStepper(ledger.period, month, onPrevious = previous, onNext = next)
                 }
                 if (if (byYear) yearOffset != 0 else monthOffset != 0) {
-                    TextButton(onClick = { if (byYear) yearOffset = 0 else monthOffset = 0 }) {
-                        Text(stringResource(if (byYear) R.string.compare_back_to_year else R.string.home_back_to_current))
-                    }
+                    QuietButton(
+                        stringResource(if (byYear) R.string.compare_back_to_year else R.string.home_back_to_current),
+                        onClick = { if (byYear) yearOffset = 0 else monthOffset = 0 },
+                    )
                 }
-                Note(stringResource(R.string.compare_note), Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
-                Note(stringResource(R.string.compare_sign_note), Modifier.padding(horizontal = 16.dp))
+                Note(stringResource(R.string.compare_note), Modifier.fillMaxWidth().padding(horizontal = PAGE_PADDING, vertical = 4.dp))
+                Note(stringResource(R.string.compare_sign_note), Modifier.fillMaxWidth().padding(horizontal = PAGE_PADDING))
             }
         }
         stickyHeader(key = "columns") {
-            Column(Modifier.background(MaterialTheme.colorScheme.surface)) {
-                Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp)) {
+            Column(Modifier.background(AppTheme.colors.ground).padding(top = 8.dp)) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = PAGE_PADDING, vertical = 6.dp)) {
                     ColumnName(R.string.compare_plan)
                     ColumnName(R.string.compare_actual)
                     ColumnName(R.string.compare_difference)
-                    Note(stringResource(R.string.compare_percent), Modifier.width(PERCENT_WIDTH).padding(start = 12.dp))
+                    Text(
+                        stringResource(R.string.compare_percent),
+                        style = MaterialTheme.typography.labelSmall,
+                        textAlign = TextAlign.End,
+                        modifier = Modifier.width(PERCENT_WIDTH).padding(start = 12.dp),
+                    )
                 }
-                HorizontalDivider()
+                HorizontalDivider(color = AppTheme.colors.line)
             }
         }
         items(rows, key = { it.key }) { row ->
@@ -143,7 +150,7 @@ fun CompareScreen(data: LedgerData, today: LocalDate) {
                 TableRow.SummaryTitle -> Title(stringResource(R.string.year_summary))
                 else -> {
                     Line(rowName(row), compareLine(ledger, row, months), strong = row !is TableRow.Item, compareTag(row.key))
-                    HorizontalDivider()
+                    HorizontalDivider(Modifier.padding(horizontal = PAGE_PADDING), color = AppTheme.colors.hairline)
                 }
             }
         }
@@ -165,8 +172,7 @@ private fun rowName(row: TableRow): String = when (row) {
 private fun RowScope.ColumnName(text: Int) {
     Text(
         stringResource(text),
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        style = MaterialTheme.typography.labelSmall,
         textAlign = TextAlign.End,
         modifier = Modifier.weight(1f),
     )
@@ -176,32 +182,28 @@ private fun RowScope.ColumnName(text: Int) {
 private fun Title(text: String) {
     Text(
         text,
-        fontWeight = FontWeight.Bold,
-        fontSize = 13.sp,
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.surfaceVariant)
-            .padding(horizontal = 12.dp, vertical = 6.dp),
+        style = AppTheme.text.categoryHeading,
+        modifier = Modifier.fillMaxWidth().padding(start = PAGE_PADDING, end = PAGE_PADDING, top = 20.dp, bottom = 6.dp),
     )
 }
 
 @Composable
 private fun Line(name: String, line: CompareLine, strong: Boolean, tag: String) {
-    val colors = MaterialTheme.colorScheme
+    val colors = AppTheme.colors
     val tone = toneColors(line.tone)
-    val ink = tone?.ink ?: colors.onSurface
-    val faint = ink.copy(alpha = DISABLED_ALPHA)
+    val ink = tone?.ink ?: colors.text
+    val faint = colors.textNone
     val none = stringResource(R.string.none_mark)
-    val weight = if (strong) FontWeight.Bold else FontWeight.Normal
+    val weight = if (strong) FontWeight.SemiBold else FontWeight.Normal
     Column(
         Modifier
             .fillMaxWidth()
-            .background(tone?.ground ?: colors.surface)
+            .background(tone?.ground ?: Color.Transparent)
             .testTag(tag)
-            .padding(horizontal = 12.dp, vertical = 8.dp),
+            .padding(horizontal = PAGE_PADDING, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
-        Text(name, color = ink, fontWeight = weight, fontSize = 14.sp)
+        Text(name, color = if (tone != null) ink else colors.text, fontWeight = weight, style = AppTheme.text.tableName)
         Row(verticalAlignment = Alignment.CenterVertically) {
             Figure(line.plan ?: none, if (line.plan == null) faint else ink, weight)
             val actual = line.actual ?: when {
@@ -215,7 +217,7 @@ private fun Line(name: String, line: CompareLine, strong: Boolean, tag: String) 
             Text(
                 percent,
                 color = if (line.percent == null && !line.unplanned) faint else ink,
-                fontSize = 12.sp,
+                style = AppTheme.text.figureNote.copy(color = Color.Unspecified),
                 textAlign = TextAlign.End,
                 maxLines = 1,
                 softWrap = false,
@@ -231,7 +233,7 @@ private fun RowScope.Figure(text: String, color: Color, weight: FontWeight) {
         text,
         color = color,
         // Ten digits, their commas and a sign still fit, in smaller type.
-        fontSize = if (text.length > 11) 11.sp else 13.sp,
+        style = if (text.length > 11) AppTheme.text.amountLong else AppTheme.text.amountSmall,
         fontWeight = weight,
         textAlign = TextAlign.End,
         maxLines = 1,

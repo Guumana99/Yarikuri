@@ -1,6 +1,8 @@
 package com.studioguu.nenkanyarikuri.ui.common
 
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -49,6 +51,8 @@ fun <T> ReorderableColumn(
     id: (T) -> Long,
     onReorder: (List<Long>) -> Unit,
     modifier: Modifier = Modifier,
+    /** Given the row that was tapped; the tap is taken here, since the row's own click would take the long press too. */
+    onTap: ((T) -> Unit)? = null,
     row: @Composable (T) -> Unit,
 ) {
     // The order shown: the saved one, except while (and just after) a row is moved.
@@ -130,6 +134,10 @@ fun <T> ReorderableColumn(
                                 if (index < order.lastIndex) moveAction(down, index + 1)
                             }
                         }
+                        .then(
+                            if (onTap == null) Modifier
+                            else Modifier.pointerInput(itemId, items) { detectTapGestures(onTap = { onTap(item) }) },
+                        )
                         .pointerInput(itemId, items) {
                             detectDragGesturesAfterLongPress(
                                 onDragStart = { start ->
@@ -156,9 +164,10 @@ fun <T> ReorderableColumn(
                             )
                         },
                 ) {
+                    // Lifted a little while it is held; flat otherwise, on the page's own ground.
                     Surface(
                         shadowElevation = if (isDragged) 6.dp else 0.dp,
-                        color = MaterialTheme.colorScheme.surface,
+                        color = if (isDragged) MaterialTheme.colorScheme.surface else Color.Transparent,
                     ) { row(item) }
                 }
             }

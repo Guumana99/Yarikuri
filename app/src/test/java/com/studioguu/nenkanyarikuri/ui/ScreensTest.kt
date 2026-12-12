@@ -23,6 +23,8 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.room.Room
+import com.studioguu.nenkanyarikuri.domain.HolidayShift
+import com.studioguu.nenkanyarikuri.ui.settings.shiftTag
 import androidx.test.core.app.ApplicationProvider
 import com.studioguu.nenkanyarikuri.R
 import com.studioguu.nenkanyarikuri.domain.CategoryType
@@ -122,7 +124,7 @@ class ScreensTest {
         compose.onNodeWithTag(ITEM_NAME_TAG).performTextInput("給料")
         compose.onNodeWithTag(ITEM_AMOUNT_TAG).performScrollTo().performTextInput("250000")
         compose.onNodeWithTag(ITEM_SAVE_TAG).performScrollTo().performClick()
-        waitFor("3. 収入の登録")
+        waitFor("収入の登録")
         waitFor("給料")
         // Nothing says where the monthly amounts go, with a button, after an item is added.
         compose.waitForIdle()
@@ -163,6 +165,36 @@ class ScreensTest {
         text("前の営業日").performScrollTo().performClick()
         text("終わりの月で呼ぶ").performScrollTo().performClick()
         waitUntilTrue { settings.settings.first().monthNaming.name == "END_MONTH" }
+    }
+
+    @Test
+    fun theHolidayShiftIsChosenWithTheSwitchAndSaved() {
+        openSettings()
+        text("月の区切り").performClick()
+        waitFor("今月は")
+        // Three choices side by side; only the chosen one is explained, with what a day off is.
+        waitFor("開始日が土日祝でも、その日から始めます。休みの日は、土日・祝日・12/31〜1/3 です")
+        assertEquals(0, compose.onAllNodesWithText("前の営業日に早めて始めます", substring = true).fetchSemanticsNodes().size)
+        compose.onNodeWithTag(shiftTag(HolidayShift.PREVIOUS_BUSINESS_DAY)).performScrollTo().performClick()
+        waitUntilTrue { settings.settings.first().holidayShift == HolidayShift.PREVIOUS_BUSINESS_DAY }
+        waitFor("開始日が土日祝なら、前の営業日に早めて始めます。休みの日は、土日・祝日・12/31〜1/3 です")
+        compose.onNodeWithTag(shiftTag(HolidayShift.NEXT_BUSINESS_DAY)).performScrollTo().performClick()
+        waitUntilTrue { settings.settings.first().holidayShift == HolidayShift.NEXT_BUSINESS_DAY }
+        compose.onNodeWithTag(shiftTag(HolidayShift.NONE)).performScrollTo().performClick()
+        waitUntilTrue { settings.settings.first().holidayShift == HolidayShift.NONE }
+        // In the settings the note about amounts already entered is there.
+        waitFor("入力済みの金額は同じ")
+    }
+
+    @Test
+    fun theFirstSetupHasNoNoteAboutAmountsAlreadyEntered() {
+        start()
+        waitFor("初回の設定")
+        waitFor("休みの日の扱い")
+        assertEquals(0, compose.onAllNodesWithText("入力済みの金額は同じ", substring = true).fetchSemanticsNodes().size)
+        // The chosen shift is saved from here too.
+        compose.onNodeWithTag(shiftTag(HolidayShift.NEXT_BUSINESS_DAY)).performScrollTo().performClick()
+        waitUntilTrue { settings.settings.first().holidayShift == HolidayShift.NEXT_BUSINESS_DAY }
     }
 
     @Test

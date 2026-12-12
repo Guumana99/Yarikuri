@@ -51,7 +51,13 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.studioguu.nenkanyarikuri.R
+import com.studioguu.nenkanyarikuri.ui.common.Chevron
+import com.studioguu.nenkanyarikuri.ui.common.PAGE_PADDING
+import com.studioguu.nenkanyarikuri.ui.common.QuietButton
 import com.studioguu.nenkanyarikuri.ui.common.SettingRow
+import com.studioguu.nenkanyarikuri.ui.theme.AppTheme
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.vectorResource
 import java.io.IOException
 
 const val GUIDE_PAGER_TAG = "guide_pager"
@@ -74,11 +80,11 @@ fun GuideScreen(onClose: () -> Unit) {
     Column(Modifier.fillMaxSize().navigationBarsPadding()) {
         Row(Modifier.padding(horizontal = 4.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = back) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back))
+                Icon(ImageVector.vectorResource(R.drawable.ic_arrow_back), stringResource(R.string.back))
             }
             Text(
                 stringResource(shown?.title ?: R.string.guide_title),
-                style = MaterialTheme.typography.titleLarge,
+                style = MaterialTheme.typography.headlineMedium,
                 modifier = Modifier.padding(end = 12.dp),
             )
         }
@@ -98,9 +104,8 @@ private fun ThemeList(onOpen: (Int) -> Unit) {
                 title = stringResource(R.string.guide_numbered, index + 1, stringResource(theme.title)),
                 summary = stringResource(theme.summary),
                 onClick = { onOpen(index) },
-                trailing = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null) },
+                trailing = { Chevron() },
             )
-            HorizontalDivider()
         }
     }
 }
@@ -123,13 +128,11 @@ private fun Page(page: GuidePage, onList: (() -> Unit)?) {
         val words: @Composable () -> Unit = {
             Text(stringResource(page.text), style = MaterialTheme.typography.bodyLarge)
             if (onList != null) {
-                OutlinedButton(onClick = onList, modifier = Modifier.fillMaxWidth().padding(top = 16.dp)) {
-                    Text(stringResource(R.string.guide_to_list))
-                }
+                QuietButton(stringResource(R.string.guide_to_list), onClick = onList, modifier = Modifier.fillMaxWidth().padding(top = 16.dp))
             }
         }
         if (maxWidth > maxHeight) {
-            Row(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
+            Row(Modifier.fillMaxSize().padding(horizontal = PAGE_PADDING)) {
                 Picture(page, Modifier.weight(1f).fillMaxHeight())
                 Column(
                     Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()).padding(start = 16.dp),
@@ -138,7 +141,7 @@ private fun Page(page: GuidePage, onList: (() -> Unit)?) {
         } else {
             val pictureHeight = maxHeight * 0.65f
             // Scrolls, so that large type is never cut off.
-            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
+            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = PAGE_PADDING)) {
                 Picture(page, Modifier.fillMaxWidth().height(pictureHeight))
                 Column(Modifier.padding(vertical = 12.dp)) { words() }
             }
@@ -154,10 +157,10 @@ private fun Picture(page: GuidePage, modifier: Modifier) {
     if (image != null) {
         Image(image, contentDescription = label, modifier = modifier, contentScale = ContentScale.Fit)
     } else {
-        Box(modifier.background(MaterialTheme.colorScheme.surfaceVariant), contentAlignment = Alignment.Center) {
+        Box(modifier.background(AppTheme.colors.surface), contentAlignment = Alignment.Center) {
             Text(
                 label,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = AppTheme.colors.textSub,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.padding(12.dp),
             )
@@ -183,7 +186,7 @@ private fun Dots(current: Int, count: Int) {
         horizontalArrangement = Arrangement.Center,
     ) {
         repeat(count) { index ->
-            val color = MaterialTheme.colorScheme.run { if (index == current) primary else outlineVariant }
+            val color = if (index == current) AppTheme.colors.accent else AppTheme.colors.line
             Box(Modifier.padding(horizontal = 4.dp).size(8.dp).background(color, CircleShape))
         }
     }
