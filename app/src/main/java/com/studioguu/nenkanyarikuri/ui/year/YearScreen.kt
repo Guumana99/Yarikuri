@@ -4,6 +4,9 @@ import com.studioguu.nenkanyarikuri.domain.formatDifference
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -41,7 +44,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -53,6 +59,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.zIndex
+import com.studioguu.nenkanyarikuri.ui.common.autoScrollStep
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -80,8 +94,15 @@ private val NAME_WIDTH = 112.dp
 private val CELL_WIDTH = 92.dp
 private val ROW_HEIGHT = 48.dp
 private val TITLE_HEIGHT = 32.dp
+private val DRAG_SHADOW = 8.dp
 const val YEAR_EMPTY_HINT_TAG = "year_empty_hint"
 const val YEAR_ADD_ITEM_TAG = "year_add_item"
+
+private val SCROLL_EDGE = 72.dp
+private val SCROLL_PER_FRAME = 10.dp
+
+/** The test tag of the name of a row: tapping an item's name opens it for editing. */
+fun nameTag(rowKey: String) = "name:$rowKey"
 
 /** An item just added, told by what is unique about it: its category and name. */
 data class NewItem(val categoryId: Long, val name: String)
@@ -122,6 +143,8 @@ fun YearScreen(
     onOpenSettings: (() -> Unit)? = null,
     /** Given the year in view, which the new item's plan is to go into. */
     onAddItem: (Int) -> Unit = {},
+    /** Given the item whose name was tapped. */
+    onEditItem: (Long) -> Unit = {},
     /** Set to have this year's plan shown. */
     planRequested: Boolean = false,
     onPlanRequestTaken: () -> Unit = {},
@@ -133,7 +156,10 @@ fun YearScreen(
     var mode by rememberSaveable { mutableStateOf(TableMode.PLAN) }
     var offset by rememberSaveable { mutableIntStateOf(0) }
     val year = ledger.currentMonth.year + offset
-    val rows = remember(ledger) { tableRows(ledger) }
+    val baseRows = remember(ledger) { tableRows(ledger) }
+    // The order of a category while (and just after) a row of it is moved by hand.
+    val reorder = remember(ledger) { RowReorder() }
+    val rows = reorder.apply(baseRows)
     val across = rememberScrollState()
     var editingItem by rememberSaveable { mutableLongStateOf(NONE) }
     var editingMonth by rememberSaveable { mutableIntStateOf(1) }
@@ -164,6 +190,38 @@ fun YearScreen(
         rows.none { row ->
             row is TableRow.Item && (1..12).any { ledger.cell(row.item.id, BudgetMonth(year, it)).plan != null }
         }
+
+    val density = LocalDensity.current
+    val rowHeight = with(density) { ROW_HEIGHT.toPx() }
+    val latestBase by rememberUpdatedState(baseRows)
+    val haptic = LocalHapticFeedback.current
+    // Held at an edge of the list, the dragged row makes the list scroll under it.
+    val edge = with(density) { SCROLL_EDGE.toPx() }
+    val speed = with(density) { SCROLL_PER_FRAME.toPx() }
+    fun scrollStep(): Float =
+        if (!reorder.dragging) 0f
+        else autoScrollStep(reorder.finger, 0f, listState.layoutInfo.viewportSize.height.toFloat(), edge, speed)
+    val atEdge by remember(reorder) { derivedStateOf { scrollStep() != 0f } }
+    LaunchedEffect(reorder, atEdge) {
+        while (atEdge && reorder.dragging) {
+            withFrameNanos { }
+            // The row stays under the finger: what the list moved is added to its offset.
+            val moved = listState.scrollBy(scrollStep())
+            if (moved != 0f) reorder.scrolled(moved, rowHeight)
+        }
+    }
+    val rowDrag = remember(reorder) {
+        RowDragActions(
+            onStart = { row, y ->
+                val top = listState.layoutInfo.visibleItemsInfo.find { it.key == row.key }?.offset ?: 0
+                reorder.start(latestBase, row.item.categoryId, row.item.id, top + y)
+                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+            },
+            onMove = { dy -> reorder.drag(dy, rowHeight) },
+            onEnd = { reorder.end()?.let(viewModel::reorderItems) },
+            onCancel = reorder::cancel,
+        )
+    }
 
     Column(Modifier.fillMaxSize()) {
         Controls(
@@ -197,12 +255,12 @@ fun YearScreen(
                 across.scrollTo(target.coerceIn(0, max))
             }
 
-            Column(Modifier.fillMaxSize().tableDrag(across, listState, columns.cell)) {
+            Column(Modifier.fillMaxSize().tableDrag(across, listState, columns.cell, paused = { reorder.dragging })) {
                 HeaderRow(ledger, year, across, widths)
                 HorizontalDivider()
                 LazyColumn(Modifier.weight(1f).testTag("year_table"), state = listState) {
                     items(rows, key = { it.key }) { row ->
-                        BodyRow(ledger, row, mode, year, across, widths) { itemId, month ->
+                        BodyRow(ledger, row, mode, year, across, widths, reorder, rowDrag, onEditItem) { itemId, month ->
                             editingItem = itemId
                             editingMonth = month
                         }
@@ -348,12 +406,20 @@ private fun HeadCell(text: String, current: Boolean, width: Dp) {
 }
 
 @Composable
-private fun NameCell(text: String, width: Dp, bold: Boolean = false) {
+private fun NameCell(
+    text: String,
+    width: Dp,
+    bold: Boolean = false,
+    highlight: Boolean = false,
+    modifier: Modifier = Modifier,
+) {
     val edge = MaterialTheme.colorScheme.outlineVariant
+    val ground = if (highlight) MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.surface
     Box(
-        Modifier
+        modifier
             .width(width)
             .fillMaxHeight()
+            .background(ground)
             // A line where the months go under the names.
             .drawBehind {
                 val line = 1.dp.toPx()
@@ -381,6 +447,9 @@ private fun BodyRow(
     year: Int,
     across: ScrollState,
     widths: ColumnWidths,
+    reorder: RowReorder,
+    rowDrag: RowDragActions,
+    onEditItem: (Long) -> Unit,
     onEdit: (Long, Int) -> Unit,
 ) {
     if (row is TableRow.CategoryTitle || row == TableRow.SummaryTitle) {
@@ -407,8 +476,25 @@ private fun BodyRow(
         else -> ""
     }
     val strong = row !is TableRow.Item
-    Row(Modifier.height(ROW_HEIGHT)) {
-        NameCell(name, widths.name, bold = strong)
+    val dragged = row is TableRow.Item && reorder.draggedId == row.item.id
+    val shadow = with(LocalDensity.current) { DRAG_SHADOW.toPx() }
+    val rowModifier = if (dragged) {
+        // Lifted a little, over the rows around it.
+        Modifier.zIndex(1f).graphicsLayer {
+            translationY = reorder.offset
+            shadowElevation = shadow
+        }
+    } else {
+        Modifier
+    }
+    // An item's name opens the item; held, the row can be moved up and down (inside its category).
+    val nameModifier = if (row is TableRow.Item) {
+        Modifier.testTag(nameTag(row.key)).itemName(row, rowDrag) { onEditItem(row.item.id) }
+    } else {
+        Modifier
+    }
+    Row(rowModifier.height(ROW_HEIGHT)) {
+        NameCell(name, widths.name, bold = strong, highlight = dragged, modifier = nameModifier)
         Row(Modifier.horizontalScroll(across)) {
             // Months 1..12, then 0 for the total.
             for (number in (1..12) + 0) {
@@ -481,3 +567,31 @@ private fun ValueCell(
         }
     }
 }
+
+/** What a hand moving a row does, in the pixels of the list. */
+class RowDragActions(
+    val onStart: (TableRow.Item, Float) -> Unit,
+    val onMove: (Float) -> Unit,
+    val onEnd: () -> Unit,
+    val onCancel: () -> Unit,
+)
+
+/**
+ * The name of an item row: a tap opens it, and holding then moving takes the row along. Tapping is
+ * done here and not with a click modifier, which would take the long press for its own; the click
+ * action is kept in the semantics for screen readers.
+ */
+private fun Modifier.itemName(row: TableRow.Item, drag: RowDragActions, onTap: () -> Unit): Modifier = this
+    .semantics { onClick { onTap(); true } }
+    .pointerInput(row.item.id) { detectTapGestures(onTap = { onTap() }) }
+    .pointerInput(row.item.id, drag) {
+        detectDragGesturesAfterLongPress(
+            onDragStart = { start -> drag.onStart(row, start.y) },
+            onDrag = { change, amount ->
+                change.consume()
+                drag.onMove(amount.y)
+            },
+            onDragEnd = { drag.onEnd() },
+            onDragCancel = { drag.onCancel() },
+        )
+    }

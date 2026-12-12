@@ -12,7 +12,9 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -50,8 +52,15 @@ fun snapToColumn(position: Float, column: Int, max: Int): Int =
  * between columns of [column] pixels, so that no figure is left cut in half beside the names.
  */
 @Composable
-fun Modifier.tableDrag(across: ScrollState, down: LazyListState, column: Int): Modifier {
+fun Modifier.tableDrag(
+    across: ScrollState,
+    down: LazyListState,
+    column: Int,
+    /** True while a row is being moved by hand: the table leaves the touch alone. */
+    paused: () -> Boolean = { false },
+): Modifier {
     val scope = rememberCoroutineScope()
+    val pausedNow by rememberUpdatedState(paused)
     val density = LocalDensity.current
     val decay = remember(density) { splineBasedDecay<Float>(density) }
     return pointerInput(across, down, column) {
@@ -74,6 +83,7 @@ fun Modifier.tableDrag(across: ScrollState, down: LazyListState, column: Int): M
                 val event = awaitPointerEvent(PointerEventPass.Initial)
                 val change = event.changes.firstOrNull { it.id == first.id }
                 if (change == null || !change.pressed) break
+                if (!taken && pausedNow()) break
                 var step = change.positionChange()
                 if (!taken) {
                     if (change.isConsumed) break

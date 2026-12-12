@@ -57,6 +57,21 @@ class LedgerTest {
     }
 
     @Test
+    fun theEnteredSumCountsWhatIsNotEnteredAsZeroAndNeverTakesThePlan() {
+        val l = ledger(plans + actual(rent, december, 81_000) + actual(fund, december, 0))
+        // Rent and the saving entered; the card (planned 30,000) and the old insurance are not.
+        assertEquals(81_000L, l.actualSum(l.itemsOf(spend.id), december))
+        assertEquals(81_000L, l.actualSum(l.paidFrom(bank.id), december))
+        assertEquals(0L, l.actualSum(l.paidFrom(other.id), december))
+        assertEquals(0L, l.actualSum(l.itemsOf(pay.id), december))
+        // A month with nothing entered is 0, however much is planned.
+        assertEquals(0L, l.actualSum(l.itemsOf(spend.id), january))
+        assertEquals(0L, l.actualSum(l.itemsOf(spend.id), november))
+        // The plan side is as before.
+        assertEquals(115_000L, l.amounts(l.itemsOf(spend.id), december).plan)
+    }
+
+    @Test
     fun anActualWinsInAnyMonthAndZeroIsAnActual() {
         val l = ledger(plans + actual(rent, november, 81_000) + actual(rent, december, 0) + actual(rent, january, 90_000))
         assertEquals(81_000L, l.cell(rent.id, november).expected)

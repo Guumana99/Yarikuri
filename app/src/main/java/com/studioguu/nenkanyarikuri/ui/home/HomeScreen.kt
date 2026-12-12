@@ -76,7 +76,6 @@ fun HomeScreen(
         // What to move into each account this month comes first.
         if (ledger.accounts.isNotEmpty()) {
             TableHeader(stringResource(R.string.home_by_account))
-            Note(stringResource(R.string.home_expected_note), Modifier.padding(horizontal = 16.dp))
             ledger.accounts.forEach { account ->
                 val paid = ledger.paidFrom(account.id)
                 val amounts = ledger.amounts(paid, month)
@@ -84,7 +83,7 @@ fun HomeScreen(
                     account.name,
                     stringResource(R.string.home_unconfirmed, ledger.unconfirmedCount(paid, month)),
                     amounts.plan,
-                    amounts.expected,
+                    ledger.actualSum(paid, month),
                 )
             }
         }
@@ -92,7 +91,7 @@ fun HomeScreen(
         TableHeader(stringResource(R.string.home_by_category))
         ledger.categories.forEach { category ->
             val amounts = ledger.amounts(ledger.itemsOf(category.id), month)
-            AmountRow(category.name, null, amounts.plan, amounts.expected)
+            AmountRow(category.name, null, amounts.plan, ledger.actualSum(ledger.itemsOf(category.id), month))
         }
 
         if (ledger.cardEnabled) Cards(ledger, month)
@@ -141,7 +140,7 @@ private fun Cards(ledger: Ledger, month: BudgetMonth) {
 private fun TableHeader(title: String) {
     Row(Modifier.fillMaxWidth().padding(end = 16.dp), verticalAlignment = Alignment.Bottom) {
         SectionHeader(title, Modifier.weight(1f))
-        listOf(R.string.home_plan, R.string.home_expected).forEach {
+        listOf(R.string.home_plan, R.string.home_actual).forEach {
             Text(
                 stringResource(it),
                 style = MaterialTheme.typography.bodySmall,
@@ -154,14 +153,14 @@ private fun TableHeader(title: String) {
 }
 
 @Composable
-private fun AmountRow(name: String, note: String?, plan: Long, expected: Long) {
+private fun AmountRow(name: String, note: String?, plan: Long, actual: Long) {
     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text(name, maxLines = 2, overflow = TextOverflow.Ellipsis)
             if (note != null) Note(note)
         }
         Amount(plan)
-        Amount(expected)
+        Amount(actual)
     }
 }
 

@@ -68,7 +68,7 @@ data class LedgerData(
 @HiltViewModel
 class LedgerViewModel @Inject constructor(
     private val settings: SettingsRepository,
-    registry: RegistryRepository,
+    private val registry: RegistryRepository,
     private val amounts: AmountRepository,
 ) : ViewModel() {
     private class Registered(
@@ -116,6 +116,11 @@ class LedgerViewModel @Inject constructor(
 
     fun unconfirm(itemId: Long, month: BudgetMonth) {
         viewModelScope.launch { amounts.unconfirm(itemId, month) }
+    }
+
+    /** [ids] are the items of one category in their new order. */
+    fun reorderItems(ids: List<Long>) {
+        viewModelScope.launch { registry.reorderItems(ids) }
     }
 
     fun copyPlanInto(year: Int) {

@@ -26,8 +26,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -35,8 +33,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -62,7 +58,6 @@ import com.studioguu.nenkanyarikuri.ui.actual.ActualScreen
 import com.studioguu.nenkanyarikuri.ui.ads.AdBanner
 import com.studioguu.nenkanyarikuri.ui.common.NoticeDialog
 import com.studioguu.nenkanyarikuri.ui.common.ScrollingPage
-import com.studioguu.nenkanyarikuri.ui.common.showPlanHint
 import com.studioguu.nenkanyarikuri.ui.compare.CompareScreen
 import com.studioguu.nenkanyarikuri.ui.data.DataEvent
 import com.studioguu.nenkanyarikuri.ui.data.DataViewModel
@@ -85,7 +80,6 @@ import com.studioguu.nenkanyarikuri.ui.support.LicensesScreen
 import com.studioguu.nenkanyarikuri.ui.support.findActivity
 import com.studioguu.nenkanyarikuri.ui.year.NewItem
 import com.studioguu.nenkanyarikuri.ui.year.YearScreen
-import kotlinx.coroutines.launch
 
 private enum class Tab(val route: String, @param:StringRes val label: Int) {
     HOME("home", R.string.tab_home),
@@ -173,13 +167,9 @@ private fun MainScaffold(
     val canRequestAds by AdConsent.canRequestAds.collectAsStateWithLifecycle()
     // The month (yyyyMM) the home screen asks the actual-amounts screen to open at.
     var actualMonth by rememberSaveable { mutableStateOf<Int?>(null) }
-    // Asks the yearly table to show this year's plan.
-    var planRequested by rememberSaveable { mutableStateOf(false) }
     // The item just added from the yearly table, for the table to bring into view.
     var addedCategory by rememberSaveable { mutableStateOf<Long?>(null) }
     var addedName by rememberSaveable { mutableStateOf("") }
-    val snackbar = remember { SnackbarHostState() }
-    val scope = rememberCoroutineScope()
     val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     LaunchedEffect(ledgerViewModel) {
         ledgerViewModel.reviewRequests.collect {
@@ -207,12 +197,6 @@ private fun MainScaffold(
         }
     }
     fun openSettings() = navController.navigate(SETTINGS_ROUTE) { launchSingleTop = true }
-    fun openPlan() {
-        planRequested = true
-        // Whatever lies over the first screen (settings) is closed, not kept for later.
-        navController.popBackStack(navController.graph.findStartDestination().id, inclusive = false)
-        if (navController.currentDestination?.route != Tab.YEAR.route) openTab(Tab.YEAR)
-    }
     val backStackEntry by navController.currentBackStackEntryAsState()
     val route = backStackEntry?.destination?.route
     val currentTab = Tab.entries.firstOrNull { it.route == route }
@@ -263,7 +247,6 @@ private fun MainScaffold(
                 },
             )
         },
-        snackbarHost = { SnackbarHost(snackbar) },
         bottomBar = {
             Column {
                 // The banner sits on the tabs, on the four tab screens only. Kept (hidden) in
@@ -315,8 +298,7 @@ private fun MainScaffold(
                         ledgerViewModel,
                         onOpenSettings = if (landscape) ::openSettings else null,
                         onAddItem = { year -> navController.navigate(itemRoute(0, year)) { launchSingleTop = true } },
-                        planRequested = planRequested,
-                        onPlanRequestTaken = { planRequested = false },
+                        onEditItem = { id -> navController.navigate(itemRoute(id)) { launchSingleTop = true } },
                         reveal = addedCategory?.let { NewItem(it, addedName) },
                         onRevealed = { addedCategory = null },
                     )
@@ -397,8 +379,6 @@ private fun MainScaffold(
                             if (tableYear != null) {
                                 addedCategory = draft.categoryId
                                 addedName = draft.name.trim()
-                            } else {
-                                scope.launch { snackbar.showPlanHint(context, ::openPlan) }
                             }
                         },
                     )

@@ -27,11 +27,10 @@
     <string name="home_back_to_current">今月に戻る</string>
     <string name="home_by_category">カテゴリごと</string>
     <string name="home_by_account">口座ごとの振り分け額</string>
-    <string name="home_expected_note">見込み＝入力した実績＋今月から先のまだの所は計画</string>
     <string name="home_cards">カードの引き落とし予定</string>
     <string name="home_no_cards">カードの項目はありません</string>
     <string name="home_plan">計画</string>
-    <string name="home_expected">見込み</string>
+    <string name="home_actual">実績</string>
     <string name="home_unconfirmed">未確定 %1$d件</string>
     <string name="home_unconfirmed_all">未確定の項目 %1$d件</string>
     <string name="home_enter_actuals">実績を入力</string>
@@ -254,11 +253,11 @@
     <string name="period_summary">%1$s始まり・休みの日は%2$s・%3$s</string>
     <string name="period_summary_calendar">%1$s始まり・休みの日は%2$s</string>
     <string name="period_example">今月は %1$d月分
-（%2$s〜%3$s）</string>
+(%2$s〜%3$s)</string>
     <string name="period_change_note">入力済みの金額は同じ「○月分」のまま、日付の区切りだけが変わります</string>
 
     <!-- Accounts -->
-    <string name="account_note">名前だけを登録します（口座番号などは入れません）。\n給料をどの口座にいくら振り分けるかを出すために使います</string>
+    <string name="account_note">名前だけを登録します（口座番号などは入れません）。\nお金をどの口座にいくら振り分けるかを出すために使います</string>
     <string name="account_note_example">例：メイン口座、生活費口座、貯金口座</string>
     <string name="account_add">口座を追加</string>
     <string name="account_rename">口座の名前を変更</string>
@@ -323,7 +322,7 @@
 
     <!-- First-run setup -->
     <string name="onboarding_title">初回の設定</string>
-    <string name="onboarding_lead">給料をどの口座にいくら振り分けるか、1年の計画と実績を管理します</string>
+    <string name="onboarding_lead">お金をどの口座にいくら振り分けるか、1年の計画と実績を管理します</string>
     <string name="onboarding_income_note">例：給料、ボーナス（月ごとの金額は、あとで年間表に入れます）</string>
     <string name="onboarding_note">あとから設定画面でいつでも変更できます</string>
     <string name="onboarding_step_month">1. 月の区切り</string>
@@ -334,8 +333,6 @@
     <string name="onboarding_later">あとで</string>
     <string name="onboarding_done">ホームへ進む</string>
     <string name="onboarding_to_yearly">計画を入れる</string>
-    <string name="plan_hint_after_add">月ごとの金額は年間表で入れられます</string>
-    <string name="plan_hint_action">計画を入れる</string>
     <string name="year_empty_plan_hint">セルを押すと計画を入れられます</string>
 
     <!-- Support (as in PocketGarden) -->
@@ -380,7 +377,7 @@
 
     <string name="guide_plan">計画を入れる</string>
     <string name="guide_plan_summary">1年の予定の金額を入れます</string>
-    <string name="guide_plan_1">「年間表」で「計画」を選び、金額を入れたい月のセルを押します。初回の設定の最後や、項目を追加したあとの「計画を入れる」からも開けます。</string>
+    <string name="guide_plan_1">「年間表」で「計画」を選び、金額を入れたい月のセルを押します。初回の設定の最後の「計画を入れる」からも開けます。</string>
     <string name="guide_plan_2">金額を入れ、「この月だけ」「この月から12月まで」「12か月すべて」から選んで保存します。</string>
     <string name="guide_plan_3">足りない項目は、年間表の「項目を追加」で足せます。追加の画面の「毎月同じ額」か「月を選んで入れる」で、計画も一緒に入れられます。</string>
     <string name="guide_plan_4">計画がまだない年を開くと「前の年の計画をコピーしますか？」と出ます。「コピーする」で同じ月に入ります。</string>

@@ -12,6 +12,10 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.click
+import com.studioguu.nenkanyarikuri.ui.year.nameTag
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.performTouchInput
@@ -113,9 +117,30 @@ class LedgerScreensTest {
             amounts.setPlan(rent, now, PlanScope.THIS_MONTH, 13_345)
         }
         waitFor("口座ごとの振り分け額")
-        waitFor("見込み＝入力した実績＋今月から先のまだの所は計画")
+        // The columns are the plan and what was entered; the line about the expected sum is gone.
+        waitFor("実績")
+        assertEquals(0, compose.onAllNodesWithText("見込み", substring = true).fetchSemanticsNodes().size)
         waitFor("未確定 1件")
         waitFor("未確定の項目 2件")
+    }
+
+    @Test
+    fun homeShowsOnlyWhatWasEnteredAsTheActualSum() {
+        register()
+        runBlocking {
+            amounts.setPlan(rent, now, PlanScope.THIS_MONTH, 13_345)
+            amounts.setPlan(salary, now, PlanScope.THIS_MONTH, 20_000)
+        }
+        start()
+        waitFor("口座ごとの振り分け額")
+        // Planned and not entered: 13,345 stands in the plan column of the account and of the category only.
+        waitFor("13,345")
+        val plannedOnly = compose.onAllNodesWithText("13,345", substring = true).fetchSemanticsNodes().size
+        runBlocking { amounts.confirm(rent, now, 14_000) }
+        waitFor("14,000")
+        // Entered: 14,000 in the actual column of the account and of the category; the plan stays.
+        assertEquals(plannedOnly, compose.onAllNodesWithText("13,345", substring = true).fetchSemanticsNodes().size)
+        assertEquals(plannedOnly, compose.onAllNodesWithText("14,000", substring = true).fetchSemanticsNodes().size)
     }
 
     @Test
@@ -232,25 +257,76 @@ class LedgerScreensTest {
     }
 
     @Test
-    fun theHintAfterAddingInSettingsOpensThePlanningMode() {
+    fun noHintFollowsAnItemAddedInSettings() {
         register()
         start()
-        openYear()
-        compose.onNodeWithTag(modeTag(TableMode.ACTUAL)).performClick()
-        text("ホーム").performClick()
-        waitFor("カテゴリごと")
         compose.onNodeWithContentDescription("設定").performClick()
         text("項目").performScrollTo().performClick()
         text("項目を追加").performClick()
         compose.onNodeWithTag(ITEM_NAME_TAG).performTextInput("賞与")
         compose.onNodeWithTag(ITEM_SAVE_TAG).performScrollTo().performClick()
-        waitFor("月ごとの金額は年間表で入れられます")
-        text("計画を入れる").performClick()
+        waitFor("賞与")
+        compose.waitForIdle()
+        assertEquals(0, compose.onAllNodesWithText("月ごとの金額は年間表で入れられます").fetchSemanticsNodes().size)
+        assertEquals(0, compose.onAllNodesWithText("計画を入れる").fetchSemanticsNodes().size)
+    }
+
+    @Test
+    fun tappingAnItemNameInTheTableOpensItsEditorInEveryMode() {
+        register()
+        start()
+        openYear()
+        TableMode.entries.forEach { mode ->
+            compose.onNodeWithTag(modeTag(mode)).performSemanticsAction(SemanticsActions.OnClick)
+            compose.onNodeWithTag(nameTag("item:$rent")).performTouchInput { click() }
+            waitFor("項目の変更")
+            compose.onNodeWithContentDescription("戻る").performClick()
+            waitFor("小計")
+        }
+        // A subtotal or a total opens nothing.
+        compose.onAllNodesWithText("小計").onFirst().performTouchInput { click() }
+        compose.waitForIdle()
+        assertEquals(0, compose.onAllNodesWithText("項目の変更").fetchSemanticsNodes().size)
+    }
+
+    @Test
+    fun savingTheEditorBringsTheTableBackWithTheChange() {
+        register()
+        start()
+        openYear()
+        compose.onNodeWithTag(nameTag("item:$rent")).performTouchInput { click() }
+        waitFor("項目の変更")
+        compose.onNodeWithTag(ITEM_NAME_TAG).performTextReplacement("住居費")
+        compose.onNodeWithTag(ITEM_SAVE_TAG).performScrollTo().performClick()
         waitFor("小計")
-        compose.onNodeWithTag(YEAR_ADD_ITEM_TAG).assertExists()
-        // Back to the first screen as before.
-        text("ホーム").performClick()
-        waitFor("カテゴリごと")
+        waitFor("住居費")
+        assertEquals(0, compose.onAllNodesWithText("家賃").fetchSemanticsNodes().size)
+    }
+
+    @Test
+    fun holdingAnItemNameAndDraggingMovesItInsideItsCategoryAndSavesTheOrder() {
+        register()
+        runBlocking {
+            val expense = db.categoryDao().all().first { it.name == "支出" }.id
+            registry.addItem(ItemDraft("食費", expense))
+            registry.addItem(ItemDraft("光熱費", expense))
+        }
+        start()
+        openYear()
+        waitFor("光熱費")
+        val spendOrder = { runBlocking { db.itemDao().all().sortedBy { it.sortOrder }.filter { it.name != "給料" }.map { it.name } } }
+        assertEquals(listOf("家賃", "食費", "光熱費"), spendOrder())
+        // 家賃 is dragged far down: it passes both, but cannot leave its category.
+        compose.onNodeWithTag(nameTag("item:$rent")).performTouchInput {
+            down(center)
+            advanceEventTime(viewConfiguration.longPressTimeoutMillis + 100)
+            repeat(30) { moveBy(Offset(0f, 8f)) }
+            up()
+        }
+        compose.waitForIdle()
+        compose.waitUntil(10_000) { spendOrder() == listOf("食費", "光熱費", "家賃") }
+        // The income item is where it was.
+        runBlocking { assertEquals(0, db.itemDao().all().first { it.name == "給料" }.sortOrder) }
     }
 
     @Test
