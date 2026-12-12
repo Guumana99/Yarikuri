@@ -108,8 +108,8 @@ class ScreensTest {
         assertEquals(0, compose.onAllNodesWithText("給料をどの口座", substring = true).fetchSemanticsNodes().size)
         waitFor("お金をどの口座にいくら振り分けるかを出すために使います")
         // The brackets of the example are half-width.
-        waitFor("月分\n(")
-        assertEquals(0, compose.onAllNodesWithText("月分\n（", substring = true).fetchSemanticsNodes().size)
+        waitFor("月分(")
+        assertEquals(0, compose.onAllNodesWithText("月分（", substring = true).fetchSemanticsNodes().size)
         // Saved directly: a dialog holding a text field never goes idle under Robolectric (a bare
         // AlertDialog with one does the same), so the name dialog has to be tried on a device.
         waitFor("口座を追加")

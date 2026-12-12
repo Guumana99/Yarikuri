@@ -252,8 +252,7 @@
     <string name="naming_end">終わりの月で呼ぶ</string>
     <string name="period_summary">%1$s始まり・休みの日は%2$s・%3$s</string>
     <string name="period_summary_calendar">%1$s始まり・休みの日は%2$s</string>
-    <string name="period_example">今月は %1$d月分
-(%2$s〜%3$s)</string>
+    <string name="period_example">今月は %1$d月分(%2$s〜%3$s)</string>
     <string name="period_change_note">入力済みの金額は同じ「○月分」のまま、日付の区切りだけが変わります</string>
 
     <!-- Accounts -->
