@@ -7,7 +7,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.TextButton
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
@@ -42,6 +44,11 @@ import com.studioguu.nenkanyarikuri.domain.SaveError
 import com.studioguu.nenkanyarikuri.ui.common.ChoiceField
 import com.studioguu.nenkanyarikuri.ui.common.ConfirmDialog
 import com.studioguu.nenkanyarikuri.ui.common.Note
+import com.studioguu.nenkanyarikuri.ui.common.PAGE_PADDING
+import com.studioguu.nenkanyarikuri.ui.common.PrimaryButton
+import com.studioguu.nenkanyarikuri.ui.common.appFieldColors
+import com.studioguu.nenkanyarikuri.ui.theme.AppShapes
+import com.studioguu.nenkanyarikuri.ui.theme.AppTheme
 import com.studioguu.nenkanyarikuri.ui.common.NumberField
 import com.studioguu.nenkanyarikuri.ui.common.RadioRow
 import com.studioguu.nenkanyarikuri.ui.common.SettingRow
@@ -118,8 +125,8 @@ fun ItemEditor(
     val blocker = nameError ?: cardError ?: amountError
 
     Column(
-        Modifier.fillMaxWidth().padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        Modifier.fillMaxWidth().padding(horizontal = PAGE_PADDING, vertical = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         // A name not typed yet is reason enough for the button being off, without a complaint.
         val shownNameError = nameError.takeUnless { it == SaveError.NAME_EMPTY && item == null && name.isEmpty() }
@@ -131,6 +138,9 @@ fun ItemEditor(
             },
             label = { Text(stringResource(R.string.item_name)) },
             singleLine = true,
+            shape = AppShapes.input,
+            colors = appFieldColors(),
+            textStyle = MaterialTheme.typography.bodyLarge,
             isError = shownNameError != null,
             supportingText = shownNameError?.let { { Text(stringResource(it.message())) } },
             modifier = Modifier.fillMaxWidth().testTag(ITEM_NAME_TAG),
@@ -171,6 +181,7 @@ fun ItemEditor(
                     if (canSwitch) R.string.item_card_account_note else R.string.item_card_no_accounts,
                 ),
                 enabled = canSwitch,
+                inset = 0.dp,
                 trailing = {
                     Switch(
                         checked = isCard,
@@ -186,6 +197,7 @@ fun ItemEditor(
             val label = stringResource(R.string.item_active)
             SettingRow(
                 title = label,
+                inset = 0.dp,
                 trailing = {
                     Switch(
                         checked = active,
@@ -195,7 +207,7 @@ fun ItemEditor(
                 },
             )
         } else {
-            Text(stringResource(R.string.plan_title, year))
+            Text(stringResource(R.string.plan_title, year), style = MaterialTheme.typography.titleMedium)
             NumberField(
                 amountText,
                 { amountText = it },
@@ -213,7 +225,8 @@ fun ItemEditor(
         val reason = refused ?: amountError
         if (reason != null) Note(stringResource(reason.message()))
         if (needsMonths) Note(stringResource(R.string.plan_choose_months))
-        Button(
+        PrimaryButton(
+            text = stringResource(R.string.action_save),
             enabled = blocker == null && !needsMonths && !saving,
             onClick = {
                 saving = true
@@ -238,16 +251,17 @@ fun ItemEditor(
                     viewModel.updateItem(item.id, draft, result)
                 }
             },
-            modifier = Modifier.fillMaxWidth().testTag(ITEM_SAVE_TAG),
-        ) { Text(stringResource(R.string.action_save)) }
+            modifier = Modifier.testTag(ITEM_SAVE_TAG),
+        )
 
         if (item != null) {
             val deleteError = Rules.itemDeleteError(item.id in state.itemsWithAmounts)
-            OutlinedButton(
+            TextButton(
                 onClick = { confirmDelete = true },
                 enabled = deleteError == null,
-                modifier = Modifier.fillMaxWidth(),
-            ) { Text(stringResource(R.string.action_delete)) }
+                colors = ButtonDefaults.textButtonColors(contentColor = AppTheme.colors.bad),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+            ) { Text(stringResource(R.string.action_delete), style = MaterialTheme.typography.labelLarge) }
             if (deleteError != null) Note(stringResource(deleteError.message()))
         }
     }
@@ -289,15 +303,19 @@ private fun MonthButtons(chosen: Set<Int>, onToggle: (Int) -> Unit) {
                                 modifier = Modifier.fillMaxWidth(),
                             )
                         },
+                        shape = AppShapes.input,
                         colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = colors.primaryContainer,
-                            selectedLabelColor = colors.onPrimaryContainer,
+                            containerColor = colors.surface,
+                            labelColor = colors.onSurfaceVariant,
+                            selectedContainerColor = colors.primary.copy(alpha = 0.16f),
+                            selectedLabelColor = colors.primary,
                         ),
                         border = FilterChipDefaults.filterChipBorder(
                             enabled = true,
                             selected = selected,
+                            borderColor = colors.outline,
                             selectedBorderColor = colors.primary,
-                            selectedBorderWidth = 2.dp,
+                            selectedBorderWidth = 1.dp,
                         ),
                         modifier = Modifier.weight(1f),
                     )

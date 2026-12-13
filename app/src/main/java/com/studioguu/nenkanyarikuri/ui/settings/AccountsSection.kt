@@ -2,13 +2,10 @@ package com.studioguu.nenkanyarikuri.ui.settings
 
 import android.widget.Toast
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material3.Icon
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -22,12 +19,13 @@ import com.studioguu.nenkanyarikuri.R
 import com.studioguu.nenkanyarikuri.domain.Rules
 import com.studioguu.nenkanyarikuri.ui.common.ConfirmDialog
 import com.studioguu.nenkanyarikuri.ui.common.DeleteButton
-import com.studioguu.nenkanyarikuri.ui.common.EditButton
+import com.studioguu.nenkanyarikuri.ui.common.AddButton
+import com.studioguu.nenkanyarikuri.ui.common.FaceRow
+import com.studioguu.nenkanyarikuri.ui.common.PAGE_PADDING
 import com.studioguu.nenkanyarikuri.ui.common.NameDialog
 import com.studioguu.nenkanyarikuri.ui.common.NoticeDialog
 import com.studioguu.nenkanyarikuri.ui.common.Note
 import com.studioguu.nenkanyarikuri.ui.common.ReorderableColumn
-import com.studioguu.nenkanyarikuri.ui.common.SettingRow
 import com.studioguu.nenkanyarikuri.ui.common.message
 
 private const val NONE = -1L
@@ -41,34 +39,38 @@ fun AccountsSection(state: SettingsUiState, viewModel: SettingsViewModel) {
     var deleting by rememberSaveable { mutableStateOf(NONE) }
 
     Column(Modifier.fillMaxWidth()) {
-        Note(stringResource(R.string.account_note), Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
-        Note(stringResource(R.string.account_note_example), Modifier.padding(horizontal = 16.dp))
+        Note(stringResource(R.string.account_note), Modifier.padding(horizontal = PAGE_PADDING, vertical = 4.dp))
+        Note(stringResource(R.string.account_note_example), Modifier.padding(horizontal = PAGE_PADDING))
         if (state.accounts.isEmpty()) {
-            Note(stringResource(R.string.account_empty), Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+            Note(stringResource(R.string.account_empty), Modifier.padding(horizontal = PAGE_PADDING, vertical = 8.dp))
         }
-        ReorderableColumn(state.accounts, id = { it.id }, onReorder = viewModel::reorderAccounts) { account ->
-            SettingRow(
+        Spacer(Modifier.height(8.dp))
+        ReorderableColumn(
+            state.accounts,
+            id = { it.id },
+            onReorder = viewModel::reorderAccounts,
+            onTap = { editing = it.id },
+        ) { account ->
+            FaceRow(
                 title = account.name,
+                name = account.name,
                 summary = stringResource(R.string.account_linked, state.items.count { it.accountId == account.id }),
-                trailing = {
-                    EditButton(account.name) { editing = account.id }
-                    DeleteButton(account.name) { deleting = account.id }
-                },
+                onEdit = { editing = account.id },
+                rowClickable = false,
+                trailing = { DeleteButton(account.name) { deleting = account.id } },
             )
         }
         if (state.accounts.size > 1) {
-            Note(stringResource(R.string.reorder_hint), Modifier.padding(horizontal = 16.dp))
+            Note(stringResource(R.string.reorder_hint), Modifier.padding(horizontal = PAGE_PADDING))
         }
         val canAdd = Rules.canAddAccount(state.accounts.size)
-        OutlinedButton(
+        AddButton(
+            stringResource(R.string.account_add),
             onClick = { editing = NEW },
             enabled = canAdd,
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-        ) {
-            Icon(Icons.Filled.Add, contentDescription = null)
-            Text(stringResource(R.string.account_add))
-        }
-        if (!canAdd) Note(stringResource(R.string.account_limit), Modifier.padding(horizontal = 16.dp))
+            modifier = Modifier.padding(horizontal = PAGE_PADDING, vertical = 8.dp),
+        )
+        if (!canAdd) Note(stringResource(R.string.account_limit), Modifier.padding(horizontal = PAGE_PADDING))
     }
 
     val edited = state.accounts.find { it.id == editing }

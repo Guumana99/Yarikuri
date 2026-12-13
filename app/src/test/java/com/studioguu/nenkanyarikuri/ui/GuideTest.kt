@@ -71,8 +71,9 @@ class GuideTest {
     @Test
     fun theFirstSetupLeadsToTheGuideAndBack() {
         start()
-        waitFor("使い方を見る")
-        compose.onNodeWithText("使い方を見る").performClick()
+        // The way in is the text button at the top of the first setup.
+        waitFor("使い方")
+        compose.onNodeWithText("使い方").performClick()
         waitFor("1. このアプリの考え方")
         back()
         waitFor("初回の設定")

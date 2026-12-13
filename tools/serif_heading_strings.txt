@@ -1,0 +1,18 @@
+# Names of the strings in app/src/main/res/values/strings.xml that are drawn as a screen heading
+# (Noto Serif JP). tools/make_fonts.py makes the serif subset from them; FontSubsetTest checks it.
+onboarding_title
+tab_year
+tab_actual
+tab_compare
+settings_title
+home_month
+item_add_title
+item_edit_title
+actual_add_title
+import_title
+guide_title
+menu_period
+menu_accounts
+menu_categories
+menu_items
+menu_licenses

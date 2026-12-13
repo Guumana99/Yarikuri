@@ -10,6 +10,7 @@ import com.studioguu.nenkanyarikuri.data.ads.AdConsent
 import com.studioguu.nenkanyarikuri.data.transfer.ExportFiles
 import com.studioguu.nenkanyarikuri.ui.AppRoot
 import com.studioguu.nenkanyarikuri.ui.AppViewModel
+import com.studioguu.nenkanyarikuri.ui.theme.AccentSwitch
 import com.studioguu.nenkanyarikuri.ui.theme.YarikuriTheme
 import dagger.hilt.android.AndroidEntryPoint
 
@@ -36,6 +37,8 @@ class MainActivity : ComponentActivity() {
             debugEea = BuildConfig.DEBUG && intent.getBooleanExtra("ump_eea", false),
             reset = BuildConfig.DEBUG && intent.getBooleanExtra("ump_reset", false),
         )
+        // Debug builds: the accent colour can be switched (--es accent indigo); release has no switch.
+        AccentSwitch.readIntent(intent)
         enableEdgeToEdge()
         setContent {
             YarikuriTheme {

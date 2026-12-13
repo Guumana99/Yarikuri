@@ -3,6 +3,17 @@ package com.studioguu.nenkanyarikuri.ui.actual
 import com.studioguu.nenkanyarikuri.domain.CategoryType
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
+import androidx.compose.material3.CheckboxDefaults
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.text.font.FontWeight
+import com.studioguu.nenkanyarikuri.ui.common.AddButton
+import com.studioguu.nenkanyarikuri.ui.common.PAGE_PADDING
+import com.studioguu.nenkanyarikuri.ui.common.PrimaryButton
+import com.studioguu.nenkanyarikuri.ui.common.QuietButton
+import com.studioguu.nenkanyarikuri.ui.common.ScreenTitle
+import com.studioguu.nenkanyarikuri.ui.common.SmallHeading
+import com.studioguu.nenkanyarikuri.ui.theme.AppTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -117,11 +128,11 @@ fun ActualScreen(
         val close = { adding = false }
         BackHandler(onBack = close)
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-            Row(Modifier.padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.padding(horizontal = 8.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = close) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back))
+                    Icon(ImageVector.vectorResource(R.drawable.ic_arrow_back), stringResource(R.string.back))
                 }
-                Text(stringResource(R.string.actual_add_title), style = MaterialTheme.typography.titleLarge)
+                ScreenTitle(stringResource(R.string.actual_add_title))
             }
             ItemEditor(
                 state = settingsState,
@@ -153,17 +164,20 @@ fun ActualScreen(
             Column {
                 MonthStepper(ledger.period, month, onPrevious = { if (month.canMove(-1)) offset-- }, onNext = { if (month.canMove(1)) offset++ })
                 if (offset != 0) {
-                    TextButton(onClick = { offset = 0 }, modifier = Modifier.align(Alignment.CenterHorizontally)) {
-                        Text(stringResource(R.string.home_back_to_current))
-                    }
+                    QuietButton(
+                        stringResource(R.string.home_back_to_current),
+                        onClick = { offset = 0 },
+                        modifier = Modifier.align(Alignment.CenterHorizontally),
+                    )
                 }
-                Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Column(Modifier.padding(horizontal = PAGE_PADDING, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(stringResource(R.string.actual_remaining, remaining.size), style = MaterialTheme.typography.titleMedium)
-                    Button(
+                    PrimaryButton(
+                        stringResource(R.string.actual_confirm_all),
                         onClick = { askingAll = true },
                         enabled = remaining.isNotEmpty(),
-                        modifier = Modifier.fillMaxWidth().testTag(CONFIRM_ALL_TAG),
-                    ) { Text(stringResource(R.string.actual_confirm_all)) }
+                        modifier = Modifier.testTag(CONFIRM_ALL_TAG),
+                    )
                     if (remaining.isEmpty()) Note(stringResource(R.string.actual_nothing_left))
                 }
             }
@@ -172,8 +186,9 @@ fun ActualScreen(
             val shown = ledger.shownItemsOf(category.id)
             item(key = "category:${category.id}") {
                 Column {
-                    SectionHeader(category.name)
-                    if (shown.isEmpty()) Note(stringResource(R.string.item_none), Modifier.padding(horizontal = 16.dp))
+                    SmallHeading(category.name, Modifier.padding(top = 16.dp))
+                    HorizontalDivider(Modifier.padding(horizontal = PAGE_PADDING), color = AppTheme.colors.line)
+                    if (shown.isEmpty()) Note(stringResource(R.string.item_none), Modifier.padding(horizontal = PAGE_PADDING, vertical = 8.dp))
                 }
             }
             items(shown, key = { "item:${it.id}" }) { item ->
@@ -191,14 +206,15 @@ fun ActualScreen(
                         }
                     },
                 )
-                HorizontalDivider()
+                HorizontalDivider(Modifier.padding(horizontal = PAGE_PADDING), color = AppTheme.colors.hairline)
             }
         }
         item(key = "add") {
-            OutlinedButton(onClick = { adding = true }, modifier = Modifier.fillMaxWidth().padding(16.dp)) {
-                Icon(Icons.Filled.Add, contentDescription = null)
-                Text(stringResource(R.string.actual_add_unplanned))
-            }
+            AddButton(
+                stringResource(R.string.actual_add_unplanned),
+                onClick = { adding = true },
+                modifier = Modifier.padding(horizontal = PAGE_PADDING, vertical = 24.dp),
+            )
         }
     }
 
@@ -234,23 +250,28 @@ fun ActualScreen(
 @Composable
 private fun ActualRow(item: LedgerItem, cell: Cell, onOpen: () -> Unit, onCheck: (Boolean) -> Unit) {
     val check = stringResource(R.string.actual_check, item.name)
-    Row(Modifier.fillMaxWidth().heightIn(min = 64.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(start = 16.dp), verticalAlignment = Alignment.CenterVertically) {
         Checkbox(
             checked = cell.isConfirmed,
             onCheckedChange = onCheck,
-            modifier = Modifier.padding(start = 4.dp).semantics { contentDescription = check },
+            colors = CheckboxDefaults.colors(
+                checkedColor = AppTheme.colors.accent,
+                checkmarkColor = AppTheme.colors.onAccent,
+                uncheckedColor = AppTheme.colors.inputBorder,
+            ),
+            modifier = Modifier.semantics { contentDescription = check },
         )
         Row(
             Modifier
                 .weight(1f)
                 .clickable(onClick = onOpen)
                 .testTag(actualRowTag(item.id))
-                .padding(top = 10.dp, bottom = 10.dp, end = 16.dp, start = 4.dp),
+                .padding(top = 10.dp, bottom = 10.dp, end = PAGE_PADDING, start = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Column(Modifier.weight(1f)) {
-                Text(item.name, style = MaterialTheme.typography.bodyLarge)
+                Text(item.name, style = MaterialTheme.typography.bodyLarge, color = AppTheme.colors.text)
                 Note(
                     cell.plan?.let { stringResource(R.string.actual_plan, formatYen(it)) }
                         ?: stringResource(R.string.actual_no_plan),
@@ -260,7 +281,8 @@ private fun ActualRow(item: LedgerItem, cell: Cell, onOpen: () -> Unit, onCheck:
                 // Not confirmed yet: the plan, faint, in the place of the amount to come.
                 Text(
                     (cell.actual ?: cell.plan)?.let(::formatYen) ?: stringResource(R.string.none_mark),
-                    style = MaterialTheme.typography.titleMedium,
+                    style = AppTheme.text.amount.copy(fontWeight = FontWeight.Medium),
+                    color = AppTheme.colors.text,
                     textAlign = TextAlign.End,
                     maxLines = 1,
                     modifier = if (cell.isConfirmed) Modifier else Modifier.alpha(DISABLED_ALPHA),

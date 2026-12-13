@@ -25,8 +25,22 @@ object OssLicenses {
             OssLicense(line.substring(space + 1).trim(), String(licenses, offset, length, Charsets.UTF_8).trim())
         }.distinctBy { it.name }.sortedBy { it.name.lowercase() }.toList()
 
-    /** The generated list of this build; empty when the files are missing. */
-    fun load(context: Context): List<OssLicense> = runCatching {
+    /** The fonts that come with the app (SIL Open Font License); the plugin does not know them. */
+    fun fonts(context: Context): List<OssLicense> {
+        val licence = runCatching {
+            context.resources.openRawResource(R.raw.ofl_license).use { it.readBytes().toString(Charsets.UTF_8) }
+        }.getOrDefault("")
+        return listOf(
+            OssLicense("Inter", "Copyright 2016 The Inter Project Authors (https://github.com/rsms/inter)\n\n$licence"),
+            OssLicense("Noto Serif JP", "(c) 2017-2024 Adobe (http://www.adobe.com/).\n\n$licence"),
+        )
+    }
+
+    /** The generated list of this build with the fonts; the fonts alone when the files are missing. */
+    fun load(context: Context): List<OssLicense> = (loadGenerated(context) + fonts(context))
+        .distinctBy { it.name }.sortedBy { it.name.lowercase() }
+
+    private fun loadGenerated(context: Context): List<OssLicense> = runCatching {
         val metadata = context.resources.openRawResource(R.raw.third_party_license_metadata)
             .use { it.readBytes().toString(Charsets.UTF_8) }
         val licenses = context.resources.openRawResource(R.raw.third_party_licenses).use { it.readBytes() }

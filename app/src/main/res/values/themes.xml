@@ -1,15 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.Yarikuri" parent="android:Theme.Material.Light.NoActionBar" />
+    <style name="Theme.Yarikuri" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/app_ground</item>
+    </style>
 
     <!--
       The splash screen, for every Android version (core-splashscreen): from Android 12 it is the
-      system's own splash kept on screen, so there is never a second one. Icon and colour are
-      temporary, the app icon's.
+      system's own splash kept on screen, so there is never a second one. The icon is temporary, the app icon's;
+      the background is the design's ground colour.
     -->
     <style name="Theme.Yarikuri.Splash" parent="Theme.SplashScreen">
-        <item name="windowSplashScreenBackground">@color/ic_launcher_background</item>
+        <item name="windowSplashScreenBackground">@color/app_ground</item>
         <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
+        <!-- The temporary icon is white: it keeps its own green disc on the ground colour. -->
+        <item name="windowSplashScreenIconBackgroundColor">@color/ic_launcher_background</item>
         <item name="postSplashScreenTheme">@style/Theme.Yarikuri</item>
     </style>
 </resources>

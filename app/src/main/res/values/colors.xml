@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="ic_launcher_background">#2E6B4F</color>
+    <!-- The ground colour of the design (docs/デザイン.md), for what is drawn before Compose: the splash and the window. -->
+    <color name="app_ground">#FAF8F3</color>
 </resources>

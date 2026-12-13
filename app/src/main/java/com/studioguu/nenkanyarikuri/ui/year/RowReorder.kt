@@ -38,6 +38,19 @@ fun settleRowDrag(ids: List<Long>, id: Long, offset: Float, rowHeight: Float): R
 fun categoryItemIds(rows: List<TableRow>, categoryId: Long): List<Long> =
     rows.filterIsInstance<TableRow.Item>().filter { it.item.categoryId == categoryId }.map { it.item.id }
 
+/**
+ * The ids of [categoryId]'s items once [id] has moved one place by [by] (-1 up, 1 down), inside its
+ * category only; null where it cannot move (it is at that end). This is what "move up / down" of
+ * screen readers does: the same order the drag leaves.
+ */
+fun movedOneStep(rows: List<TableRow>, categoryId: Long, id: Long, by: Int): List<Long>? {
+    val ids = categoryItemIds(rows, categoryId)
+    val at = ids.indexOf(id)
+    val to = at + by
+    if (at < 0 || to !in ids.indices) return null
+    return Rules.move(ids, at, to)
+}
+
 /** [rows] with the item rows of [categoryId] put in the order of [ids]; every other row stays. */
 fun withItemOrder(rows: List<TableRow>, categoryId: Long, ids: List<Long>): List<TableRow> {
     val items = rows.filterIsInstance<TableRow.Item>().filter { it.item.categoryId == categoryId }

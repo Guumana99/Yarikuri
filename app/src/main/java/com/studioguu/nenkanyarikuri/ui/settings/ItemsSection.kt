@@ -22,7 +22,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.studioguu.nenkanyarikuri.R
 import com.studioguu.nenkanyarikuri.data.local.ItemEntity
-import com.studioguu.nenkanyarikuri.ui.common.EditButton
+import com.studioguu.nenkanyarikuri.ui.common.AddButton
+import com.studioguu.nenkanyarikuri.ui.common.FaceRow
+import com.studioguu.nenkanyarikuri.ui.common.PAGE_PADDING
+import com.studioguu.nenkanyarikuri.ui.common.SmallHeading
 import com.studioguu.nenkanyarikuri.ui.common.Note
 import com.studioguu.nenkanyarikuri.ui.common.ReorderableColumn
 import com.studioguu.nenkanyarikuri.ui.common.SectionHeader
@@ -37,10 +40,11 @@ fun ItemsSection(state: SettingsUiState, viewModel: SettingsViewModel, onAdd: ()
     val cardEnabled = state.settings.cardEnabled
 
     Column(Modifier.fillMaxWidth()) {
-        Button(onClick = onAdd, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
-            Icon(Icons.Filled.Add, contentDescription = null)
-            Text(stringResource(R.string.item_add))
-        }
+        AddButton(
+            stringResource(R.string.item_add),
+            onClick = onAdd,
+            modifier = Modifier.padding(horizontal = PAGE_PADDING, vertical = 8.dp),
+        )
         val inactiveLabel = stringResource(R.string.item_show_inactive)
         SettingRow(
             title = inactiveLabel,
@@ -54,33 +58,35 @@ fun ItemsSection(state: SettingsUiState, viewModel: SettingsViewModel, onAdd: ()
         )
         val hiddenCards = if (cardEnabled) 0 else state.items.count { it.isCard }
         if (hiddenCards > 0) {
-            Note(stringResource(R.string.item_cards_hidden, hiddenCards), Modifier.padding(horizontal = 16.dp))
+            Note(stringResource(R.string.item_cards_hidden, hiddenCards), Modifier.padding(horizontal = PAGE_PADDING))
         }
         state.categories.forEach { category ->
-            SectionHeader(category.name)
+            SmallHeading(category.name, Modifier.padding(top = 12.dp))
             val shown = state.itemsIn(category.id)
                 .filter { (showInactive || it.isActive) && (cardEnabled || !it.isCard) }
-            if (shown.isEmpty()) Note(stringResource(R.string.item_none), Modifier.padding(horizontal = 16.dp))
-            ReorderableColumn(shown, id = { it.id }, onReorder = viewModel::reorderItems) { item ->
-                ItemRow(state, item, onEdit)
+            if (shown.isEmpty()) Note(stringResource(R.string.item_none), Modifier.padding(horizontal = PAGE_PADDING))
+            ReorderableColumn(shown, id = { it.id }, onReorder = viewModel::reorderItems, onTap = { onEdit(it.id) }) { item ->
+                ItemRow(state, item, onEdit, rowClickable = false)
             }
         }
-        Note(stringResource(R.string.reorder_hint), Modifier.padding(16.dp))
+        Note(stringResource(R.string.reorder_hint), Modifier.padding(PAGE_PADDING))
     }
 }
 
 @Composable
-fun ItemRow(state: SettingsUiState, item: ItemEntity, onEdit: (Long) -> Unit) {
+fun ItemRow(state: SettingsUiState, item: ItemEntity, onEdit: (Long) -> Unit, rowClickable: Boolean = true) {
     val parts = listOfNotNull(
         state.accounts.find { it.id == item.accountId }?.name,
         stringResource(R.string.item_card).takeIf { item.isCard && state.settings.cardEnabled },
         stringResource(R.string.item_inactive).takeUnless { item.isActive },
     )
-    SettingRow(
+    FaceRow(
         title = item.name,
+        name = item.name,
         summary = parts.joinToString("・").ifEmpty { null },
         // Faint, but still open to editing: that is how it is put back into use.
         modifier = if (item.isActive) Modifier else Modifier.alpha(INACTIVE_ALPHA),
-        trailing = { EditButton(item.name) { onEdit(item.id) } },
+        onEdit = { onEdit(item.id) },
+        rowClickable = rowClickable,
     )
 }

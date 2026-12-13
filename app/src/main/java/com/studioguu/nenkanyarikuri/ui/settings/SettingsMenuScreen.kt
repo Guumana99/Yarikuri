@@ -6,6 +6,7 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -37,7 +38,10 @@ import com.studioguu.nenkanyarikuri.domain.csv.CsvForm
 import com.studioguu.nenkanyarikuri.ui.common.ConfirmDialog
 import com.studioguu.nenkanyarikuri.ui.common.Note
 import com.studioguu.nenkanyarikuri.ui.common.NumberField
+import com.studioguu.nenkanyarikuri.ui.common.SectionBreak
 import com.studioguu.nenkanyarikuri.ui.common.SectionHeader
+import com.studioguu.nenkanyarikuri.ui.common.Chevron
+import com.studioguu.nenkanyarikuri.ui.common.PAGE_PADDING
 import com.studioguu.nenkanyarikuri.ui.common.SettingRow
 import com.studioguu.nenkanyarikuri.ui.data.CSV_MIME_TYPES
 import com.studioguu.nenkanyarikuri.ui.data.CSV_TYPE
@@ -117,12 +121,13 @@ fun SettingsMenuScreen(
         summary = summary,
         onClick = onClick,
         trailing = opensScreen?.let {
-            { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null) }
+            { Chevron() }
         },
     )
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        SettingsMenu.forEach { group ->
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = 8.dp, bottom = 24.dp)) {
+        SettingsMenu.forEachIndexed { groupIndex, group ->
+            if (groupIndex > 0) SectionBreak()
             SectionHeader(stringResource(group.title))
             group.entries.forEach { entry ->
                 // Only where the consent form applies is there an answer to change.
@@ -145,7 +150,7 @@ fun SettingsMenuScreen(
                         )
                         Note(
                             stringResource(R.string.menu_card_note),
-                            Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
+                            Modifier.padding(start = PAGE_PADDING, end = PAGE_PADDING, bottom = 8.dp, top = 4.dp),
                         )
                     }
                     SettingsEntry.THRESHOLD -> Row(
@@ -200,7 +205,6 @@ fun SettingsMenuScreen(
                     SettingsEntry.VERSION -> Row(R.string.menu_version, BuildConfig.VERSION_NAME)
                 }
             }
-            HorizontalDivider()
         }
     }
 

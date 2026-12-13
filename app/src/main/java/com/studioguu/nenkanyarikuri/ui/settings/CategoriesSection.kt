@@ -25,7 +25,9 @@ import com.studioguu.nenkanyarikuri.data.local.CategoryEntity
 import com.studioguu.nenkanyarikuri.domain.Rules
 import com.studioguu.nenkanyarikuri.ui.common.ConfirmDialog
 import com.studioguu.nenkanyarikuri.ui.common.DeleteButton
-import com.studioguu.nenkanyarikuri.ui.common.EditButton
+import com.studioguu.nenkanyarikuri.ui.common.AddButton
+import com.studioguu.nenkanyarikuri.ui.common.FaceRow
+import com.studioguu.nenkanyarikuri.ui.common.PAGE_PADDING
 import com.studioguu.nenkanyarikuri.ui.common.NameDialog
 import com.studioguu.nenkanyarikuri.ui.common.Note
 import com.studioguu.nenkanyarikuri.ui.common.RadioRow
@@ -53,27 +55,30 @@ fun CategoriesSection(state: SettingsUiState, viewModel: SettingsViewModel) {
     var deleting by rememberSaveable { mutableStateOf(NONE) }
 
     Column(Modifier.fillMaxWidth()) {
-        ReorderableColumn(state.categories, id = { it.id }, onReorder = viewModel::reorderCategories) { category ->
+        ReorderableColumn(
+            state.categories,
+            id = { it.id },
+            onReorder = viewModel::reorderCategories,
+            onTap = { editing = it.id },
+        ) { category ->
             val count = state.itemsIn(category.id).size
             val deleteError = Rules.categoryDeleteError(count, category.isIncome, state.incomeCategories.size)
-            SettingRow(
+            FaceRow(
                 title = category.name,
+                name = category.name,
                 summary = stringResource(R.string.category_detail, typeText(category.type), count),
                 note = deleteError?.let { stringResource(it.message()) },
-                trailing = {
-                    EditButton(category.name) { editing = category.id }
-                    DeleteButton(category.name, enabled = deleteError == null) { deleting = category.id }
-                },
+                onEdit = { editing = category.id },
+                rowClickable = false,
+                trailing = { DeleteButton(category.name, enabled = deleteError == null) { deleting = category.id } },
             )
         }
-        Note(stringResource(R.string.reorder_hint), Modifier.padding(horizontal = 16.dp))
-        OutlinedButton(
+        Note(stringResource(R.string.reorder_hint), Modifier.padding(horizontal = PAGE_PADDING))
+        AddButton(
+            stringResource(R.string.category_add),
             onClick = { editing = NEW },
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-        ) {
-            Icon(Icons.Filled.Add, contentDescription = null)
-            Text(stringResource(R.string.category_add))
-        }
+            modifier = Modifier.padding(horizontal = PAGE_PADDING, vertical = 8.dp),
+        )
     }
 
     val edited = state.categories.find { it.id == editing }

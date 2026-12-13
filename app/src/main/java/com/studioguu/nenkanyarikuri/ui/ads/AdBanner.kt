@@ -2,6 +2,9 @@ package com.studioguu.nenkanyarikuri.ui.ads
 
 import android.view.View
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.HorizontalDivider
+import com.studioguu.nenkanyarikuri.ui.theme.AppTheme
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
@@ -92,9 +95,13 @@ fun AdBanner(visible: Boolean, modifier: Modifier = Modifier) {
             }
         }
         // A gap above the banner, only while it shows, so that the button over it is not hit by mistake.
-        AndroidView(
-            factory = { adView },
-            modifier = Modifier.fillMaxWidth().padding(top = if (shown) AD_GAP else 0.dp),
-        )
+        // The line over the band, in the line colour, while it shows.
+        Column {
+            if (shown) HorizontalDivider(color = AppTheme.colors.line)
+            AndroidView(
+                factory = { adView },
+                modifier = Modifier.fillMaxWidth().padding(top = if (shown) AD_GAP else 0.dp),
+            )
+        }
     }
 }

@@ -16,12 +16,15 @@
     <string name="action_edit">変更</string>
     <string name="action_move_up">上へ</string>
     <string name="action_move_down">下へ</string>
+    <!-- Offered to screen readers on an item's name in the yearly table. -->
+    <string name="year_move_up">上へ移動</string>
+    <string name="year_move_down">下へ移動</string>
     <string name="reorder_hint">長押しして動かすと並び替えられます</string>
     <string name="label_with_name">%1$s：%2$s</string>
 
     <!-- Home -->
     <string name="home_month">%1$d月分</string>
-    <string name="home_period">%1$d年・%2$s〜%3$s</string>
+    <string name="home_period">%1$d · %2$s〜%3$s</string>
     <string name="home_previous">前の月</string>
     <string name="home_next">次の月</string>
     <string name="home_back_to_current">今月に戻る</string>
@@ -95,7 +98,7 @@
     <string name="compare_difference">差額</string>
     <string name="compare_percent">割合</string>
     <string name="not_entered">未入力</string>
-    <string name="none_mark">−</string>
+    <string name="none_mark">—</string>
 
     <!-- Settings menu -->
     <string name="settings_title">設定</string>
@@ -241,9 +244,11 @@
     <string name="start_day_note">その月にない日は、その月の最後の日になります</string>
     <string name="shift_label">休みの日の扱い</string>
     <string name="shift_note">休みの日は、土日・祝日・12/31〜1/3 です</string>
-    <string name="shift_none_note">開始日が土日祝でも、その日から</string>
-    <string name="shift_previous_note">土日祝なら、前の平日に早める</string>
-    <string name="shift_next_note">土日祝なら、次の平日に遅らせる</string>
+    <!-- %1$s: what the chosen holiday handling does; %2$s: what a day off is -->
+    <string name="shift_explained">%1$s。%2$s</string>
+    <string name="shift_none_note">開始日が土日祝でも、その日から始めます</string>
+    <string name="shift_previous_note">開始日が土日祝なら、前の営業日に早めて始めます</string>
+    <string name="shift_next_note">開始日が土日祝なら、次の営業日に遅らせて始めます</string>
     <string name="shift_none">そのまま</string>
     <string name="shift_previous">前の営業日</string>
     <string name="shift_next">次の営業日</string>
@@ -324,9 +329,9 @@
     <string name="onboarding_lead">お金をどの口座にいくら振り分けるか、1年の計画と実績を管理します</string>
     <string name="onboarding_income_note">例：給料、ボーナス（月ごとの金額は、あとで年間表に入れます）</string>
     <string name="onboarding_note">あとから設定画面でいつでも変更できます</string>
-    <string name="onboarding_step_month">1. 月の区切り</string>
-    <string name="onboarding_step_account">2. 口座の登録</string>
-    <string name="onboarding_step_income">3. 収入の登録</string>
+    <string name="onboarding_step_month">月の区切り</string>
+    <string name="onboarding_step_account">口座の登録</string>
+    <string name="onboarding_step_income">収入の登録</string>
     <string name="onboarding_add_income">収入を追加</string>
     <string name="onboarding_no_income">収入はまだありません</string>
     <string name="onboarding_later">あとで</string>

@@ -5,9 +5,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.vectorResource
+import com.studioguu.nenkanyarikuri.ui.theme.AppTheme
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -60,16 +60,25 @@ fun Stepper(
     canPrevious: Boolean = true,
     canNext: Boolean = true,
 ) {
-    Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+    val colors = AppTheme.colors
+    Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
         IconButton(onClick = onPrevious, enabled = canPrevious) {
-            Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, previousLabel)
+            Icon(
+                ImageVector.vectorResource(R.drawable.ic_chevron_left),
+                previousLabel,
+                tint = if (canPrevious) colors.textSub else colors.textNone,
+            )
         }
         Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(title, style = MaterialTheme.typography.headlineSmall)
-            if (note != null) Note(note)
+            Text(title, style = MaterialTheme.typography.headlineMedium, color = colors.text)
+            if (note != null) Text(note, style = AppTheme.text.figureNote)
         }
         IconButton(onClick = onNext, enabled = canNext) {
-            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, nextLabel)
+            Icon(
+                ImageVector.vectorResource(R.drawable.ic_chevron_right),
+                nextLabel,
+                tint = if (canNext) colors.textSub else colors.textNone,
+            )
         }
     }
 }

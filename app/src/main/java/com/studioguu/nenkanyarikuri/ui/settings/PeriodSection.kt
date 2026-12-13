@@ -23,7 +23,8 @@ import com.studioguu.nenkanyarikuri.domain.MonthPeriod
 import com.studioguu.nenkanyarikuri.domain.MonthRule
 import com.studioguu.nenkanyarikuri.ui.common.ChoiceField
 import com.studioguu.nenkanyarikuri.ui.common.Note
-import com.studioguu.nenkanyarikuri.ui.common.RadioRow
+import com.studioguu.nenkanyarikuri.ui.common.PAGE_PADDING
+import com.studioguu.nenkanyarikuri.ui.common.SegmentedChoice
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
@@ -67,11 +68,25 @@ fun periodSummary(rule: MonthRule): String {
     else stringResource(R.string.period_summary, day, shift, namingText(rule.naming))
 }
 
-/** Choosing how months are cut; also the first step of the first-run setup. */
+/** The test tag of a holiday-shift choice. */
+fun shiftTag(shift: HolidayShift) = "shift:$shift"
+
+/** The test tag of a naming choice. */
+fun namingTag(naming: MonthNaming) = "naming:$naming"
+
+/**
+ * Choosing how months are cut; also the first step of the first-run setup, which leaves out the note
+ * about amounts already entered ([showChangeNote]).
+ */
 @Composable
-fun PeriodSection(rule: MonthRule, onChange: (MonthRule) -> Unit, today: LocalDate = LocalDate.now()) {
+fun PeriodSection(
+    rule: MonthRule,
+    onChange: (MonthRule) -> Unit,
+    today: LocalDate = LocalDate.now(),
+    showChangeNote: Boolean = true,
+) {
     Column(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+        Modifier.fillMaxWidth().padding(horizontal = PAGE_PADDING, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         val (month, range) = remember(rule, today) {
@@ -102,22 +117,40 @@ fun PeriodSection(rule: MonthRule, onChange: (MonthRule) -> Unit, today: LocalDa
             },
         )
         Note(stringResource(R.string.start_day_note))
-        Text(stringResource(R.string.shift_label), Modifier.padding(top = 12.dp))
-        HolidayShift.entries.forEach { shift ->
-            RadioRow(shiftText(shift), selected = rule.holidayShift == shift, description = shiftNote(shift)) {
-                onChange(rule.copy(holidayShift = shift))
-            }
-        }
-        Note(stringResource(R.string.shift_note))
+        Text(
+            stringResource(R.string.shift_label),
+            style = MaterialTheme.typography.bodyLarge,
+            modifier = Modifier.padding(top = 16.dp, bottom = 4.dp),
+        )
+        SegmentedChoice(
+            choices = HolidayShift.entries,
+            selected = rule.holidayShift,
+            label = { shiftText(it) },
+            onSelect = { onChange(rule.copy(holidayShift = it)) },
+            modifier = Modifier.fillMaxWidth(),
+            tag = ::shiftTag,
+        )
+        // Only the chosen one is explained, with what a day off is.
+        Note(
+            stringResource(R.string.shift_explained, shiftNote(rule.holidayShift), stringResource(R.string.shift_note)),
+            Modifier.padding(top = 4.dp),
+        )
         if (!rule.isCalendarMonth) {
-            Text(stringResource(R.string.naming_label), Modifier.padding(top = 12.dp))
-            MonthNaming.entries.forEach { naming ->
-                RadioRow(namingText(naming), selected = rule.naming == naming) {
-                    onChange(rule.copy(naming = naming))
-                }
-            }
+            Text(
+                stringResource(R.string.naming_label),
+                style = MaterialTheme.typography.bodyLarge,
+                modifier = Modifier.padding(top = 16.dp, bottom = 4.dp),
+            )
+            SegmentedChoice(
+                choices = MonthNaming.entries,
+                selected = rule.naming,
+                label = { namingText(it) },
+                onSelect = { onChange(rule.copy(naming = it)) },
+                modifier = Modifier.fillMaxWidth(),
+                tag = ::namingTag,
+            )
         }
-        Note(stringResource(R.string.period_change_note), Modifier.padding(top = 8.dp))
+        if (showChangeNote) Note(stringResource(R.string.period_change_note), Modifier.padding(top = 8.dp))
     }
 }
 
@@ -142,7 +175,7 @@ private fun StartDayRow(example: String, field: @Composable (Modifier) -> Unit) 
                 field(Modifier.weight(1f))
                 Text(
                     example,
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = MaterialTheme.typography.bodySmall,
                     minLines = 2,
                     maxLines = 2,
                     modifier = Modifier.padding(start = EXAMPLE_GAP).width(exampleWidth),
@@ -151,7 +184,7 @@ private fun StartDayRow(example: String, field: @Composable (Modifier) -> Unit) 
         } else {
             Column {
                 field(Modifier)
-                Text(example, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 8.dp))
+                Note(example, Modifier.padding(top = 8.dp))
             }
         }
     }
