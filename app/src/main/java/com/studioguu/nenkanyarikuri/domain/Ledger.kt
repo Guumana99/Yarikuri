@@ -53,15 +53,15 @@ data class Comparison(val plan: Long, val actual: Long, private val threshold: I
         get() = higherIsBetter?.let { actual - plan }
 
     /**
-     * The difference as a share of the plan, in whole percent with the same sign; null when there
-     * is no difference to speak of or no positive plan to divide by.
+     * Actual over plan in whole percent, never signed; null for a sum of different types and where
+     * there is no positive plan to divide by (unless both are nil, which is the same amount: 100).
      */
     val percent: Long?
         get() {
-            val by = difference ?: return null
+            if (difference == null) return null
+            if (actual == plan) return 100
             if (plan <= 0) return null
-            val share = (abs(by) * 100 + plan / 2) / plan
-            return if (by < 0) -share else share
+            return (actual * 100 + plan / 2).floorDiv(plan)
         }
 
     /** Further from the plan than the threshold allows (exactly at it is still within). */

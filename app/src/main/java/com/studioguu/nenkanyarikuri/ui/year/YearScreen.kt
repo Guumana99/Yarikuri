@@ -1,6 +1,6 @@
 package com.studioguu.nenkanyarikuri.ui.year
 
-import com.studioguu.nenkanyarikuri.domain.formatDifference
+import com.studioguu.nenkanyarikuri.domain.formatAmount
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Spacer
@@ -79,6 +79,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.zIndex
 import com.studioguu.nenkanyarikuri.ui.common.autoScrollStep
@@ -462,6 +463,10 @@ private fun NameCell(
     highlight: Boolean = false,
     color: Color = AppTheme.colors.text,
     modifier: Modifier = Modifier,
+    /** A second line (an account's name), kept to one line and cut with an ellipsis. */
+    second: String? = null,
+    /** What a screen reader says for the two lines together. */
+    description: String? = null,
 ) {
     val edge = AppTheme.colors.hairline
     Box(
@@ -476,6 +481,21 @@ private fun NameCell(
             .padding(start = PAGE_PADDING, end = 8.dp),
         contentAlignment = if (head) Alignment.BottomStart else Alignment.CenterStart,
     ) {
+        if (second != null) {
+            Column(Modifier.clearAndSetSemantics { description?.let { contentDescription = it } }) {
+                for (line in listOf(text, second)) {
+                    Text(
+                        line,
+                        style = AppTheme.text.tableName,
+                        color = color,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        fontWeight = if (bold) FontWeight.SemiBold else null,
+                    )
+                }
+            }
+            return@Box
+        }
         Text(
             text,
             style = if (head) MaterialTheme.typography.labelSmall else AppTheme.text.tableName,
@@ -520,9 +540,11 @@ private fun BodyRow(
         TableRow.Income -> stringResource(R.string.year_income)
         TableRow.Outflow -> stringResource(R.string.year_outflow)
         TableRow.Free -> ""
-        is TableRow.Account -> stringResource(R.string.year_account, row.account.name)
+        is TableRow.Account -> stringResource(R.string.year_account_label)
         else -> ""
     }
+    val accountName = (row as? TableRow.Account)?.account?.name
+    val accountDescription = accountName?.let { stringResource(R.string.year_account, it) }
     val strong = row !is TableRow.Item
     val dragged = row is TableRow.Item && reorder.draggedId == row.item.id
     val shadow = with(LocalDensity.current) { DRAG_SHADOW.toPx() }
@@ -554,6 +576,8 @@ private fun BodyRow(
             highlight = dragged,
             color = if (row is TableRow.Subtotal) colors.textSub else colors.text,
             modifier = nameModifier,
+            second = accountName,
+            description = accountDescription,
         )
         Row(Modifier.horizontalScroll(across)) {
             // Months 1..12, then 0 for the total.
@@ -629,7 +653,7 @@ private fun ValueCell(
             maxLines = 1,
             softWrap = false,
         )
-        val under = view.percent?.let { stringResource(R.string.year_percent, formatDifference(it)) }
+        val under = view.percent?.let { stringResource(R.string.year_percent, formatAmount(it)) }
             ?: if (view.unplanned) stringResource(R.string.year_unplanned) else null
         if (under != null) {
             Text(under, style = figures.underNote, color = tone?.ink ?: colors.textSub, maxLines = 1)

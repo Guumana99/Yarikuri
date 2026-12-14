@@ -91,7 +91,7 @@ class TableModelTest {
         assertEquals(CellView(faded = true, notEntered = true), view(TableRow.Item(rent), COMPARE, 10))
         val confirmed = view(TableRow.Item(rent), COMPARE, 11)
         assertEquals("−80,000", confirmed.text)
-        assertEquals(-100L, confirmed.percent)
+        assertEquals(0L, confirmed.percent)
         // Less going out than planned is welcome.
         assertEquals(Tone.GOOD, confirmed.tone)
         assertEquals(false, confirmed.negative)
@@ -144,9 +144,9 @@ class TableModelTest {
         }
         // Within one type the subtotals keep their own direction.
         val spent = cellView(l, TableRow.Subtotal(spend), COMPARE, 2026, month(12))
-        assertEquals(CellView("+20,000", percent = 25, tone = Tone.BAD), spent)
+        assertEquals(CellView("+20,000", percent = 125, tone = Tone.BAD), spent)
         val saved = cellView(l, TableRow.Subtotal(save), COMPARE, 2026, month(12))
-        assertEquals(CellView("+10,000", percent = 50, tone = Tone.GOOD), saved)
+        assertEquals(CellView("+10,000", percent = 150, tone = Tone.GOOD), saved)
     }
 
     @Test

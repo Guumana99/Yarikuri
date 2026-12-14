@@ -22,7 +22,7 @@ object Rules {
     const val MAX_ACCOUNTS = 10
     const val MIN_THRESHOLD = 1
     const val MAX_THRESHOLD = 100
-    const val DEFAULT_THRESHOLD = 10
+    const val DEFAULT_THRESHOLD = 1
 
     /** Amounts stay below ten billion yen (the limit the CSV spec sets too). */
     const val MAX_AMOUNT = 9_999_999_999L

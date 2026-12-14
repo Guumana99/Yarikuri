@@ -1,10 +1,14 @@
 package com.studioguu.nenkanyarikuri.ui.compare
 
-import com.studioguu.nenkanyarikuri.domain.formatDifference
+import com.studioguu.nenkanyarikuri.domain.formatAmount
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
@@ -149,7 +153,7 @@ fun CompareScreen(data: LedgerData, today: LocalDate) {
                 is TableRow.CategoryTitle -> Title(row.category.name)
                 TableRow.SummaryTitle -> Title(stringResource(R.string.year_summary))
                 else -> {
-                    Line(rowName(row), compareLine(ledger, row, months), strong = row !is TableRow.Item, compareTag(row.key))
+                    Line(rowName(row), (row as? TableRow.Account)?.account?.name, compareLine(ledger, row, months), strong = row !is TableRow.Item, compareTag(row.key))
                     HorizontalDivider(Modifier.padding(horizontal = PAGE_PADDING), color = AppTheme.colors.hairline)
                 }
             }
@@ -164,7 +168,7 @@ private fun rowName(row: TableRow): String = when (row) {
     TableRow.Income -> stringResource(R.string.year_income)
     TableRow.Outflow -> stringResource(R.string.year_outflow)
     TableRow.Free -> ""
-    is TableRow.Account -> stringResource(R.string.year_account, row.account.name)
+    is TableRow.Account -> stringResource(R.string.year_account_label)
     is TableRow.CategoryTitle, TableRow.SummaryTitle -> ""
 }
 
@@ -188,7 +192,7 @@ private fun Title(text: String) {
 }
 
 @Composable
-private fun Line(name: String, line: CompareLine, strong: Boolean, tag: String) {
+private fun Line(name: String, second: String?, line: CompareLine, strong: Boolean, tag: String) {
     val colors = AppTheme.colors
     val tone = toneColors(line.tone)
     val ink = tone?.ink ?: colors.text
@@ -203,7 +207,24 @@ private fun Line(name: String, line: CompareLine, strong: Boolean, tag: String) 
             .padding(horizontal = PAGE_PADDING, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
-        Text(name, color = if (tone != null) ink else colors.text, fontWeight = weight, style = AppTheme.text.tableName)
+        if (second == null) {
+            Text(name, color = if (tone != null) ink else colors.text, fontWeight = weight, style = AppTheme.text.tableName)
+        } else {
+            // "振り分け：" and the account's name under it, which is cut with an ellipsis rather than broken.
+            val spoken = stringResource(R.string.year_account, second)
+            Column(Modifier.clearAndSetSemantics { contentDescription = spoken }) {
+                for (text in listOf(name, second)) {
+                    Text(
+                        text,
+                        color = colors.text,
+                        fontWeight = weight,
+                        style = AppTheme.text.tableName,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+        }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Figure(line.plan ?: none, if (line.plan == null) faint else ink, weight)
             val actual = line.actual ?: when {
@@ -212,7 +233,7 @@ private fun Line(name: String, line: CompareLine, strong: Boolean, tag: String) 
             }
             Figure(actual, if (line.actual == null) faint else ink, weight)
             Figure(line.difference ?: none, if (line.difference == null) faint else ink, weight)
-            val percent = line.percent?.let { stringResource(R.string.year_percent, formatDifference(it)) }
+            val percent = line.percent?.let { stringResource(R.string.year_percent, formatAmount(it)) }
                 ?: if (line.unplanned) stringResource(R.string.year_unplanned) else none
             Text(
                 percent,
