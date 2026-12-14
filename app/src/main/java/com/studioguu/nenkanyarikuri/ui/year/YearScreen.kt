@@ -79,7 +79,9 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.invisibleToUser
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.zIndex
 import com.studioguu.nenkanyarikuri.ui.common.autoScrollStep
@@ -454,6 +456,7 @@ private fun HeadCell(text: String, current: Boolean, width: Dp) {
     }
 }
 
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 private fun NameCell(
     text: String,
@@ -482,7 +485,7 @@ private fun NameCell(
         contentAlignment = if (head) Alignment.BottomStart else Alignment.CenterStart,
     ) {
         if (second != null) {
-            Column(Modifier.clearAndSetSemantics { description?.let { contentDescription = it } }) {
+            Column(Modifier.semantics(mergeDescendants = true) { description?.let { contentDescription = it } }) {
                 for (line in listOf(text, second)) {
                     Text(
                         line,
@@ -491,6 +494,8 @@ private fun NameCell(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         fontWeight = if (bold) FontWeight.SemiBold else null,
+                        // The column says both lines at once; the lines themselves are not read again.
+                        modifier = Modifier.semantics { invisibleToUser() },
                     )
                 }
             }

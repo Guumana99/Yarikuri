@@ -92,8 +92,8 @@
     <string name="compare_by_month">月</string>
     <string name="compare_by_year">年</string>
     <string name="compare_back_to_year">今年に戻る</string>
-    <string name="compare_note">差額＝実績−計画、割合＝実績÷計画。緑は計画より良い、赤は計画より悪い</string>
-    <string name="compare_sign_note">差額＝実績−計画。緑は計画より良い、赤は計画より悪い</string>
+    <string name="compare_note">確定した月の計画と実績を比べます（金額は円）</string>
+    <string name="compare_sign_note">差額＝実績−計画、割合＝実績÷計画。緑は計画より良い、赤は計画より悪い</string>
     <string name="compare_plan">計画</string>
     <string name="compare_actual">実績</string>
     <string name="compare_difference">差額</string>

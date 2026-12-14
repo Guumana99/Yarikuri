@@ -210,7 +210,7 @@ class LedgerScreensTest {
         // taps are tried on the emulator).
         compose.onNodeWithTag(modeTag(TableMode.COMPARE)).performSemanticsAction(SemanticsActions.OnClick)
         waitFor("+20,000")
-        waitFor("+25%")
+        waitFor("125%")
     }
 
     @Test

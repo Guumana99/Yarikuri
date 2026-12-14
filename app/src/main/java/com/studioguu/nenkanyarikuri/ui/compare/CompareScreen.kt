@@ -5,7 +5,8 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.semantics.invisibleToUser
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -191,6 +192,7 @@ private fun Title(text: String) {
     )
 }
 
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 private fun Line(name: String, second: String?, line: CompareLine, strong: Boolean, tag: String) {
     val colors = AppTheme.colors
@@ -212,7 +214,7 @@ private fun Line(name: String, second: String?, line: CompareLine, strong: Boole
         } else {
             // "振り分け：" and the account's name under it, which is cut with an ellipsis rather than broken.
             val spoken = stringResource(R.string.year_account, second)
-            Column(Modifier.clearAndSetSemantics { contentDescription = spoken }) {
+            Column(Modifier.semantics(mergeDescendants = true) { contentDescription = spoken }) {
                 for (text in listOf(name, second)) {
                     Text(
                         text,
@@ -221,6 +223,7 @@ private fun Line(name: String, second: String?, line: CompareLine, strong: Boole
                         style = AppTheme.text.tableName,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.semantics { invisibleToUser() },
                     )
                 }
             }

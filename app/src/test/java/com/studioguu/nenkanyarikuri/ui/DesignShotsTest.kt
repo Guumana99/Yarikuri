@@ -10,6 +10,8 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.Density
 import androidx.room.Room
@@ -70,6 +72,9 @@ class DesignShotsTest {
 
     private val today = LocalDate.of(2026, 12, 10)
 
+    /** A name too long for the item column of the yearly table. */
+    private val LONG_ACCOUNT = "三菱UFJ銀行 給与受取口座"
+
     /** Where the pictures go; unit tests run in app/. */
     private val outDir = File("../docs/images/design")
 
@@ -103,9 +108,9 @@ class DesignShotsTest {
         }
     }
 
-    /** The fixed sample: three accounts, nine items, the year 2026 planned and entered up to November. */
+    /** The fixed sample: four accounts (one with a long name), nine items, the year 2026 planned and entered up to November. */
     private fun sample() = runBlocking {
-        listOf("メイン口座", "生活費口座", "貯金口座").forEach { registry.addAccount(it) }
+        listOf("メイン口座", "生活費口座", "貯金口座", LONG_ACCOUNT).forEach { registry.addAccount(it) }
         val account = db.accountDao().all().associate { it.name to it.id }
         val category = db.categoryDao().all().associate { it.name to it.id }
         suspend fun item(name: String, categoryName: String, accountName: String?) =
@@ -115,7 +120,7 @@ class DesignShotsTest {
         item("家賃", "支出", "生活費口座")
         item("光熱費", "支出", "生活費口座")
         item("食費", "支出", "生活費口座")
-        item("通信費", "支出", "メイン口座")
+        item("通信費", "支出", LONG_ACCOUNT)
         item("積立預金", "貯蓄", "貯金口座")
         item("つみたて投資", "投資", "貯金口座")
         val id = db.itemDao().all().associate { it.name to it.id }
@@ -208,6 +213,8 @@ class DesignShotsTest {
         waitFor("小計")
         compose.onNodeWithTag(modeTag(TableMode.COMPARE)).performClick()
         compose.waitForIdle()
+        // Down to the accounts, where the long name is.
+        compose.onNodeWithTag("year_table").performScrollToNode(hasText("振り分け："))
         shot("year-compare-dark")
     }
 
