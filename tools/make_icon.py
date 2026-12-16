@@ -43,7 +43,8 @@ COIN_YEN_STROKE = 1.3
 
 LINE_STROKE = 2.5
 LINE_FROM = (54.0, 41.0)
-LINE_TO_Y = 48.8  # a little into the envelope's top edge (49.7), so the line and the envelope are one piece
+LINE_TIP_Y = 47.5  # the visible end of each line, 2.2 above the envelope's top (49.7): line and flap stay apart
+LINE_TO_Y = LINE_TIP_Y - LINE_STROKE / 2  # the centre line stops short by the round cap
 ENVELOPE_W, ENVELOPE_H, ENVELOPE_R = 12.9, 25.8, 2.2
 ENVELOPE_TOPS = [(31.8, 49.7), (47.5, 49.7), (63.3, 49.7)]
 FLAP_STROKE = 1.6
@@ -95,7 +96,7 @@ def drawing(envelope_yen: bool):
         if abs(cx - LINE_FROM[0]) < 0.5:
             pts = [LINE_FROM, end]
         else:
-            pts = bezier(LINE_FROM, (LINE_FROM[0], 45.6), (cx, 44.2), end)
+            pts = bezier(LINE_FROM, (LINE_FROM[0], 44.6), (cx, 42.6), end)
         gold.append(LineString(pts).buffer(LINE_STROKE / 2, cap_style=1, join_style=1, quad_segs=16))
         env = rounded_box(x, y, ENVELOPE_W, ENVELOPE_H, ENVELOPE_R)
         ex = FLAP_INSET
