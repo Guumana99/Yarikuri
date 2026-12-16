@@ -10,6 +10,7 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onLast
@@ -184,6 +185,29 @@ class ScreensTest {
         waitUntilTrue { settings.settings.first().holidayShift == HolidayShift.NONE }
         // In the settings the note about amounts already entered is there.
         waitFor("入力済みの金額は同じ")
+    }
+
+    /** The start-day choice has no "開始日" label above it, but a screen reader still names it so. */
+    private fun assertStartDayHasNoLabelButIsNamed() {
+        waitFor("今月は")
+        assertEquals(0, compose.onAllNodesWithText("開始日", useUnmergedTree = true).fetchSemanticsNodes().size)
+        assertEquals(1, compose.onAllNodesWithContentDescription("開始日", useUnmergedTree = true).fetchSemanticsNodes().size)
+        // The choice itself is still there, with the example on its right.
+        waitFor("1日")
+    }
+
+    @Test
+    fun theFirstSetupHasNoStartDayLabelButItIsReadAloud() {
+        start()
+        waitFor("初回の設定")
+        assertStartDayHasNoLabelButIsNamed()
+    }
+
+    @Test
+    fun theSettingsPeriodHasNoStartDayLabelButItIsReadAloud() {
+        openSettings()
+        text("月の区切り").performClick()
+        assertStartDayHasNoLabelButIsNamed()
     }
 
     @Test

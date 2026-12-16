@@ -409,7 +409,10 @@ fun appFieldColors() = OutlinedTextFieldDefaults.colors(
     cursorColor = AppTheme.colors.accent,
 )
 
-/** A button showing the chosen value, with the choices in a menu under it. */
+/**
+ * A button showing the chosen value, with the choices in a menu under it. [label] is shown above it,
+ * unless [showLabel] is false; either way it is the name a screen reader gives the button.
+ */
 @Composable
 fun <T> ChoiceField(
     label: String,
@@ -418,10 +421,11 @@ fun <T> ChoiceField(
     text: @Composable (T) -> String,
     onChoose: (T) -> Unit,
     modifier: Modifier = Modifier,
+    showLabel: Boolean = true,
 ) {
     var open by remember { mutableStateOf(false) }
     Column(modifier.fillMaxWidth()) {
-        Note(label)
+        if (showLabel) Note(label)
         Box {
             OutlinedButton(
                 onClick = { open = true },
