@@ -6,7 +6,8 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.SemanticsNodeInteraction
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
@@ -45,7 +46,7 @@ import org.robolectric.annotation.GraphicsMode
 @Config(sdk = [35], application = Application::class, qualifiers = "w411dp-h891dp-xxhdpi")
 abstract class ShotBase {
     @get:Rule
-    val compose = createComposeRule()
+    val compose = createAndroidComposeRule<ComponentActivity>()
 
     protected val context: Context = ApplicationProvider.getApplicationContext()
     protected val db: AppDatabase = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java)
@@ -62,6 +63,8 @@ abstract class ShotBase {
     protected fun sample() = ShotSample.build(db, settings, registry, amounts)
 
     protected fun show() {
+        // The test activity has a title bar of its own, drawn over the top of the screen; it is no part of the app.
+        compose.runOnUiThread { compose.activity.actionBar?.hide() }
         val app = AppViewModel(settings)
         val settingsViewModel = SettingsViewModel(settings, registry, testData.backups)
         val ledger = LedgerViewModel(settings, registry, amounts)
@@ -165,8 +168,8 @@ abstract class ShotBase {
     }
 
     companion object {
-        /** The height of the title bar that Robolectric's plain activity puts above the app (56 dp at xxhdpi). */
-        const val ACTION_BAR_PX = 168
+        /** Nothing is cut off the top of a screen (the test activity's title bar is hidden); the tools still read it. */
+        const val ACTION_BAR_PX = 0
 
         /** Unit tests run in app/. */
         val BUILD_SHOTS = File("build/shots")

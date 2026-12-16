@@ -67,6 +67,20 @@ class FontSubsetTest {
     }
 
     @Test
+    fun everyCharacterOfTheStoreCaptionsIsInTheSerifFile() {
+        val have = codePoints(serif)
+        val captions = File(module, "../tools/store_captions.txt").readLines()
+            .filter { it.isNotBlank() && !it.startsWith("#") }
+            .map { it.substringAfter('\t').replace("|", "") }
+        assertTrue("no captions", captions.isNotEmpty())
+        val missing = captions.flatMap { text -> text.codePoints().toArray().toList() }
+            .filter { it !in have && !Character.isWhitespace(it) }
+            .map { String(Character.toChars(it)) }
+            .distinct()
+        assertTrue("missing from the serif subset (run tools/make_fonts.py): $missing", missing.isEmpty())
+    }
+
+    @Test
     fun everyCharacterOfTheScreenHeadingsIsInTheSerifFile() {
         val have = codePoints(serif)
         val missing = headingStrings().flatMap { text -> text.codePoints().toArray().toList() }

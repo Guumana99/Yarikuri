@@ -4,7 +4,7 @@
   1. `./gradlew recordRoborazziDebug --tests "*GuideShotsTest" --console=plain` takes the raw screens
      (dark, upright, the fixed sample of December 2026) into app/build/shots/guide/NAME.png, with
      NAME.json beside each: the size and, for every "anchor" (a thing to be circled), its place.
-  2. This script cuts the title bar off the top, draws the circles, arrows and number badges that
+  2. This script draws the circles, arrows and number badges that
      tools/guide_marks.json asks for, and writes small WebP files.
 
 When a screen changes, take the screens again and run this again; when a mark is in the wrong place,
