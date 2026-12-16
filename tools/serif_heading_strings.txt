@@ -16,3 +16,4 @@ menu_accounts
 menu_categories
 menu_items
 menu_licenses
+app_name

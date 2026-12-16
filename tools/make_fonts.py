@@ -8,6 +8,7 @@
 
 Needs fontTools:  python3 -m pip install fonttools brotli
 Usage: python3 tools/make_fonts.py <NotoSerifJP-Medium.ttf> <Inter-Regular.ttf> <Inter-Medium.ttf> <Inter-SemiBold.ttf>
+       python3 tools/make_fonts.py <NotoSerifJP-Medium.ttf>      (the serif only, when a heading was added)
 (The sources are the files Google Fonts serves, https://fonts.google.com/noto/specimen/Noto+Serif+JP and /specimen/Inter.)
 """
 import re
@@ -47,12 +48,14 @@ def cut(src: str, dst: Path, unicodes=None, text=None, features=("*",)):
 
 
 def main():
-    if len(sys.argv) != 5:
+    if len(sys.argv) not in (2, 5):
         sys.exit(__doc__)
     serif, *inter = sys.argv[1:]
     out = RES / "font"
     out.mkdir(exist_ok=True)
     cut(serif, out / "noto_serif_jp_medium_subset.ttf", text=heading_text())
+    if not inter:
+        return
     latin = list(range(0x20, 0x7F)) + list(range(0xA0, 0x100)) + [0x2013, 0x2014, 0x2018, 0x2019, 0x201C, 0x201D, 0x2022, 0x2026, 0x2212]
     for src, name in zip(inter, ["regular", "medium", "semibold"]):
         cut(src, out / f"inter_{name}.ttf", unicodes=latin, features=("tnum", "kern", "case", "ccmp", "locl", "mark", "mkmk"))
