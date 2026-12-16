@@ -177,7 +177,7 @@ class LedgerTest {
         val confirmed = l.compare(rent.id, december)!!
         // 20,000 more spent than planned, a quarter over: not welcome.
         assertEquals(20_000L, confirmed.difference)
-        assertEquals(25L, confirmed.percent)
+        assertEquals(125L, confirmed.percent)
         assertEquals(Tone.BAD, confirmed.tone)
     }
 
@@ -302,9 +302,9 @@ class LedgerTest {
             val more = of(type, 14_000)
             val less = of(type, 10_000)
             assertEquals(2_000L, more.difference)
-            assertEquals(17L, more.percent)
+            assertEquals(117L, more.percent)
             assertEquals(-2_000L, less.difference)
-            assertEquals(-17L, less.percent)
+            assertEquals(83L, less.percent)
             val spending = type == CategoryType.EXPENSE
             assertEquals(if (spending) Tone.BAD else Tone.GOOD, more.tone)
             assertEquals(if (spending) Tone.GOOD else Tone.BAD, less.tone)
@@ -407,6 +407,51 @@ class LedgerTest {
     }
 
     @Test
+    fun theShareIsActualOverPlanRoundedAndNeverSigned() {
+        fun share(plan: Long, actual: Long) = Comparison(plan, actual, 1, false).percent
+        assertEquals(102L, share(10_000, 10_200))
+        assertEquals(98L, share(10_000, 9_800))
+        assertEquals(83L, share(12_000, 10_000))
+        assertEquals(0L, share(1_000, 0))
+        assertEquals(1_250L, share(1_000, 12_500))
+        // Half rounds up.
+        assertEquals(101L, share(200, 202))
+        assertEquals(51L, share(200, 101))
+        assertEquals(Tone.GOOD, Comparison(12_000, 10_000, 1, false).tone)
+        assertEquals("1,250", formatAmount(share(1_000, 12_500)!!))
+    }
+
+    @Test
+    fun theSameAmountIsPlusMinusZeroAndAHundredPercentWithoutColour() {
+        for (type in CategoryType.entries) {
+            for (amount in listOf(0L, 12_000L)) {
+                val same = Comparison(amount, amount, 1, type.higherIsBetter)
+                assertEquals(0L, same.difference)
+                assertEquals(100L, same.percent)
+                assertEquals(Tone.NEUTRAL, same.tone)
+            }
+        }
+        assertEquals("±0", formatDifference(0))
+    }
+
+    @Test
+    fun aOnePercentThresholdIsPassedOnlyBeyondIt() {
+        fun of(amount: Long) = Comparison(10_000, amount, 1, false)
+        assertEquals(Tone.NEUTRAL, of(10_100).tone)
+        assertEquals(Tone.NEUTRAL, of(9_900).tone)
+        assertEquals(Tone.BAD, of(10_101).tone)
+        assertEquals(Tone.GOOD, of(9_899).tone)
+        // Judged before rounding: 101.01% shows as 101% and is coloured all the same.
+        assertEquals(101L, of(10_101).percent)
+    }
+
+    @Test
+    fun theThresholdStartsAtOnePercent() {
+        assertEquals(1, Rules.DEFAULT_THRESHOLD)
+        assertEquals(1, com.studioguu.nenkanyarikuri.data.local.SettingsEntity().compareThreshold)
+    }
+
+    @Test
     fun whatIsLeftToConfirmWithItsPlan() {
         val l = ledger(plans.filterNot { it.itemId == fund.id } + actual(rent, december, 1))
         // Rent is confirmed, the old insurance is not in use, the fund has no plan.
@@ -455,7 +500,7 @@ class LedgerTest {
         assertEquals("0円", formatYen(0))
         assertEquals("+1,200", formatDifference(1_200))
         assertEquals("−300", formatDifference(-300))
-        assertEquals("0", formatDifference(0))
+        assertEquals("±0", formatDifference(0))
     }
 
     @Test

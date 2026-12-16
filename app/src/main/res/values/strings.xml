@@ -55,6 +55,7 @@
     <string name="year_income">収入合計</string>
     <string name="year_outflow">使い道の合計</string>
     <string name="year_account">振り分け：%1$s</string>
+    <string name="year_account_label">振り分け：</string>
     <string name="year_unplanned">計画外</string>
     <string name="year_percent">%1$s%%</string>
     <string name="year_edit_title">%1$s・%2$d年%3$d月分</string>
@@ -92,7 +93,7 @@
     <string name="compare_by_year">年</string>
     <string name="compare_back_to_year">今年に戻る</string>
     <string name="compare_note">確定した月の計画と実績を比べます（金額は円）</string>
-    <string name="compare_sign_note">差額＝実績−計画。緑は計画より良い、赤は計画より悪い</string>
+    <string name="compare_sign_note">差額＝実績−計画、割合＝実績÷計画。緑は計画より良い、赤は計画より悪い</string>
     <string name="compare_plan">計画</string>
     <string name="compare_actual">実績</string>
     <string name="compare_difference">差額</string>
@@ -394,7 +395,7 @@
 
     <string name="guide_compare">比較を見る</string>
     <string name="guide_compare_summary">計画より良かったかを確かめます</string>
-    <string name="guide_compare_1">「比較」の差額は「実績−計画」です。しきい値を超えると、緑は計画より良い、赤は計画より悪いことを表します。</string>
+    <string name="guide_compare_1">「比較」の差額は「実績−計画」、割合は「実績÷計画」です。しきい値を超えると、緑は計画より良い、赤は計画より悪いことを表します。</string>
     <string name="guide_compare_2">支出は計画より少ない（−）と緑、収入・貯める・投資は計画より多い（＋）と緑になります。</string>
     <string name="guide_compare_3">過ぎた月で実績がないものは「未入力」と出ます。区分が混ざる合計は、金額だけを出します。</string>
 
