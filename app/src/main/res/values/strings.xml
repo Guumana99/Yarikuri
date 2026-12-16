@@ -407,7 +407,7 @@
 
     <string name="guide_csv">Excel と CSV</string>
     <string name="guide_csv_summary">書き出し・取り込み・元に戻す</string>
-    <string name="guide_csv_1">設定の「CSV で書き出す」で「表の形」か「すべてのデータ」を選び、「ファイルに保存」か「共有」をします。</string>
+    <string name="guide_csv_1">設定の「CSV で書き出す」で「表の形」か「すべてのデータ」を選んで「次へ」を押し、「ファイルに保存」か「共有」をします。</string>
     <string name="guide_csv_2">「CSV を取り込む」は、中身を確かめてから取り込みます。表の形は今のデータに足し、すべてのデータは置き換えます。</string>
     <string name="guide_csv_3">「取り込む前に戻す」で、取り込みの前の状態に戻せます。取り込んだあとの入力も消えます。</string>
 

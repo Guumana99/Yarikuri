@@ -1,0 +1,447 @@
+{
+  "format": [
+    "Where the circles (rect), arrows (arrow) and number badges (badge) of each guide picture go.",
+    "Places are written by anchor: GuideShotsTest records, for each picture, the place of the things to be",
+    "pointed at (app/build/shots/guide/NAME.json), so a mark follows its screen when the screen changes.",
+    "  rect : around = [anchors...] (the box that holds them)  or  box = [x0, y0, x1, y1] (fractions of the",
+    "         picture's width and height, for a place that has no anchor, such as inside a dialog)",
+    "         x = [x0, x1] (fractions of the width: stretches it across the screen)",
+    "         pad = room round it, grow = [left, top, right, bottom] more room (both in units of the width)",
+    "  arrow: from / to = {x, y, dx, dy}; x and y are a number (a fraction of the width / height) or [anchor, f]",
+    "         (f of the way across that anchor); dx and dy move it (units of the width)",
+    "  badge: n = the number, at = a place as above (for a number plate, only when a page needs one)",
+    "Run: python3 tools/make_guide.py"
+  ],
+  "style": {
+    "color": "#CDB37E",
+    "ground": "#0F1013",
+    "line": 0.008,
+    "pad": 0.012,
+    "radius": 0.022,
+    "badge": 0.035,
+    "outputWidth": 720,
+    "quality": 78
+  },
+  "images": {
+    "01_concept_1": [
+      {
+        "shape": "rect",
+        "around": [
+          "living",
+          "saving"
+        ],
+        "x": [
+          0.03,
+          0.97
+        ],
+        "grow": [
+          0,
+          0.012,
+          0,
+          0.06
+        ]
+      },
+      {
+        "shape": "arrow",
+        "from": {
+          "x": 0.47,
+          "y": [
+            "main",
+            0.5
+          ]
+        },
+        "to": {
+          "x": 0.47,
+          "y": [
+            "living",
+            0.0
+          ],
+          "dy": -0.002
+        }
+      }
+    ],
+    "01_concept_2": [
+      {
+        "shape": "rect",
+        "around": [
+          "plan_head",
+          "invest_plan"
+        ],
+        "pad": 0.014,
+        "grow": [
+          0.004,
+          0,
+          0.004,
+          0
+        ]
+      }
+    ],
+    "02_start_1": [
+      {
+        "shape": "rect",
+        "around": [
+          "day"
+        ]
+      },
+      {
+        "shape": "arrow",
+        "from": {
+          "x": 0.97,
+          "y": [
+            "example",
+            1.0
+          ],
+          "dy": 0.1
+        },
+        "to": {
+          "x": [
+            "example",
+            0.85
+          ],
+          "y": [
+            "example",
+            1.0
+          ],
+          "dy": 0.012
+        }
+      }
+    ],
+    "02_start_2": [
+      {
+        "shape": "rect",
+        "around": [
+          "add"
+        ]
+      }
+    ],
+    "02_start_3": [
+      {
+        "shape": "rect",
+        "around": [
+          "name"
+        ]
+      },
+      {
+        "shape": "rect",
+        "around": [
+          "income"
+        ]
+      }
+    ],
+    "03_plan_1": [
+      {
+        "shape": "rect",
+        "around": [
+          "mode"
+        ],
+        "x": [
+          0.04,
+          0.36
+        ]
+      },
+      {
+        "shape": "rect",
+        "around": [
+          "cell"
+        ],
+        "pad": 0.004
+      },
+      {
+        "shape": "arrow",
+        "from": {
+          "x": [
+            "cell",
+            0.0
+          ],
+          "y": [
+            "cell",
+            0.5
+          ],
+          "dx": -0.19,
+          "dy": -0.13
+        },
+        "to": {
+          "x": [
+            "cell",
+            0.0
+          ],
+          "y": [
+            "cell",
+            0.0
+          ],
+          "dx": -0.012,
+          "dy": -0.008
+        }
+      }
+    ],
+    "03_plan_2": [
+      {
+        "shape": "rect",
+        "box": [
+          0.04,
+          0.41,
+          0.96,
+          0.565
+        ]
+      }
+    ],
+    "03_plan_3": [
+      {
+        "shape": "rect",
+        "around": [
+          "every",
+          "pick"
+        ]
+      }
+    ],
+    "03_plan_4": [
+      {
+        "shape": "rect",
+        "around": [
+          "copy"
+        ]
+      }
+    ],
+    "04_actual_1": [
+      {
+        "shape": "rect",
+        "around": [
+          "check"
+        ],
+        "pad": 0.014
+      },
+      {
+        "shape": "arrow",
+        "from": {
+          "x": 0.62,
+          "y": [
+            "row",
+            1.0
+          ],
+          "dy": 0.14
+        },
+        "to": {
+          "x": 0.62,
+          "y": [
+            "row",
+            1.0
+          ],
+          "dy": 0.01
+        }
+      }
+    ],
+    "04_actual_2": [
+      {
+        "shape": "rect",
+        "around": [
+          "all"
+        ]
+      }
+    ],
+    "04_actual_3": [
+      {
+        "shape": "rect",
+        "around": [
+          "add"
+        ]
+      }
+    ],
+    "05_compare_1": [
+      {
+        "shape": "rect",
+        "around": [
+          "green"
+        ],
+        "x": [
+          0.02,
+          0.98
+        ],
+        "pad": 0.006
+      },
+      {
+        "shape": "rect",
+        "around": [
+          "red"
+        ],
+        "x": [
+          0.02,
+          0.98
+        ],
+        "pad": 0.006
+      }
+    ],
+    "05_compare_2": [
+      {
+        "shape": "rect",
+        "around": [
+          "expense"
+        ],
+        "x": [
+          0.02,
+          0.98
+        ],
+        "pad": 0.006
+      },
+      {
+        "shape": "rect",
+        "around": [
+          "saving"
+        ],
+        "x": [
+          0.02,
+          0.98
+        ],
+        "pad": 0.006
+      }
+    ],
+    "05_compare_3": [
+      {
+        "shape": "rect",
+        "around": [
+          "missing"
+        ],
+        "x": [
+          0.4,
+          0.57
+        ]
+      },
+      {
+        "shape": "rect",
+        "around": [
+          "outflow"
+        ],
+        "x": [
+          0.02,
+          0.98
+        ],
+        "grow": [
+          0,
+          0,
+          0,
+          0.065
+        ]
+      }
+    ],
+    "06_card_1": [
+      {
+        "shape": "rect",
+        "around": [
+          "card"
+        ],
+        "x": [
+          0.03,
+          0.97
+        ],
+        "grow": [
+          0,
+          0.012,
+          0,
+          0.055
+        ]
+      }
+    ],
+    "06_card_2": [
+      {
+        "shape": "rect",
+        "around": [
+          "card"
+        ],
+        "x": [
+          0.03,
+          0.97
+        ],
+        "grow": [
+          0,
+          0.01,
+          0,
+          0.095
+        ]
+      },
+      {
+        "shape": "rect",
+        "around": [
+          "account"
+        ],
+        "x": [
+          0.03,
+          0.97
+        ],
+        "grow": [
+          0,
+          0.01,
+          0,
+          0.14
+        ]
+      }
+    ],
+    "06_card_3": [
+      {
+        "shape": "rect",
+        "around": [
+          "cards",
+          "card"
+        ],
+        "x": [
+          0.03,
+          0.97
+        ],
+        "grow": [
+          0,
+          0.01,
+          0,
+          0.045
+        ]
+      }
+    ],
+    "07_csv_1": [
+      {
+        "shape": "rect",
+        "around": [
+          "table"
+        ]
+      },
+      {
+        "shape": "rect",
+        "around": [
+          "all"
+        ]
+      }
+    ],
+    "07_csv_2": [
+      {
+        "shape": "rect",
+        "around": [
+          "counts"
+        ],
+        "x": [
+          0.03,
+          0.97
+        ],
+        "grow": [
+          0,
+          0,
+          0,
+          0.36
+        ]
+      },
+      {
+        "shape": "rect",
+        "around": [
+          "import"
+        ]
+      }
+    ],
+    "07_csv_3": [
+      {
+        "shape": "rect",
+        "around": [
+          "undo"
+        ],
+        "x": [
+          0.02,
+          0.98
+        ]
+      }
+    ]
+  }
+}

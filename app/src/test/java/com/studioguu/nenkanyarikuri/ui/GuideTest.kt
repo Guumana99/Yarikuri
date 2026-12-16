@@ -3,6 +3,7 @@ package com.studioguu.nenkanyarikuri.ui
 import android.app.Application
 import android.content.Context
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -87,7 +88,8 @@ class GuideTest {
         compose.onNodeWithContentDescription("使い方").performClick()
         waitFor("1. このアプリの考え方")
         compose.onNodeWithText("1. このアプリの考え方").performClick()
-        waitFor("画像：ホームの画面")
+        // The picture of the page (its description is the name of the screen).
+        compose.waitUntil(10_000) { compose.onAllNodesWithContentDescription("画像：ホームの画面").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithContentDescription("2ページ中の1ページ目").assertExists()
         compose.onNodeWithTag(GUIDE_PAGER_TAG).performScrollToIndex(1)
         waitFor("一覧に戻る")
@@ -109,5 +111,15 @@ class GuideTest {
         waitFor("1. このアプリの考え方")
         back()
         waitFor("サポート")
+    }
+
+    /** Every page has its picture in assets/guide: a WebP file of a sensible size. */
+    @Test
+    fun everyPageHasItsPicture() {
+        GUIDE_THEMES.flatMap { it.pages }.forEach { page ->
+            val bytes = context.assets.open("guide/${page.image}").use { it.readBytes() }
+            assertTrue("${page.image} is not a WebP file", String(bytes, 0, 4) == "RIFF" && String(bytes, 8, 4) == "WEBP")
+            assertTrue("${page.image} is too big (${bytes.size} bytes)", bytes.size < 120_000)
+        }
     }
 }
