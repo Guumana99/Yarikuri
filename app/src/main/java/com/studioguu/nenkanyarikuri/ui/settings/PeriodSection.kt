@@ -113,6 +113,8 @@ fun PeriodSection(
                     text = { startDayText(it) },
                     onChoose = { onChange(rule.copy(startDay = it)) },
                     modifier = modifier,
+                    // The note above already says what the choice is; a screen reader still says "開始日".
+                    showLabel = false,
                 )
             },
         )
