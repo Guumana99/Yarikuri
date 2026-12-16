@@ -12,10 +12,11 @@ import org.junit.Test
  */
 class IconSafeZoneTest {
     private val drawable = File("src/main/res/drawable")
+    private val debugDrawable = File("src/debug/res/drawable")
 
     /** The farthest distance of a point of the path from the centre, in dp of a [canvas] dp icon. */
-    private fun farthest(name: String, canvas: Double): Double {
-        val xml = File(drawable, name).readText()
+    private fun farthest(name: String, canvas: Double, dir: File = drawable): Double {
+        val xml = File(dir, name).readText()
         val data = Regex("""android:pathData="([^"]+)"""").find(xml)!!.groupValues[1]
         val scale = canvas / 108.0
         val points = Regex("""(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)""").findAll(data)
@@ -29,6 +30,12 @@ class IconSafeZoneTest {
     fun theForegroundIsInsideTheSafeCircle() {
         val far = farthest("ic_launcher_foreground.xml", canvas = 108.0)
         assertTrue("the foreground reaches $far dp from the centre", far <= 33.0)
+    }
+
+    @Test
+    fun theWhiteGroundTrialIsInsideTheSafeCircle() {
+        val far = farthest("ic_launcher_foreground_white.xml", canvas = 108.0, dir = debugDrawable)
+        assertTrue("the white-ground foreground reaches $far dp from the centre", far <= 33.0)
     }
 
     @Test

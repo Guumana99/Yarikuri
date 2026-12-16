@@ -469,11 +469,13 @@ fun NumberField(
     label: String,
     maxDigits: Int,
     modifier: Modifier = Modifier,
+    suffix: String? = null,
 ) {
     OutlinedTextField(
         value = value,
         onValueChange = { typed -> onValueChange(typed.filter { it in '0'..'9' }.take(maxDigits)) },
         label = { Text(label) },
+        suffix = suffix?.let { { Text(it) } },
         singleLine = true,
         shape = AppShapes.input,
         colors = appFieldColors(),
