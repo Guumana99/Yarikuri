@@ -37,9 +37,9 @@ object ShotSample {
     )
 
     private val lines = listOf(
-        Line("給与", "収入", "メイン口座", 300_000, List(11) { if (it == 6) 312_500 else 300_000 }),
+        Line("給与", "収入", "メイン口座", 300_000, List(11) { if (it == 6) 312_500 else 300_000 }, 306_500),
         Line("賞与", "収入", "メイン口座", 250_000),
-        Line("家賃", "支出", "生活費口座", 78_000),
+        Line("家賃", "支出", "生活費口座", 78_000, december = 79_500),
         Line("電気", "支出", "生活費口座", 8_500,
             listOf(10_200, 10_800, 9_600, 8_100, 7_300, 7_600, 9_900, 11_400, 9_200, 7_800, 7_900), 7_600),
         Line("ガス", "支出", "生活費口座", 4_500,
@@ -47,7 +47,8 @@ object ShotSample {
         Line("水道", "支出", "生活費口座", 3_800,
             listOf(3_800, 3_800, 3_900, 3_800, 3_800, 4_100, 4_300, 4_400, 4_000, 3_800, 3_800)),
         Line("通信", "支出", "生活費口座", 9_800),
-        Line("保険", "支出", "生活費口座", 12_000),
+        // Taken out of the account the salary comes into, so that the main account is not a row of zeros.
+        Line("保険", "支出", "メイン口座", 12_000),
         Line("食費", "支出", "生活費口座", 45_000,
             listOf(47_200, 43_800, 49_600, 44_100, 46_300, 41_900, 50_800, 48_700, 43_300, 45_800, 44_600)),
         Line("日用品", "支出", "生活費口座", 8_000,
@@ -68,8 +69,6 @@ object ShotSample {
         }
         val id = db.itemDao().all().associate { it.name to it.id }
         settings.setCardEnabled(true)
-        // The first value that docs/決定事項.md (2026/12/14) fixes: ±1%. (A new database still starts at ±10%: see the report.)
-        settings.setCompareThreshold(1)
         for (line in lines) {
             val item = id.getValue(line.name)
             if (line.name == "賞与") {

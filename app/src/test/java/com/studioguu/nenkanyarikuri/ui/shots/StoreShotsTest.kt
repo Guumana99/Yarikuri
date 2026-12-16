@@ -1,16 +1,12 @@
 package com.studioguu.nenkanyarikuri.ui.shots
 
 import android.app.Application
-import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.test.performScrollToNode
 import com.studioguu.nenkanyarikuri.domain.HolidayShift
 import com.studioguu.nenkanyarikuri.domain.MonthNaming
-import com.studioguu.nenkanyarikuri.ui.compare.COMPARE_LIST_TAG
-import com.studioguu.nenkanyarikuri.ui.compare.compareTag
 import com.studioguu.nenkanyarikuri.ui.year.TableMode
 import com.studioguu.nenkanyarikuri.ui.year.modeTag
 import java.io.File
@@ -67,7 +63,6 @@ class StoreShotsTest : ShotBase() {
         start()
         tab("比較")
         waitFor("差額")
-        compose.onNodeWithTag(COMPARE_LIST_TAG).performScrollToNode(hasTestTag(compareTag("item:${itemId("家賃")}")))
         shot("04_compare-month")
     }
 

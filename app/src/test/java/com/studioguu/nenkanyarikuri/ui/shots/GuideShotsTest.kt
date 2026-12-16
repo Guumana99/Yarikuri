@@ -75,6 +75,7 @@ class GuideShotsTest : ShotBase() {
             "main" to { exact("メイン口座") },
             "living" to { exact("生活費口座") },
             "saving" to { exact("貯金口座") },
+            "invest" to { exact("投資口座") },
         ))
     }
 

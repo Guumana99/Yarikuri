@@ -28,7 +28,8 @@
         "shape": "rect",
         "around": [
           "living",
-          "saving"
+          "saving",
+          "invest"
         ],
         "x": [
           0.03,
@@ -398,13 +399,15 @@
         "shape": "rect",
         "around": [
           "table"
-        ]
+        ],
+        "pad": 0.004
       },
       {
         "shape": "rect",
         "around": [
           "all"
-        ]
+        ],
+        "pad": 0.004
       }
     ],
     "07_csv_2": [
@@ -421,7 +424,7 @@
           0,
           0,
           0,
-          0.36
+          0.26
         ]
       },
       {

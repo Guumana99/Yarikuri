@@ -11,14 +11,15 @@ class InitialData(private val context: Context) : RoomDatabase.Callback() {
     override fun onCreate(db: SupportSQLiteDatabase) {
         val settings = SettingsEntity()
         db.execSQL(
-            "INSERT INTO settings (id, monthStartDay, monthNaming, cardEnabled, onboardingDone) " +
-                "VALUES (?, ?, ?, ?, ?)",
+            "INSERT INTO settings (id, monthStartDay, monthNaming, cardEnabled, onboardingDone, compareThreshold) " +
+                "VALUES (?, ?, ?, ?, ?, ?)",
             arrayOf<Any>(
                 settings.id,
                 settings.monthStartDay,
                 settings.monthNaming.name,
                 if (settings.cardEnabled) 1 else 0,
                 if (settings.onboardingDone) 1 else 0,
+                settings.compareThreshold,
             ),
         )
         listOf(

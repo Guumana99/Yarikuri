@@ -12,7 +12,9 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.stringResource
 import com.studioguu.nenkanyarikuri.R
 import com.studioguu.nenkanyarikuri.domain.csv.CsvForm
@@ -51,6 +53,7 @@ fun ExportFormDialog(years: ExportYears, onChosen: (ExportRequest) -> Unit, onDi
                         choices = years.years,
                         text = { stringResource(R.string.year_value, it) },
                         onChoose = { year = it },
+                        modifier = Modifier.padding(top = 8.dp, bottom = 4.dp),
                     )
                 }
                 RadioRow(
