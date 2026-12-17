@@ -206,7 +206,6 @@ fun SettingsMenuScreen(
                 }
             }
         }
-        DebugIconSwitch()
     }
 
     val years = exportYears

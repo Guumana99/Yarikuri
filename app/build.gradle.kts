@@ -13,13 +13,13 @@ plugins {
 
 // AdMob ids: the one place they live (as in PocketGarden). debug keeps Google's public TEST ids,
 // which always serve test ads and never earn or cost anything. release takes the app's own ids,
-// which the owner makes in AdMob and puts in the three values below (blank until then); a release
+// which the owner made in AdMob (the two values below); a release
 // made while they are blank or still the test ones stops with a message (see the check below).
 // Never tap real ads in a development build.
 val testAdmobAppId = "ca-app-pub-3940256099942544~3347511713"
 val testBannerAdUnitId = "ca-app-pub-3940256099942544/9214589741"
-val prodAdmobAppId = "" // TODO: AdMob app id of this app, "ca-app-pub-<publisher>~<app>"
-val prodBannerAdUnitId = "" // TODO: ad unit id of the banner, "ca-app-pub-<publisher>/<unit>"
+val prodAdmobAppId = "ca-app-pub-4613906044576751~2846719132"
+val prodBannerAdUnitId = "ca-app-pub-4613906044576751/3968229115"
 // A release build only to see that it builds (never to upload): -PallowTestAds=true makes it with
 // Google's test ids.
 val allowTestAds = providers.gradleProperty("allowTestAds").orNull == "true"
