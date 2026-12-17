@@ -9,7 +9,6 @@ background. The yen sign is drawn with strokes, never with a font.
 
   app/src/main/res/drawable/ic_launcher_foreground.xml  adaptive icon foreground (108dp)
   app/src/main/res/drawable/ic_launcher_monochrome.xml  themed icon: no yen in the envelopes
-  app/src/debug/res/drawable/ic_launcher_foreground_white.xml  the trial icon on a white ground (debug builds only)
   app/src/main/res/drawable/ic_splash_icon.xml          splash screen icon (288dp canvas, the drawing in
                                                         the 192dp circle), the full drawing, no background
 
@@ -31,9 +30,6 @@ DRAWABLE = ROOT / "app/src/main/res/drawable"
 
 GOLD = "#CDB37E"
 GROUND = "#0F1013"
-GOLD_ON_WHITE = "#846A33"  # the gold darkened (same hue, lightness 36%) to read on white: 5.1:1
-WHITE_GROUND = "#FFFFFF"
-DEBUG_DRAWABLE = ROOT / "app/src/debug/res/drawable"
 CENTER = (54.0, 54.0)
 SAFE_RADIUS = 33.0  # the safe zone: a circle of 66dp
 
@@ -177,9 +173,6 @@ def main():
         assert farthest(g) <= SAFE_RADIUS, name
     (DRAWABLE / "ic_launcher_foreground.xml").write_text(
         vector(launcher, 108, GOLD, "Adaptive icon foreground: bags (coin, three lines, three envelopes)."), encoding="utf-8")
-    DEBUG_DRAWABLE.mkdir(parents=True, exist_ok=True)
-    (DEBUG_DRAWABLE / "ic_launcher_foreground_white.xml").write_text(
-        vector(launcher, 108, GOLD_ON_WHITE, "Debug builds only: the same drawing in a darker gold, for the icon on a white ground."), encoding="utf-8")
     (DRAWABLE / "ic_launcher_monochrome.xml").write_text(
         vector(mono, 108, "#000000", "Themed icon: one colour, no yen in the envelopes."), encoding="utf-8")
     (DRAWABLE / "ic_splash_icon.xml").write_text(

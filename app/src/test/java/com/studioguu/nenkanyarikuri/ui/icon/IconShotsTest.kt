@@ -281,45 +281,4 @@ class IconShotsTest {
         compose.setContent { FeatureGraphic(recolour(indigo)) }
         shot("shot", File(store, "indigo/feature-graphic.png"))
     }
-
-    // ---- The white-ground trial (debug builds only; docs/デザイン.md, "アイコン"). ----
-
-    private val white = Color(0xFFFFFFFF)
-
-    @Composable
-    private fun WhiteIcon(visible: Dp, shape: Shape) =
-        Icon(visible, shape, drawing = R.drawable.ic_launcher_foreground_white, background = white)
-
-    /** Dark and white side by side in the three launcher shapes, on a light and on a dark wallpaper, and at the home screen size. */
-    @Test
-    @Config(qualifiers = "w700dp-h400dp-xxhdpi")
-    fun whiteCompare() {
-        val shapes = listOf(CircleShape, squircle, teardrop)
-        compose.setContent {
-            Column(Modifier.testTag("shot").size(width = 700.dp, height = 330.dp)) {
-                for (wall in listOf(backdrop, Color(0xFF22242A))) {
-                    Row(Modifier.size(width = 700.dp, height = 140.dp).background(wall), verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.padding(start = 14.dp)) { Row { shapes.forEach { Box(Modifier.padding(end = 14.dp)) { Icon(72.dp, it) } } } }
-                        Box(Modifier.padding(start = 14.dp)) { Row { shapes.forEach { Box(Modifier.padding(end = 14.dp)) { WhiteIcon(72.dp, it) } } } }
-                    }
-                }
-                Row(Modifier.size(width = 700.dp, height = 50.dp).background(backdrop), verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.padding(start = 14.dp)) { Icon(48.dp, CircleShape) }
-                    Box(Modifier.padding(start = 14.dp)) { WhiteIcon(48.dp, CircleShape) }
-                }
-            }
-        }
-        shot("shot", File(shots, "icon-white-compare.png"))
-    }
-
-    @Test
-    @Config(qualifiers = "w640dp-h640dp-mdpi")
-    fun storeIconWhite() {
-        compose.setContent {
-            Box(Modifier.testTag("shot").size(512.dp).background(white), contentAlignment = Alignment.Center) {
-                Image(ImageVectorOf(R.drawable.ic_launcher_foreground_white), contentDescription = null, modifier = Modifier.requiredSize(768.dp))
-            }
-        }
-        shot("shot", File(store, "icon-512-white.png"))
-    }
 }
