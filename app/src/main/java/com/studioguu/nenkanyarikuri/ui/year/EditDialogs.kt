@@ -1,5 +1,6 @@
 package com.studioguu.nenkanyarikuri.ui.year
 
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -36,7 +37,7 @@ fun PlanDialog(title: String, cell: Cell, onSave: (PlanScope, Long?) -> Unit, on
     val amount = Rules.parseAmount(text)
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(title) },
+        title = { Text(title, maxLines = 3, overflow = TextOverflow.Ellipsis) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 NumberField(text, { text = it }, stringResource(R.string.plan_amount), AMOUNT_DIGITS)
@@ -78,7 +79,7 @@ fun ActualDialog(
     val amount = Rules.parseAmount(text)
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(title) },
+        title = { Text(title, maxLines = 3, overflow = TextOverflow.Ellipsis) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 NumberField(text, { text = it }, stringResource(R.string.actual_amount), AMOUNT_DIGITS)

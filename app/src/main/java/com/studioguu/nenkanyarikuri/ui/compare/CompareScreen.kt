@@ -131,6 +131,7 @@ fun CompareScreen(data: LedgerData, today: LocalDate) {
                 }
                 Note(stringResource(R.string.compare_note), Modifier.fillMaxWidth().padding(horizontal = PAGE_PADDING, vertical = 4.dp))
                 Note(stringResource(R.string.compare_sign_note), Modifier.fillMaxWidth().padding(horizontal = PAGE_PADDING))
+                Note(stringResource(R.string.compare_color_note), Modifier.fillMaxWidth().padding(horizontal = PAGE_PADDING))
             }
         }
         stickyHeader(key = "columns") {

@@ -1,0 +1,10 @@
+# Store screenshots (docs/store/スクリーンショットの案.md): file name <TAB> the short text above the screen.
+# "|" is a line break (two lines at most). tools/make_store.py draws them in Noto Serif JP, the heading
+# serif of the app; tools/make_fonts.py puts their characters in the serif subset and FontSubsetTest checks it.
+01_home	口座ごとの振り分け額が、|ひと目で
+02_year-plan	1年分の計画を、|ひとつの表で
+03_actual-input	計画が入っているから、|違うところだけ直す
+04_compare-month	計画と実績のズレを、|色で気づく
+05_year-compare	1年分の比べも、|そのまま表で
+06_period	給料日が、|そのまま月の始まりに
+07_csv-export	CSV で控えも、|Excel への移行も

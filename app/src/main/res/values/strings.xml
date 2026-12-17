@@ -58,7 +58,7 @@
     <string name="year_account_label">振り分け：</string>
     <string name="year_unplanned">計画外</string>
     <string name="year_percent">%1$s%%</string>
-    <string name="year_edit_title">%1$s・%2$d年%3$d月分</string>
+    <string name="year_edit_title">%2$d年%3$d月分\n%1$s</string>
     <string name="plan_scope_month">この月だけ</string>
     <string name="plan_scope_to_december">この月から12月まで</string>
     <string name="plan_scope_year">12か月すべて</string>
@@ -93,7 +93,8 @@
     <string name="compare_by_year">年</string>
     <string name="compare_back_to_year">今年に戻る</string>
     <string name="compare_note">確定した月の計画と実績を比べます（金額は円）</string>
-    <string name="compare_sign_note">差額＝実績−計画、割合＝実績÷計画。緑は計画より良い、赤は計画より悪い</string>
+    <string name="compare_sign_note">差額＝実績−計画、割合＝実績÷計画</string>
+    <string name="compare_color_note">緑は計画より良い、赤は計画より悪い</string>
     <string name="compare_plan">計画</string>
     <string name="compare_actual">実績</string>
     <string name="compare_difference">差額</string>
@@ -136,7 +137,7 @@
     <string name="menu_version">バージョン</string>
     <string name="count_items">%1$d件</string>
     <string name="threshold_value">±%1$d%%</string>
-    <string name="threshold_field">しきい値（%%）</string>
+    <string name="threshold_field">しきい値</string>
     <string name="threshold_range">1〜100 の整数を入れてください</string>
 
     <!-- CSV export -->
@@ -407,7 +408,7 @@
 
     <string name="guide_csv">Excel と CSV</string>
     <string name="guide_csv_summary">書き出し・取り込み・元に戻す</string>
-    <string name="guide_csv_1">設定の「CSV で書き出す」で「表の形」か「すべてのデータ」を選び、「ファイルに保存」か「共有」をします。</string>
+    <string name="guide_csv_1">設定の「CSV で書き出す」で「表の形」か「すべてのデータ」を選んで「次へ」を押し、「ファイルに保存」か「共有」をします。</string>
     <string name="guide_csv_2">「CSV を取り込む」は、中身を確かめてから取り込みます。表の形は今のデータに足し、すべてのデータは置き換えます。</string>
     <string name="guide_csv_3">「取り込む前に戻す」で、取り込みの前の状態に戻せます。取り込んだあとの入力も消えます。</string>
 

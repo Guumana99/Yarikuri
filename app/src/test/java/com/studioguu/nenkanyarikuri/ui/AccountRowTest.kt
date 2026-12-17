@@ -116,7 +116,8 @@ class AccountRowTest {
     fun theComparisonSaysWhatTheDifferenceAndTheShareAre() {
         start()
         compose.onAllNodesWithText("比較").onFirst().performClick()
-        waitFor("差額＝実績−計画、割合＝実績÷計画。緑は計画より良い、赤は計画より悪い")
+        waitFor("差額＝実績−計画、割合＝実績÷計画")
+        waitFor("緑は計画より良い、赤は計画より悪い")
         assertEquals(0, compose.onAllNodesWithText("差額＝実績−計画。", substring = true).fetchSemanticsNodes().size)
     }
 }

@@ -2,14 +2,17 @@
 """Makes the font files in app/src/main/res/font (SIL Open Font License, see docs/デザイン.md).
 
   - Noto Serif JP Medium, cut down to the characters of the screen headings (the strings named in
-    tools/serif_heading_strings.txt) plus digits and a few marks. Other characters are drawn in the
+    tools/serif_heading_strings.txt) and of the store screenshots' captions (tools/store_captions.txt)
+    plus digits and a few marks. Other characters are drawn in the
     device's own font; FontSubsetTest fails when a heading has a character the file lacks.
   - Inter Regular / Medium / SemiBold, cut down to Latin, keeping the tabular figures (tnum).
 
 Needs fontTools:  python3 -m pip install fonttools brotli
 Usage: python3 tools/make_fonts.py <NotoSerifJP-Medium.ttf> <Inter-Regular.ttf> <Inter-Medium.ttf> <Inter-SemiBold.ttf>
        python3 tools/make_fonts.py <NotoSerifJP-Medium.ttf>      (the serif only, when a heading was added)
-(The sources are the files Google Fonts serves, https://fonts.google.com/noto/specimen/Noto+Serif+JP and /specimen/Inter.)
+(The sources are the files Google Fonts serves, https://fonts.google.com/noto/specimen/Noto+Serif+JP and /specimen/Inter.
+ Noto Serif JP comes as one variable file, ofl/notoserifjp/NotoSerifJP[wght].ttf in github.com/google/fonts; the Medium
+ is made from it with  python3 -m fontTools.varLib.instancer NotoSerifJP[wght].ttf wght=500 -o NotoSerifJP-Medium.ttf )
 """
 import re
 import sys
@@ -30,7 +33,14 @@ def heading_text() -> str:
     if missing:
         sys.exit(f"strings not found: {missing}")
     text = "".join(re.sub(r"%\d\$[a-z]", "", strings[n]) for n in names)
-    return text + "0123456789 ·/〜・年月日分"
+    return text + caption_text() + "0123456789 ·/〜・年月日分"
+
+
+def caption_text() -> str:
+    """The characters of the store screenshots' captions (tools/store_captions.txt)."""
+    lines = [l for l in (ROOT / "tools/store_captions.txt").read_text(encoding="utf-8").splitlines()
+             if l.strip() and not l.startswith("#")]
+    return "".join(l.split("\t", 1)[1].replace("|", "") for l in lines)
 
 
 def cut(src: str, dst: Path, unicodes=None, text=None, features=("*",)):

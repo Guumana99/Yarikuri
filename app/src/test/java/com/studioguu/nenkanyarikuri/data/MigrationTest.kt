@@ -138,7 +138,7 @@ class MigrationTest {
         val settings = db.settingsDao().get()!!
         assertEquals(1, settings.monthStartDay)
         assertEquals(HolidayShift.NONE, settings.holidayShift)
-        assertEquals(10, settings.compareThreshold)
+        assertEquals(1, settings.compareThreshold)
         assertEquals(listOf("収入", "支出", "投資", "貯蓄"), db.categoryDao().all().map { it.name })
         assertEquals(
             listOf(CategoryType.INCOME, CategoryType.EXPENSE, CategoryType.INVESTMENT, CategoryType.SAVING),

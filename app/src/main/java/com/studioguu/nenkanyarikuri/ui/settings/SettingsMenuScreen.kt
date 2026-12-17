@@ -206,6 +206,7 @@ fun SettingsMenuScreen(
                 }
             }
         }
+        DebugIconSwitch()
     }
 
     val years = exportYears
@@ -261,7 +262,7 @@ private fun ThresholdDialog(current: Int, onSave: (Int) -> Unit, onDismiss: () -
         title = { Text(stringResource(R.string.menu_threshold)) },
         text = {
             Column {
-                NumberField(text, { text = it }, stringResource(R.string.threshold_field), maxDigits = 3)
+                NumberField(text, { text = it }, stringResource(R.string.threshold_field), maxDigits = 3, suffix = "%")
                 if (value == null) Text(stringResource(R.string.threshold_range))
             }
         },
