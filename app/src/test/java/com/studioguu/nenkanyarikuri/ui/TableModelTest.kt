@@ -99,7 +99,12 @@ class TableModelTest {
         // Sums and totals take the confirmed month alone.
         assertEquals("−80,000", view(TableRow.Item(rent), COMPARE, null).text)
         assertEquals(CellView(), view(TableRow.Subtotal(spend), COMPARE, 10))
-        assertEquals("−80,000", view(TableRow.Outflow, COMPARE, null).text)
+        // The income and outflow totals are never compared.
+        assertEquals(CellView(), view(TableRow.Outflow, COMPARE, null))
+        assertEquals(CellView(), view(TableRow.Outflow, COMPARE, 11))
+        assertEquals(CellView(), view(TableRow.Income, COMPARE, 11))
+        assertEquals(CompareLine(), compareLine(ledger(), TableRow.Outflow, listOf(month(11))))
+        assertEquals(CompareLine(), compareLine(ledger(), TableRow.Income, Ledger.monthsOf(2026)))
         assertEquals(Tone.GOOD, view(TableRow.Account(bank), COMPARE, 11).tone)
         // More left over than planned is welcome too.
         assertEquals("+80,000", view(TableRow.Free, COMPARE, 11).text)
@@ -138,10 +143,10 @@ class TableModelTest {
             true,
             10,
         )
-        for (row in listOf(TableRow.Outflow, TableRow.Account(bank))) {
-            assertEquals(CellView("130,000"), cellView(l, row, COMPARE, 2026, month(12)))
-            assertEquals(CompareLine(plan = "100,000", actual = "130,000"), compareLine(l, row, listOf(month(12))))
-        }
+        val row = TableRow.Account(bank)
+        assertEquals(CellView("130,000"), cellView(l, row, COMPARE, 2026, month(12)))
+        assertEquals(CompareLine(plan = "100,000", actual = "130,000"), compareLine(l, row, listOf(month(12))))
+        assertEquals(CellView(), cellView(l, TableRow.Outflow, COMPARE, 2026, month(12)))
         // Within one type the subtotals keep their own direction.
         val spent = cellView(l, TableRow.Subtotal(spend), COMPARE, 2026, month(12))
         assertEquals(CellView("+20,000", percent = 125, tone = Tone.BAD), spent)

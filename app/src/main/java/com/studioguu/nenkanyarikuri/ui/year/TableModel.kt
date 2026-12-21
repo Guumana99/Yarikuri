@@ -72,10 +72,13 @@ fun itemsOf(ledger: Ledger, row: TableRow): List<LedgerItem> = when (row) {
     TableRow.Free, is TableRow.CategoryTitle, TableRow.SummaryTitle -> emptyList()
 }
 
-/** A row's planned against actual over [months]. */
+/**
+ * A row's planned against actual over [months]. The income and outflow totals are not compared:
+ * whether a difference there is welcome depends on the items under them.
+ */
 fun rowComparison(ledger: Ledger, row: TableRow, months: List<BudgetMonth>): Comparison? = when (row) {
     TableRow.Free -> ledger.compareFree(months)
-    is TableRow.CategoryTitle, TableRow.SummaryTitle -> null
+    is TableRow.CategoryTitle, TableRow.SummaryTitle, TableRow.Income, TableRow.Outflow -> null
     else -> ledger.compare(itemsOf(ledger, row), months)
 }
 
