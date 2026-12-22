@@ -99,12 +99,14 @@ class TableModelTest {
         // Sums and totals take the confirmed month alone.
         assertEquals("−80,000", view(TableRow.Item(rent), COMPARE, null).text)
         assertEquals(CellView(), view(TableRow.Subtotal(spend), COMPARE, 10))
-        // The income and outflow totals are never compared.
-        assertEquals(CellView(), view(TableRow.Outflow, COMPARE, null))
-        assertEquals(CellView(), view(TableRow.Outflow, COMPARE, 11))
-        assertEquals(CellView(), view(TableRow.Income, COMPARE, 11))
-        assertEquals(CompareLine(), compareLine(ledger(), TableRow.Outflow, listOf(month(11))))
-        assertEquals(CompareLine(), compareLine(ledger(), TableRow.Income, Ledger.monthsOf(2026)))
+        // The outflow total gives its amounts alone, even with one type under it.
+        assertEquals(CellView("0"), view(TableRow.Outflow, COMPARE, null))
+        assertEquals(CellView("0"), view(TableRow.Outflow, COMPARE, 11))
+        assertEquals(CellView(), view(TableRow.Outflow, COMPARE, 10))
+        assertEquals(
+            CompareLine(plan = "80,000", actual = "0"),
+            compareLine(ledger(), TableRow.Outflow, listOf(month(11))),
+        )
         assertEquals(Tone.GOOD, view(TableRow.Account(bank), COMPARE, 11).tone)
         // More left over than planned is welcome too.
         assertEquals("+80,000", view(TableRow.Free, COMPARE, 11).text)
@@ -146,12 +148,34 @@ class TableModelTest {
         val row = TableRow.Account(bank)
         assertEquals(CellView("130,000"), cellView(l, row, COMPARE, 2026, month(12)))
         assertEquals(CompareLine(plan = "100,000", actual = "130,000"), compareLine(l, row, listOf(month(12))))
-        assertEquals(CellView(), cellView(l, TableRow.Outflow, COMPARE, 2026, month(12)))
+        assertEquals(CellView("130,000"), cellView(l, TableRow.Outflow, COMPARE, 2026, month(12)))
         // Within one type the subtotals keep their own direction.
         val spent = cellView(l, TableRow.Subtotal(spend), COMPARE, 2026, month(12))
         assertEquals(CellView("+20,000", percent = 125, tone = Tone.BAD), spent)
         val saved = cellView(l, TableRow.Subtotal(save), COMPARE, 2026, month(12))
         assertEquals(CellView("+10,000", percent = 150, tone = Tone.GOOD), saved)
+    }
+
+    @Test
+    fun theIncomeTotalShowsTheActualAmountAlone() {
+        val salary = LedgerItem(5, "給料", pay.id)
+        val l = Ledger(
+            listOf(pay),
+            listOf(bank),
+            listOf(salary),
+            listOf(LedgerEntry(5, month(12), false, 350_000), LedgerEntry(5, month(12), true, 450_000)),
+            MonthRule(),
+            LocalDate.of(2026, 12, 5),
+            true,
+            10,
+        )
+        assertEquals(CellView("450,000"), cellView(l, TableRow.Income, COMPARE, 2026, month(12)))
+        assertEquals(CellView("450,000"), cellView(l, TableRow.Income, COMPARE, 2026, null))
+        assertEquals(
+            CompareLine(plan = "350,000", actual = "450,000"),
+            compareLine(l, TableRow.Income, listOf(month(12))),
+        )
+        assertEquals("+100,000", cellView(l, TableRow.Subtotal(pay), COMPARE, 2026, month(12)).text)
     }
 
     @Test
