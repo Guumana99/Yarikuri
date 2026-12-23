@@ -1,5 +1,7 @@
 package com.studioguu.nenkanyarikuri.ui
 
+import com.studioguu.nenkanyarikuri.ui.year.YEAR_COPY_TAG
+import androidx.compose.ui.test.onAllNodesWithTag
 import android.app.Application
 import android.content.Context
 import androidx.compose.ui.test.assertTextContains
@@ -164,32 +166,39 @@ class LedgerScreensTest {
     }
 
     @Test
-    fun anEmptyYearAsksOnceAndCopiesWhenTold() {
+    fun anEmptyYearOffersTheCopyAndCopiesWhenTold() {
         register()
         runBlocking { amounts.setPlan(rent, BudgetMonth(now.year - 1, 3), PlanScope.THIS_MONTH, 70_000) }
         start()
         openYear()
+        waitFor("前の年の計画をコピー")
+        // Nothing is asked until the button is pressed, and backing out changes nothing for good.
+        assertEquals(0, compose.onAllNodesWithText("前の年の計画をコピーしますか？").fetchSemanticsNodes().size)
+        compose.onNodeWithTag(YEAR_COPY_TAG).performClick()
+        waitFor("前の年の計画をコピーしますか？")
+        text("キャンセル").performClick()
+        compose.waitForIdle()
+        runBlocking { assertEquals(1, amounts.entries.first().size) }
+        compose.onNodeWithTag(YEAR_COPY_TAG).performClick()
         waitFor("前の年の計画をコピーしますか？")
         text("コピーする").performClick()
         compose.waitUntil(10_000) {
             runBlocking { amounts.entries.first().any { it.yearMonth == now.year * 100 + 3 } }
         }
+        // With a plan in the year there is nothing more to offer.
+        compose.waitUntil(10_000) { compose.onAllNodesWithTag(YEAR_COPY_TAG).fetchSemanticsNodes().isEmpty() }
     }
 
     @Test
-    fun aDeclinedYearIsNotAskedAboutAgain() {
+    fun theCopyIsOfferedInThePlanningModeOnly() {
         register()
         runBlocking { amounts.setPlan(rent, BudgetMonth(now.year - 1, 3), PlanScope.THIS_MONTH, 70_000) }
         start()
         openYear()
-        waitFor("前の年の計画をコピーしますか？")
-        text("コピーしない").performClick()
-        compose.waitUntil(10_000) { runBlocking { now.year in amounts.skippedYears.first() } }
-        compose.onNodeWithContentDescription("前の年").performClick()
-        compose.onNodeWithContentDescription("次の年").performClick()
+        waitFor("前の年の計画をコピー")
+        compose.onNodeWithTag(modeTag(TableMode.ACTUAL)).performClick()
         compose.waitForIdle()
-        assertEquals(0, compose.onAllNodesWithText("前の年の計画をコピーしますか？").fetchSemanticsNodes().size)
-        runBlocking { assertEquals(1, amounts.entries.first().size) }
+        assertEquals(0, compose.onAllNodesWithTag(YEAR_COPY_TAG).fetchSemanticsNodes().size)
     }
 
     @Test

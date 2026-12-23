@@ -150,7 +150,7 @@ class ScreensTest {
     @Test
     fun theMenuShowsItsGroupsAndTheUndoRowIsOff() {
         openSettings()
-        listOf("基本", "登録", "データ", "サポート", "このアプリについて", "1日始まり・休みの日はそのまま", "±1%", "1.0.0")
+        listOf("基本", "登録", "データ", "サポート", "このアプリについて", "1日始まり・休みの日はそのまま", "±1%", "1.0.1")
             .forEach { waitFor(it) }
         waitFor("戻せる取り込みはありません")
         compose.onNode(hasText("取り込む前に戻す")).assertIsNotEnabled()

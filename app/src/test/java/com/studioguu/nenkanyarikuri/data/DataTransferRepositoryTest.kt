@@ -121,7 +121,6 @@ class DataTransferRepositoryTest {
             db.categoryDao().all(),
             db.itemDao().all(),
             db.entryDao().all(),
-            emptySet(),
         )
         val ledger = data.ledger(LocalDate.of(2026, 12, 6))
         assertEquals(expected, ledger.shownItemsOf(expense).map { it.name })

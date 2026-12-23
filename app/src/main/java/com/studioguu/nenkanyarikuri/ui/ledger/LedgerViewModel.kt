@@ -45,7 +45,6 @@ data class LedgerData(
     val categories: List<CategoryEntity>,
     val items: List<ItemEntity>,
     val entries: List<EntryEntity>,
-    val skippedYears: Set<Int>,
 ) {
     /** All items, cards included whether or not the card feature is on. */
     val allItems: List<LedgerItem> = items.map {
@@ -83,8 +82,8 @@ class LedgerViewModel @Inject constructor(
 
     /** Null until read. */
     val data: StateFlow<LedgerData?> =
-        combine(settings.settings, registered, amounts.entries, amounts.skippedYears) { s, r, entries, skipped ->
-            LedgerData(s, r.accounts, r.categories, r.items, entries, skipped)
+        combine(settings.settings, registered, amounts.entries) { s, r, entries ->
+            LedgerData(s, r.accounts, r.categories, r.items, entries)
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     fun setPlan(itemId: Long, month: BudgetMonth, scope: PlanScope, amount: Long?, onResult: (SaveError?) -> Unit = {}) {
@@ -126,10 +125,6 @@ class LedgerViewModel @Inject constructor(
 
     fun copyPlanInto(year: Int) {
         viewModelScope.launch { amounts.copyPlanInto(year) }
-    }
-
-    fun skipCopyInto(year: Int) {
-        viewModelScope.launch { amounts.skipCopyInto(year) }
     }
 }
 

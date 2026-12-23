@@ -68,10 +68,10 @@
     <string name="actual_no_plan_note">計画はありません</string>
     <string name="actual_confirm_note">保存すると確定になります（0円も確定）</string>
     <string name="actual_unconfirm">確定を取り消す</string>
+    <string name="copy_action">前の年の計画をコピー</string>
     <string name="copy_title">前の年の計画をコピーしますか？</string>
     <string name="copy_message">%1$d年の計画を、%2$d年の同じ月にコピーします。使用中の項目だけで、実績はコピーしません。</string>
     <string name="copy_yes">コピーする</string>
-    <string name="copy_no">コピーしない</string>
 
     <!-- Actual amounts -->
     <string name="actual_remaining">未確定 %1$d件</string>
@@ -118,7 +118,7 @@
     <string name="menu_categories">カテゴリ</string>
     <string name="menu_items">項目</string>
     <string name="menu_export">CSV で書き出す</string>
-    <string name="menu_export_summary">表の形／すべてのデータ</string>
+    <string name="menu_export_summary">すべてのデータ／表の形</string>
     <string name="menu_import">CSV を取り込む</string>
     <string name="menu_restore">取り込む前に戻す</string>
     <string name="restore_available">%1$s の取り込みの前に戻せます</string>
@@ -145,7 +145,7 @@
     <string name="export_form_table_note">1年分。Excel で見る・加工するときに</string>
     <string name="export_form_table_none">金額の入った年がありません</string>
     <string name="export_form_all">すべてのデータ</string>
-    <string name="export_form_all_note">控え・機種変更のときに</string>
+    <string name="export_form_all_note">バックアップ・機種変更のときに。取り込むと、書き出したときの状態に戻ります</string>
     <string name="export_year">書き出す年</string>
     <string name="export_next">次へ</string>
     <string name="export_target_title">書き出し方</string>
@@ -386,7 +386,7 @@
     <string name="guide_plan_1">「年間表」で「計画」を選び、金額を入れたい月のセルを押します。初回の設定の最後の「計画を入れる」からも開けます。</string>
     <string name="guide_plan_2">金額を入れ、「この月だけ」「この月から12月まで」「12か月すべて」から選んで保存します。</string>
     <string name="guide_plan_3">足りない項目は、年間表の「項目を追加」で足せます。追加の画面の「毎月同じ額」か「月を選んで入れる」で、計画も一緒に入れられます。</string>
-    <string name="guide_plan_4">計画がまだない年を開くと「前の年の計画をコピーしますか？」と出ます。「コピーする」で同じ月に入ります。</string>
+    <string name="guide_plan_4">計画がまだない年の年間表では「前の年の計画をコピー」を押せます。前の年の計画が、同じ月に入ります。</string>
 
     <string name="guide_actual">実績を入れる</string>
     <string name="guide_actual_summary">実際の金額を確定します</string>
@@ -408,7 +408,7 @@
 
     <string name="guide_csv">Excel と CSV</string>
     <string name="guide_csv_summary">書き出し・取り込み・元に戻す</string>
-    <string name="guide_csv_1">設定の「CSV で書き出す」で「表の形」か「すべてのデータ」を選んで「次へ」を押し、「ファイルに保存」か「共有」をします。</string>
+    <string name="guide_csv_1">設定の「CSV で書き出す」で「すべてのデータ」（バックアップ用）か「表の形」（Excel 用）を選んで「次へ」を押し、「ファイルに保存」か「共有」をします。</string>
     <string name="guide_csv_2">「CSV を取り込む」は、中身を確かめてから取り込みます。表の形は今のデータに足し、すべてのデータは置き換えます。</string>
     <string name="guide_csv_3">「取り込む前に戻す」で、取り込みの前の状態に戻せます。取り込んだあとの入力も消えます。</string>
 

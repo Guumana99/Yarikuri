@@ -145,11 +145,4 @@ class AmountRepositoryTest {
         assertFalse(settings.claimReviewRequest(now + 1))
         assertTrue(settings.claimReviewRequest(now + StoreReviewRule.PAUSE_MILLIS))
     }
-
-    @Test
-    fun aDeclinedYearIsRemembered() = runBlocking {
-        amounts.skipCopyInto(2027)
-        amounts.skipCopyInto(2027)
-        assertEquals(setOf(2027), amounts.skippedYears.first())
-    }
 }
