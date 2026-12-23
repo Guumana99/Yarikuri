@@ -95,7 +95,7 @@ class StoreShotsTest : ShotBase() {
         compose.onNodeWithContentDescription("設定").performClick()
         waitFor("月の区切り")
         text("CSV で書き出す").performScrollTo().performClick()
-        waitFor("書き出す年")
+        waitFor("バックアップ・機種変更")
         shot("07_csv-export")
     }
 }

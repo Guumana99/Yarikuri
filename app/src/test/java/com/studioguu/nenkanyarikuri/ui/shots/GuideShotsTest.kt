@@ -21,6 +21,7 @@ import com.studioguu.nenkanyarikuri.ui.data.IMPORT_BUTTON_TAG
 import com.studioguu.nenkanyarikuri.ui.data.IMPORT_LIST_TAG
 import com.studioguu.nenkanyarikuri.ui.home.HOME_TAG
 import com.studioguu.nenkanyarikuri.ui.year.YEAR_ADD_ITEM_TAG
+import com.studioguu.nenkanyarikuri.ui.year.YEAR_COPY_TAG
 import com.studioguu.nenkanyarikuri.ui.year.cellTag
 import com.studioguu.nenkanyarikuri.ui.year.modeTag
 import com.studioguu.nenkanyarikuri.ui.year.TableMode
@@ -174,8 +175,8 @@ class GuideShotsTest : ShotBase() {
         tab("年間表")
         waitFor("小計")
         compose.onNodeWithContentDescription("次の年").performClick()
-        waitFor("前の年の計画をコピーしますか？")
-        record(dir, "03_plan_4", inDialog = true, anchors = mapOf("copy" to { exact("コピーする") }))
+        waitFor("前の年の計画をコピー")
+        record(dir, "03_plan_4", anchors = mapOf("copy" to { compose.onNodeWithTag(YEAR_COPY_TAG) }))
     }
 
     // 4. Actuals
