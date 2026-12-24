@@ -12,7 +12,7 @@ import androidx.room.RoomDatabase
         EntryEntity::class,
         SkippedCopyYearEntity::class,
     ],
-    version = 4,
+    version = 5,
     exportSchema = true,
 )
 abstract class AppDatabase : RoomDatabase() {

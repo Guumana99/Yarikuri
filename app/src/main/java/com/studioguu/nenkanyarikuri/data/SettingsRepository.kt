@@ -33,6 +33,8 @@ class SettingsRepository @Inject constructor(private val db: AppDatabase) {
 
     suspend fun setCardEnabled(enabled: Boolean) = update { it.copy(cardEnabled = enabled) }
 
+    suspend fun setPaydayNoticeEnabled(enabled: Boolean) = update { it.copy(paydayNoticeEnabled = enabled) }
+
     /** Ignores a value outside 1..100. */
     suspend fun setCompareThreshold(percent: Int) {
         if (percent !in Rules.MIN_THRESHOLD..Rules.MAX_THRESHOLD) return

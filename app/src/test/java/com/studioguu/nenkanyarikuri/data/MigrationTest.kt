@@ -77,6 +77,7 @@ class MigrationTest {
         assertEquals(HolidayShift.NONE, settings.holidayShift)
         assertEquals(10, settings.compareThreshold)
         assertEquals(0, settings.useDays)
+        assertEquals(false, settings.paydayNoticeEnabled)
         assertEquals(listOf("銀行"), db.accountDao().all().map { it.name })
         assertEquals(listOf("給料"), db.itemDao().all().map { it.name })
         assertEquals(300000L, db.entryDao().observeBetween(202601, 202612).first().single().amount)
@@ -129,6 +130,34 @@ class MigrationTest {
         )
         assertEquals(4L, db.itemDao().all().single().categoryId)
         assertEquals(20000L, db.entryDao().observeAll().first().single().amount)
+        db.close()
+    }
+
+    @Test
+    fun version4KeepsEverythingAndThePaydayNoticeStartsOff() = runBlocking {
+        createVersion(4) {
+            execSQL("INSERT INTO settings VALUES (1, 25, 'END_MONTH', 1, 1, 'PREVIOUS_BUSINESS_DAY', 20, 5, 20000, 0)")
+            execSQL("INSERT INTO account (id, name, sortOrder) VALUES (1, '銀行', 0)")
+            execSQL("INSERT INTO category (id, name, direction, sortOrder) VALUES (1, '支出', 'EXPENSE', 0)")
+            execSQL("INSERT INTO item VALUES (1, '家賃', 1, 1, 0, 0, 1)")
+            execSQL("INSERT INTO entry VALUES (1, 1, 202612, 'PLAN', 80000)")
+            execSQL("INSERT INTO skipped_copy_year VALUES (2027)")
+        }
+        val db = open()
+        val settings = db.settingsDao().get()!!
+        assertEquals(25, settings.monthStartDay)
+        assertEquals(MonthNaming.END_MONTH, settings.monthNaming)
+        assertEquals(HolidayShift.PREVIOUS_BUSINESS_DAY, settings.holidayShift)
+        assertEquals(true, settings.cardEnabled)
+        assertEquals(20, settings.compareThreshold)
+        assertEquals(5, settings.useDays)
+        assertEquals(false, settings.paydayNoticeEnabled)
+        assertEquals(listOf("銀行"), db.accountDao().all().map { it.name })
+        assertEquals(CategoryType.EXPENSE, db.categoryDao().all().single().type)
+        assertEquals(80000L, db.entryDao().observeAll().first().single().amount)
+        assertEquals(listOf(2027), db.skippedCopyYearDao().observeAll().first())
+        db.settingsDao().upsert(settings.copy(paydayNoticeEnabled = true))
+        assertEquals(true, db.settingsDao().get()!!.paydayNoticeEnabled)
         db.close()
     }
 

@@ -3,6 +3,10 @@
 
     <!-- The advertising id: AdMob reads it, and Android 13 and later need it declared. -->
     <uses-permission android:name="com.google.android.gms.permission.AD_ID" />
+    <!-- The payday notice (1.1.0): Android 13 and later ask for it when the user turns it on. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Alarms are cleared by a restart; the notice's alarm is set again afterwards. -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <!-- allowBackup: the database is backed up by Android's auto backup (Google Drive); the rules
          leave out the copy taken before a CSV import. -->
@@ -29,6 +33,21 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <!-- The payday notice's alarm; only this app's PendingIntent reaches it. -->
+        <receiver
+            android:name=".notice.PaydayNoticeReceiver"
+            android:exported="false" />
+        <!-- Sets the notice's alarm again; the system delivers these to a receiver not exported. -->
+        <receiver
+            android:name=".notice.NoticeRescheduleReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+        </receiver>
         <!-- Hands the CSV files written for sharing to the app chosen. -->
         <provider
             android:name="androidx.core.content.FileProvider"

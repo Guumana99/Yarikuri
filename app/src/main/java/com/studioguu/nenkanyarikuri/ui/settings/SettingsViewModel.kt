@@ -76,6 +76,11 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch { settingsRepository.setCardEnabled(enabled) }
     }
 
+    /** Only after the permission step allowed it (notice.NoticePermission); the alarm follows the setting. */
+    fun setPaydayNoticeEnabled(enabled: Boolean) {
+        viewModelScope.launch { settingsRepository.setPaydayNoticeEnabled(enabled) }
+    }
+
     fun setCompareThreshold(percent: Int) {
         viewModelScope.launch { settingsRepository.setCompareThreshold(percent) }
     }

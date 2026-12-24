@@ -417,4 +417,10 @@
     <string name="category_expense">支出</string>
     <string name="category_investment">投資</string>
     <string name="category_saving">貯蓄</string>
+
+    <!-- Payday notice (1.1.0). No amounts or account names: the lock screen shows it. -->
+    <string name="notice_channel_name">お知らせ</string>
+    <string name="notice_channel_description">月の始まりのお知らせ</string>
+    <string name="notice_title">今月の振り分けを確認</string>
+    <string name="notice_text">%1$d月分が始まりました。口座ごとの振り分け額を見てみましょう</string>
 </resources>
