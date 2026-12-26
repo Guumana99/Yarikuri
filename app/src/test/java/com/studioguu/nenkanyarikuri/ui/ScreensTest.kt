@@ -44,6 +44,8 @@ import com.studioguu.nenkanyarikuri.ui.settings.accountFieldLabel
 import com.studioguu.nenkanyarikuri.ui.year.YEAR_ADD_ITEM_TAG
 import com.studioguu.nenkanyarikuri.ui.support.contactMailIntent
 import com.studioguu.nenkanyarikuri.ui.support.openStorePage
+import com.studioguu.nenkanyarikuri.ui.theme.ThemeChoice
+import com.studioguu.nenkanyarikuri.ui.theme.ThemeSwitch
 import com.studioguu.nenkanyarikuri.ui.theme.YarikuriTheme
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -219,6 +221,22 @@ class ScreensTest {
         // The chosen shift is saved from here too.
         compose.onNodeWithTag(shiftTag(HolidayShift.NEXT_BUSINESS_DAY)).performScrollTo().performClick()
         waitUntilTrue { settings.settings.first().holidayShift == HolidayShift.NEXT_BUSINESS_DAY }
+    }
+
+    @Test
+    fun theThemeIsDarkUntilAnotherIsChosenAndTheChoiceIsKept() {
+        ThemeSwitch.load(context)
+        assertEquals(ThemeChoice.DARK, ThemeSwitch.current)
+        openSettings()
+        text("テーマ").performScrollTo().performClick()
+        text("ライト").performClick()
+        compose.waitForIdle()
+        assertEquals(ThemeChoice.LIGHT, ThemeSwitch.current)
+        text("閉じる").performClick()
+        // Read again, as after a restart.
+        ThemeSwitch.load(context)
+        assertEquals(ThemeChoice.LIGHT, ThemeSwitch.current)
+        ThemeSwitch.choose(context, ThemeChoice.DARK)
     }
 
     @Test

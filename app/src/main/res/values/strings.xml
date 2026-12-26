@@ -114,6 +114,10 @@
     <string name="menu_card_summary">カードの引き落としを項目として管理します</string>
     <string name="menu_card_note">オンにすると、項目をカードにして、引き落とし口座と月ごとの引き落とし予定をホームに出せます</string>
     <string name="menu_threshold">比較のしきい値</string>
+    <string name="menu_theme">テーマ</string>
+    <string name="theme_dark">ダーク</string>
+    <string name="theme_light">ライト</string>
+    <string name="theme_system">端末に合わせる</string>
     <string name="menu_accounts">口座</string>
     <string name="menu_categories">カテゴリ</string>
     <string name="menu_items">項目</string>
