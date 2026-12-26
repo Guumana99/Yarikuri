@@ -69,6 +69,9 @@ data class ImportSession(
     /** What a category the table makes will be: as chosen, or else as its name suggests. */
     fun typeOf(category: String): CategoryType = chosenTypes[category] ?: CategoryType.ofOutflowName(category)
 
+    /** Only a table made by hand leaves its year open: what the app writes says it. */
+    val canChooseYear: Boolean = (read as? CsvRead.Table)?.file?.let { it.year == null } == true
+
     val tablePlan: TablePlan? = (read as? CsvRead.Table)?.let { planTable(it.file, current, year) }
 
     val errors: List<CsvError> = read.errors + tablePlan?.errors.orEmpty()
@@ -159,8 +162,10 @@ class DataViewModel @Inject constructor(
         events.send(DataEvent.ShowPreview)
     }
 
+    /** For a table that does not say its year; one that does goes into that year. */
     fun chooseYear(year: Int) {
-        mutableSession.value = mutableSession.value?.copy(year = year)
+        val session = mutableSession.value?.takeIf { it.canChooseYear } ?: return
+        mutableSession.value = session.copy(year = year)
     }
 
     fun chooseType(category: String, type: CategoryType) {

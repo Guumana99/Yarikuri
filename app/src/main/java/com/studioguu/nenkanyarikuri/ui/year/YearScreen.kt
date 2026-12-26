@@ -39,6 +39,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import com.studioguu.nenkanyarikuri.ui.common.AddButton
+import com.studioguu.nenkanyarikuri.ui.common.ConfirmDialog
 import com.studioguu.nenkanyarikuri.ui.common.Note
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
@@ -46,7 +48,6 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -114,6 +115,7 @@ private val TITLE_HEIGHT = 32.dp
 private val DRAG_SHADOW = 6.dp
 const val YEAR_EMPTY_HINT_TAG = "year_empty_hint"
 const val YEAR_ADD_ITEM_TAG = "year_add_item"
+const val YEAR_COPY_TAG = "year_copy"
 
 private val SCROLL_EDGE = 72.dp
 private val SCROLL_PER_FRAME = 10.dp
@@ -180,8 +182,7 @@ fun YearScreen(
     val across = rememberScrollState()
     var editingItem by rememberSaveable { mutableLongStateOf(NONE) }
     var editingMonth by rememberSaveable { mutableIntStateOf(1) }
-    // A question closed without an answer stays closed until the year is opened again.
-    var putOff by remember(year) { mutableStateOf(false) }
+    var copying by rememberSaveable(year) { mutableStateOf(false) }
 
     val listState = rememberLazyListState()
     LaunchedEffect(planRequested) {
@@ -263,6 +264,13 @@ fun YearScreen(
                 Modifier.fillMaxWidth().padding(horizontal = PAGE_PADDING, vertical = 4.dp).testTag(YEAR_EMPTY_HINT_TAG),
             )
         }
+        if (mode == TableMode.PLAN && ledger.offersCopyInto(year, data.allItems)) {
+            AddButton(
+                stringResource(R.string.copy_action),
+                onClick = { copying = true },
+                modifier = Modifier.padding(horizontal = PAGE_PADDING, vertical = 8.dp).testTag(YEAR_COPY_TAG),
+            )
+        }
         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
             val density = LocalDensity.current
             val columns = with(density) {
@@ -319,23 +327,13 @@ fun YearScreen(
         }
     }
 
-    if (!putOff && ledger.offersCopyInto(year, data.skippedYears, data.allItems)) {
-        AlertDialog(
-            onDismissRequest = { putOff = true },
-            title = { Text(stringResource(R.string.copy_title)) },
-            text = { Text(stringResource(R.string.copy_message, year - 1, year)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    putOff = true
-                    viewModel.copyPlanInto(year)
-                }) { Text(stringResource(R.string.copy_yes)) }
-            },
-            dismissButton = {
-                TextButton(onClick = {
-                    putOff = true
-                    viewModel.skipCopyInto(year)
-                }) { Text(stringResource(R.string.copy_no)) }
-            },
+    if (copying) {
+        ConfirmDialog(
+            title = stringResource(R.string.copy_title),
+            message = stringResource(R.string.copy_message, year - 1, year),
+            confirm = stringResource(R.string.copy_yes),
+            onConfirm = { viewModel.copyPlanInto(year) },
+            onDismiss = { copying = false },
         )
     }
 }

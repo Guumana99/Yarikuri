@@ -284,11 +284,11 @@ class Ledger(
     // A new year's plan.
 
     /**
-     * Whether to offer copying last year's plan into [year]: it has no plan at all, the year before
-     * has one for an item still in use, and the user has not said no for [year].
+     * Whether to offer copying last year's plan into [year]: it has no plan at all, and the
+     * year before has one for an item still in use.
      */
-    fun offersCopyInto(year: Int, skippedYears: Set<Int>, allItems: List<LedgerItem>): Boolean {
-        if (year in skippedYears || year in plannedItems) return false
+    fun offersCopyInto(year: Int, allItems: List<LedgerItem>): Boolean {
+        if (year in plannedItems) return false
         val inUse = allItems.filter { it.isActive }.map { it.id }.toSet()
         return plannedItems[year - 1].orEmpty().any { it in inUse }
     }

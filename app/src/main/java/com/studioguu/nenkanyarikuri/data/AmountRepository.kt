@@ -11,16 +11,13 @@ import com.studioguu.nenkanyarikuri.domain.SaveError
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.map
 
 /** The planned and actual amounts. */
 @Singleton
 class AmountRepository @Inject constructor(private val db: AppDatabase) {
     private val entryDao = db.entryDao()
-    private val skippedDao = db.skippedCopyYearDao()
 
     val entries: Flow<List<EntryEntity>> = entryDao.observeAll()
-    val skippedYears: Flow<Set<Int>> = skippedDao.observeAll().map { it.toSet() }
 
     /** Writes [amount] into the months [scope] reaches from [month]; null takes their plan away. */
     suspend fun setPlan(itemId: Long, month: BudgetMonth, scope: PlanScope, amount: Long?): SaveError? =
@@ -62,8 +59,6 @@ class AmountRepository @Inject constructor(private val db: AppDatabase) {
             .filter { it.itemId in inUse }
             .forEach { entryDao.put(it.itemId, it.yearMonth + 100, EntryKind.PLAN, it.amount) }
     }
-
-    suspend fun skipCopyInto(year: Int) = skippedDao.add(year)
 
     private suspend fun save(itemId: Long, amount: Long?, write: suspend () -> Unit): SaveError? =
         db.withTransaction {

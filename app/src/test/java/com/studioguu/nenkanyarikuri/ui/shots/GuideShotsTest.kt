@@ -21,6 +21,7 @@ import com.studioguu.nenkanyarikuri.ui.data.IMPORT_BUTTON_TAG
 import com.studioguu.nenkanyarikuri.ui.data.IMPORT_LIST_TAG
 import com.studioguu.nenkanyarikuri.ui.home.HOME_TAG
 import com.studioguu.nenkanyarikuri.ui.year.YEAR_ADD_ITEM_TAG
+import com.studioguu.nenkanyarikuri.ui.year.YEAR_COPY_TAG
 import com.studioguu.nenkanyarikuri.ui.year.cellTag
 import com.studioguu.nenkanyarikuri.ui.year.modeTag
 import com.studioguu.nenkanyarikuri.ui.year.TableMode
@@ -84,7 +85,7 @@ class GuideShotsTest : ShotBase() {
         start()
         record(dir, "01_concept_2", anchors = mapOf(
             "plan_head" to { exact("計画") },
-            "invest_plan" to { exact("20,000") },
+            "invest_plan" to { exact("13,000") },
             "actual_head" to { exact("実績") },
         ))
     }
@@ -174,8 +175,8 @@ class GuideShotsTest : ShotBase() {
         tab("年間表")
         waitFor("小計")
         compose.onNodeWithContentDescription("次の年").performClick()
-        waitFor("前の年の計画をコピーしますか？")
-        record(dir, "03_plan_4", inDialog = true, anchors = mapOf("copy" to { exact("コピーする") }))
+        waitFor("前の年の計画をコピー")
+        record(dir, "03_plan_4", anchors = mapOf("copy" to { compose.onNodeWithTag(YEAR_COPY_TAG) }))
     }
 
     // 4. Actuals
@@ -287,8 +288,8 @@ class GuideShotsTest : ShotBase() {
         return listOf(
                 "#年間やりくり帳,形式=表,版=2,アプリ=1.0.0,書き出し=2026-12-10 20:00,年=2027",
                 header,
-                "支出,家賃,生活費口座,計画,78000,78000,78000,78000,78000,78000,78000,78000,78000,78000,78000,78000",
-                "支出,食費,生活費口座,計画,46000,46000,46000,46000,46000,46000,46000,46000,46000,46000,46000,46000",
+                "支出,家賃,生活費口座,計画,54000,54000,54000,54000,54000,54000,54000,54000,54000,54000,54000,54000",
+                "支出,食費,生活費口座,計画,33000,33000,33000,33000,33000,33000,33000,33000,33000,33000,33000,33000",
                 "貯蓄,旅行の積立,貯金口座,計画,10000,10000,10000,10000,10000,10000,10000,10000,10000,10000,10000,10000",
         ).joinToString("\r\n")
     }
