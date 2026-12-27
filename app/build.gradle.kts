@@ -40,7 +40,7 @@ android {
         applicationId = "com.studioguu.nenkanyarikuri"
         minSdk = 26
         targetSdk = 36
-        versionCode = 4
+        versionCode = 5
         versionName = "1.0.1"
 
         manifestPlaceholders["admobAppId"] = testAdmobAppId

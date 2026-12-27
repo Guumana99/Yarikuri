@@ -618,6 +618,7 @@ private fun ValueCell(
     val ink = when {
         tone != null -> tone.ink
         view.negative -> colors.bad
+        view.notEntered -> colors.textSub
         view.faded -> colors.textFaint
         subtotal -> colors.textSub
         else -> colors.text
@@ -650,7 +651,7 @@ private fun ValueCell(
         Text(
             text,
             color = if (empty) colors.textNone else ink,
-            style = if (view.notEntered) MaterialTheme.typography.bodySmall.copy(color = colors.textFaint) else base,
+            style = if (view.notEntered) MaterialTheme.typography.bodySmall else base,
             fontWeight = if (row !is TableRow.Item && !subtotal) FontWeight.SemiBold else null,
             textAlign = TextAlign.End,
             maxLines = 1,

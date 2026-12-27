@@ -76,13 +76,17 @@ class TableModelTest {
 
     @Test
     fun actualCells() {
-        // Over and unconfirmed: blank. Confirmed, zero too: the amount. Still to come: the plan, faint.
-        assertEquals(CellView(), view(TableRow.Item(rent), ACTUAL, 10))
+        // Planned and unconfirmed, over or not: not entered. Confirmed, zero too: the amount.
+        val missing = CellView(notEntered = true, faded = true)
+        assertEquals(missing, view(TableRow.Item(rent), ACTUAL, 10))
+        assertEquals(CellView(), view(TableRow.Item(rent), ACTUAL, 9))
         assertEquals(CellView("0"), view(TableRow.Item(rent), ACTUAL, 11))
-        assertEquals(CellView("80,000", faded = true), view(TableRow.Item(rent), ACTUAL, 12))
-        assertEquals("80,000", view(TableRow.Item(rent), ACTUAL, null).text)
-        assertEquals("86,000", view(TableRow.Outflow, ACTUAL, 12).text)
-        assertEquals("0", view(TableRow.Outflow, ACTUAL, 10).text)
+        assertEquals(missing, view(TableRow.Item(rent), ACTUAL, 12))
+        // Sums take what has been entered alone, and are blank where nothing has been.
+        assertEquals("0", view(TableRow.Item(rent), ACTUAL, null).text)
+        assertEquals("0", view(TableRow.Outflow, ACTUAL, 11).text)
+        assertEquals(CellView(), view(TableRow.Outflow, ACTUAL, 12))
+        assertEquals(CellView(), view(TableRow.Subtotal(spend), ACTUAL, 10))
     }
 
     @Test
