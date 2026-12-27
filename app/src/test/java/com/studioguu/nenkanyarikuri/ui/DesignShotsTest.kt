@@ -205,6 +205,27 @@ class DesignShotsTest {
     }
 
     @Test
+    fun yearActualLight() = yearActual(dark = false, name = "year-actual-light")
+
+    @Test
+    fun yearActualDark() = yearActual(dark = true, name = "year-actual-dark")
+
+    private fun yearActual(dark: Boolean, name: String) {
+        sample()
+        runBlocking { amounts.copyPlanInto(2027) }
+        show(dark = dark)
+        waitFor("口座ごとの振り分け額")
+        tab("年間表")
+        waitFor("小計")
+        compose.onNodeWithTag(modeTag(TableMode.ACTUAL)).performClick()
+        waitFor("未入力")
+        shot(name)
+        compose.onNodeWithContentDescription("次の年").performClick()
+        waitFor("2027年")
+        shot("$name-next")
+    }
+
+    @Test
     fun yearCompareDark() {
         sample()
         show(dark = true)

@@ -51,12 +51,12 @@ data class CellView(
     val percent: Long? = null,
     /** Said in place of the share where nothing was planned. */
     val unplanned: Boolean = false,
-    /** A plan shown where the actual amount is still to come. */
+    /** Said in place of an amount: drawn fainter. */
     val faded: Boolean = false,
     val negative: Boolean = false,
     /** In the comparison, whether the difference is welcome, if it is far enough to colour. */
     val tone: Tone = Tone.NEUTRAL,
-    /** In the comparison, a month that went by without an actual amount. */
+    /** Planned, with no actual amount entered (in the comparison, only once the month is over). */
     val notEntered: Boolean = false,
     /** In the comparison, a free allowance held back while something is unconfirmed. */
     val incomplete: Boolean = false,
@@ -97,11 +97,16 @@ fun cellView(ledger: Ledger, row: TableRow, mode: TableMode, year: Int, month: B
     }
     val items = itemsOf(ledger, row)
     if (row is TableRow.Item) return itemView(ledger, row.item, mode, months, isTotal = month == null)
-    val sum = months.sumOf {
-        val amounts = if (row == TableRow.Free) ledger.free(it) else ledger.amounts(items, it)
-        if (mode == TableMode.PLAN) amounts.plan else amounts.expected
-    }
-    return amountView(sum)
+    if (mode == TableMode.ACTUAL) return actualSumView(ledger, row, items, months)
+    return amountView(months.sumOf { if (row == TableRow.Free) ledger.free(it).plan else ledger.amounts(items, it).plan })
+}
+
+/** What has been entered, added up: a plan never stands in for it. Blank where nothing has been. */
+private fun actualSumView(ledger: Ledger, row: TableRow, items: List<LedgerItem>, months: List<BudgetMonth>): CellView {
+    val less = if (row == TableRow.Free) ledger.outflow() else emptyList()
+    val more = if (row == TableRow.Free) ledger.income() else items
+    if (months.none { month -> (more + less).any { ledger.cell(it.id, month).isConfirmed } }) return CellView()
+    return amountView(months.sumOf { ledger.actualSum(more, it) - ledger.actualSum(less, it) })
 }
 
 private fun itemView(
@@ -116,15 +121,10 @@ private fun itemView(
         val plans = cells.mapNotNull { it.plan }
         return if (plans.isEmpty()) CellView() else amountView(plans.sum())
     }
-    if (isTotal) {
-        // The year's actual total is what the year is expected to come to.
-        if (cells.all { it.actual == null && (it.isPast || it.plan == null) }) return CellView()
-        return amountView(cells.sumOf { it.expected })
-    }
-    val cell = cells.single()
-    cell.actual?.let { return amountView(it) }
-    val coming = cell.plan.takeUnless { cell.isPast } ?: return CellView()
-    return amountView(coming).copy(faded = true)
+    val actuals = cells.mapNotNull { it.actual }
+    if (actuals.isNotEmpty()) return amountView(actuals.sum())
+    val missing = !isTotal && cells.single().plan != null
+    return CellView(notEntered = missing, faded = missing)
 }
 
 private fun amountView(amount: Long) = CellView(formatAmount(amount), negative = amount < 0)
