@@ -113,7 +113,7 @@ class LedgerScreensTest {
     @Test
     fun homeLeadsWithTheAccountsAndGuidesWhenEmpty() {
         start()
-        waitFor("口座と項目を登録すると")
+        waitFor("口座を登録すると")
         register()
         runBlocking {
             amounts.setPlan(salary, now, PlanScope.THIS_MONTH, 1_000)
