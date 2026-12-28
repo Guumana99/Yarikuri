@@ -312,7 +312,6 @@ private fun MainScaffold(
                     HomeScreen(
                         data,
                         today,
-                        onOpenSettings = ::openSettings,
                         onEnterActuals = { month ->
                             actualMonth = month.key
                             openTab(Tab.ACTUAL)

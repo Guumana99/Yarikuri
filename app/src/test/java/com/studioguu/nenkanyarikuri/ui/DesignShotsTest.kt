@@ -186,6 +186,25 @@ class DesignShotsTest {
     }
 
     @Test
+    fun homeNoAccounts() {
+        runBlocking {
+            registry.addItem(ItemDraft("給料", db.categoryDao().all().first { it.name == "収入" }.id))
+            settings.setOnboardingDone()
+        }
+        show(dark = false)
+        waitFor("口座を登録すると")
+        shot("home-no-accounts")
+    }
+
+    @Test
+    fun homeNothing() {
+        runBlocking { settings.setOnboardingDone() }
+        show(dark = true)
+        waitFor("項目を登録すると")
+        shot("home-nothing")
+    }
+
+    @Test
     fun homeDark() = home(dark = true, name = "home-dark")
 
     @Test

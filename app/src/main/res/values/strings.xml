@@ -38,8 +38,8 @@
     <string name="home_unconfirmed_all">未確定の項目 %1$d件</string>
     <string name="home_enter_actuals">実績を入力</string>
     <string name="home_card_account">引き落とし：%1$s</string>
-    <string name="home_setup_needed">口座と項目を登録すると、ここに集計が出ます</string>
-    <string name="home_open_settings">設定を開く</string>
+    <string name="home_no_accounts">口座を登録すると、振り分ける額が出ます</string>
+    <string name="home_no_items">項目を登録すると、カテゴリごとの合計が出ます</string>
 
     <!-- Yearly table -->
     <string name="year_value">%1$d年</string>
