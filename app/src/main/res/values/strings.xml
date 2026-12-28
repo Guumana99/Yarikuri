@@ -113,6 +113,11 @@
     <string name="menu_card">カードの機能</string>
     <string name="menu_card_summary">カードの引き落としを項目として管理します</string>
     <string name="menu_card_note">オンにすると、項目をカードにして、引き落とし口座と月ごとの引き落とし予定をホームに出せます</string>
+    <string name="menu_notice">お知らせ通知</string>
+    <string name="menu_notice_summary">オンにすると、月の開始日の朝9時ごろにお知らせします</string>
+    <string name="notice_not_allowed">通知が許可されていないため、オンにできません</string>
+    <string name="notice_stopped">端末の設定で通知が止まっています</string>
+    <string name="notice_open_device_settings">端末の設定を開く</string>
     <string name="menu_threshold">比較のしきい値</string>
     <string name="menu_theme">テーマ</string>
     <string name="theme_dark">ダーク</string>
@@ -377,7 +382,7 @@
     <string name="guide_concept">このアプリの考え方</string>
     <string name="guide_concept_summary">給料を口座に振り分けて管理します</string>
     <string name="guide_concept_1">給料はメイン口座に入ります。メイン口座から、生活費口座（電気・ガス・通信など）、貯金口座（貯金・投資）に振り分けます。</string>
-    <string name="guide_concept_2">「ホーム」の「口座ごとの振り分け額」に、その月にどの口座へいくら振り分ければよいかが出ます。</string>
+    <string name="guide_concept_2">「ホーム」の「口座ごとの振り分け額」に、その月にどの口座へいくら振り分ければよいかが出ます。設定の「お知らせ通知」をオンにすると、月の開始日の朝にお知らせします。</string>
 
     <string name="guide_start">最初にすること</string>
     <string name="guide_start_summary">月の区切り・口座・収入を登録します</string>

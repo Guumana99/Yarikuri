@@ -1,5 +1,6 @@
 package com.studioguu.nenkanyarikuri
 
+import android.content.Intent
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
 import android.os.Bundle
@@ -15,6 +16,7 @@ import androidx.lifecycle.lifecycleScope
 import com.studioguu.nenkanyarikuri.data.ads.AdConsent
 import com.studioguu.nenkanyarikuri.data.transfer.ExportFiles
 import com.studioguu.nenkanyarikuri.notice.PaydayNoticeService
+import com.studioguu.nenkanyarikuri.notice.PaydayNotifier
 import com.studioguu.nenkanyarikuri.ui.AppRoot
 import com.studioguu.nenkanyarikuri.ui.AppViewModel
 import com.studioguu.nenkanyarikuri.ui.theme.AccentSwitch
@@ -44,6 +46,18 @@ class MainActivity : ComponentActivity() {
         if (!AdConsent.canRequestAds.value) AdConsent.gather(this)
     }
 
+    // The notice tapped while the app is open (the flags bring this same activity forward).
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        takeOpenHome(intent)
+    }
+
+    private fun takeOpenHome(intent: Intent) {
+        val fromRecents = intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
+        if (intent.action == PaydayNotifier.ACTION_OPEN_HOME && !fromRecents) appViewModel.requestHome()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         val splash = installSplashScreen()
         super.onCreate(savedInstanceState)
@@ -63,6 +77,8 @@ class MainActivity : ComponentActivity() {
         // whenever the switch or the month rule changes while the app is open.
         lifecycleScope.launch { paydayNotices.keepScheduled() }
         ThemeSwitch.load(this)
+        // Opened from the notice: the home tab, this month. Not again when the screen is rebuilt.
+        if (savedInstanceState == null) takeOpenHome(intent)
         enableEdgeToEdge()
         setContent {
             val dark = ThemeSwitch.current.isDark()

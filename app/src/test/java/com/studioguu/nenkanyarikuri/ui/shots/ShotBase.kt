@@ -60,12 +60,16 @@ abstract class ShotBase {
 
     protected val today: LocalDate = LocalDate.of(ShotSample.YEAR, 12, 10)
 
+    /** The one show() made, for a test to ask it as MainActivity does. */
+    protected lateinit var appViewModel: AppViewModel
+
     protected fun sample() = ShotSample.build(db, settings, registry, amounts)
 
     protected fun show() {
         // The test activity has a title bar of its own, drawn over the top of the screen; it is no part of the app.
         compose.runOnUiThread { compose.activity.actionBar?.hide() }
         val app = AppViewModel(settings)
+        appViewModel = app
         val settingsViewModel = SettingsViewModel(settings, registry, testData.backups)
         val ledger = LedgerViewModel(settings, registry, amounts)
         compose.setContent {
