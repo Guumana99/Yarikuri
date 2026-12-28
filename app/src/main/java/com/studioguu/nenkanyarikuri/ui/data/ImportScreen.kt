@@ -169,19 +169,23 @@ private fun LazyListScope.table(
     val plan = session.tablePlan ?: return
     val file = (session.read as CsvRead.Table).file
     line { SectionHeader(stringResource(R.string.import_year)) }
-    line {
-        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-            Stepper(
-                title = stringResource(R.string.year_value, session.year),
-                note = null,
-                previousLabel = stringResource(R.string.year_previous),
-                nextLabel = stringResource(R.string.year_next),
-                onPrevious = { if (session.year > CSV_YEARS.first) onYear(session.year - 1) },
-                onNext = { if (session.year < CSV_YEARS.last) onYear(session.year + 1) },
-                canPrevious = session.year > CSV_YEARS.first,
-                canNext = session.year < CSV_YEARS.last,
-            )
+    if (session.canChooseYear) {
+        line {
+            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                Stepper(
+                    title = stringResource(R.string.year_value, session.year),
+                    note = null,
+                    previousLabel = stringResource(R.string.year_previous),
+                    nextLabel = stringResource(R.string.year_next),
+                    onPrevious = { if (session.year > CSV_YEARS.first) onYear(session.year - 1) },
+                    onNext = { if (session.year < CSV_YEARS.last) onYear(session.year + 1) },
+                    canPrevious = session.year > CSV_YEARS.first,
+                    canNext = session.year < CSV_YEARS.last,
+                )
+            }
         }
+    } else {
+        line { Body(stringResource(R.string.year_value, session.year)) }
     }
     line { SectionHeader(stringResource(R.string.import_counts)) }
     line { Body(stringResource(R.string.import_compare_items) + "：" + stringResource(R.string.count_items, file.lines.map { it.category to it.item }.distinct().size)) }

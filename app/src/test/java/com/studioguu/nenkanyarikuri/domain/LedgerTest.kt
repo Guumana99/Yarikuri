@@ -475,14 +475,13 @@ class LedgerTest {
     fun lastYearsPlanIsOfferedOnlyToAnEmptyYear() {
         val l = ledger()
         // 2027 already has January.
-        assertFalse(l.offersCopyInto(2027, emptySet(), allItems))
-        assertTrue(l.offersCopyInto(2028, emptySet(), allItems))
-        assertFalse(l.offersCopyInto(2028, setOf(2028), allItems))
-        assertFalse(l.offersCopyInto(2029, emptySet(), allItems))
+        assertFalse(l.offersCopyInto(2027, allItems))
+        assertTrue(l.offersCopyInto(2028, allItems))
+        assertFalse(l.offersCopyInto(2029, allItems))
         // Nothing to copy when only items no longer in use were planned.
-        assertFalse(ledger(listOf(plan(old, december, 1))).offersCopyInto(2027, emptySet(), allItems))
+        assertFalse(ledger(listOf(plan(old, december, 1))).offersCopyInto(2027, allItems))
         // Actual amounts are not a plan.
-        assertTrue(ledger(plans + actual(rent, BudgetMonth(2028, 1), 1)).offersCopyInto(2028, emptySet(), allItems))
+        assertTrue(ledger(plans + actual(rent, BudgetMonth(2028, 1), 1)).offersCopyInto(2028, allItems))
     }
 
     @Test

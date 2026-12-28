@@ -7,6 +7,7 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onLast
@@ -29,7 +30,9 @@ import com.studioguu.nenkanyarikuri.ui.ledger.LedgerViewModel
 import com.studioguu.nenkanyarikuri.ui.settings.SettingsViewModel
 import com.studioguu.nenkanyarikuri.ui.theme.YarikuriTheme
 import java.io.File
+import java.time.LocalDate
 import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -117,6 +120,22 @@ class DataScreensTest {
         waitFor("戻せる取り込みはありません")
         compose.waitUntil(10_000) { runBlocking { db.itemDao().all().size == 1 } }
         compose.onNode(hasText("取り込む前に戻す")).assertIsNotEnabled()
+    }
+
+    @Test
+    fun aTableThatSaysItsYearGoesThereAndOneThatDoesNotIsAsked() {
+        openSettings()
+        pick("#年間やりくり帳,形式=表,版=2,アプリ=1.0.0,書き出し=2026-12-10 20:00,年=2024", header, "支出,家賃,,計画,80000,,,,,,,,,,,")
+        waitFor("2024年")
+        assertEquals(0, compose.onAllNodesWithContentDescription("前の年").fetchSemanticsNodes().size)
+        compose.runOnUiThread { testData.viewModel.chooseYear(2023) }
+        assertEquals(2024, testData.viewModel.session.value?.year)
+
+        val thisYear = LocalDate.now().year
+        pick(header, "支出,家賃,,計画,80000,,,,,,,,,,,")
+        waitFor("${thisYear}年")
+        compose.onNodeWithContentDescription("前の年").performClick()
+        waitFor("${thisYear - 1}年")
     }
 
     @Test

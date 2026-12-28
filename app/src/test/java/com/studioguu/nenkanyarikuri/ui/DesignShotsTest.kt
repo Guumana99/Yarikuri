@@ -186,6 +186,25 @@ class DesignShotsTest {
     }
 
     @Test
+    fun homeNoAccounts() {
+        runBlocking {
+            registry.addItem(ItemDraft("給料", db.categoryDao().all().first { it.name == "収入" }.id))
+            settings.setOnboardingDone()
+        }
+        show(dark = false)
+        waitFor("口座を登録すると")
+        shot("home-no-accounts")
+    }
+
+    @Test
+    fun homeNothing() {
+        runBlocking { settings.setOnboardingDone() }
+        show(dark = true)
+        waitFor("項目を登録すると")
+        shot("home-nothing")
+    }
+
+    @Test
     fun homeDark() = home(dark = true, name = "home-dark")
 
     @Test
@@ -202,6 +221,27 @@ class DesignShotsTest {
         tab("年間表")
         waitFor("小計")
         shot("year-plan-dark")
+    }
+
+    @Test
+    fun yearActualLight() = yearActual(dark = false, name = "year-actual-light")
+
+    @Test
+    fun yearActualDark() = yearActual(dark = true, name = "year-actual-dark")
+
+    private fun yearActual(dark: Boolean, name: String) {
+        sample()
+        runBlocking { amounts.copyPlanInto(2027) }
+        show(dark = dark)
+        waitFor("口座ごとの振り分け額")
+        tab("年間表")
+        waitFor("小計")
+        compose.onNodeWithTag(modeTag(TableMode.ACTUAL)).performClick()
+        waitFor("未入力")
+        shot(name)
+        compose.onNodeWithContentDescription("次の年").performClick()
+        waitFor("2027年")
+        shot("$name-next")
     }
 
     @Test

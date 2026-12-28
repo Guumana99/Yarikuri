@@ -28,13 +28,19 @@ import com.studioguu.nenkanyarikuri.ui.common.SettingRow
 fun ExportFormDialog(years: ExportYears, onChosen: (ExportRequest) -> Unit, onDismiss: () -> Unit) {
     // Only years with amounts can be written as a table; without any there is only the other form.
     val initial = years.initial
-    var form by rememberSaveable { mutableStateOf(if (initial == null) CsvForm.ALL else CsvForm.TABLE) }
+    var form by rememberSaveable { mutableStateOf(CsvForm.ALL) }
     var year by rememberSaveable { mutableIntStateOf(initial ?: 0) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.menu_export)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
+                RadioRow(
+                    stringResource(R.string.export_form_all),
+                    selected = form == CsvForm.ALL,
+                    onSelect = { form = CsvForm.ALL },
+                )
+                Note(stringResource(R.string.export_form_all_note))
                 RadioRow(
                     stringResource(R.string.export_form_table),
                     selected = form == CsvForm.TABLE,
@@ -56,12 +62,6 @@ fun ExportFormDialog(years: ExportYears, onChosen: (ExportRequest) -> Unit, onDi
                         modifier = Modifier.padding(top = 8.dp, bottom = 4.dp),
                     )
                 }
-                RadioRow(
-                    stringResource(R.string.export_form_all),
-                    selected = form == CsvForm.ALL,
-                    onSelect = { form = CsvForm.ALL },
-                )
-                Note(stringResource(R.string.export_form_all_note))
             }
         },
         confirmButton = {

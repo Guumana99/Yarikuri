@@ -343,17 +343,21 @@ fun PrimaryButton(
     ) {
         Text(text, style = AppTheme.text.primaryButton)
         if (badge != null) {
-            Text(
-                badge.toString(),
-                style = AppTheme.text.figureNote.copy(fontWeight = FontWeight.SemiBold, color = colors.accent),
-                modifier = Modifier
+            // In a box of its own: a text at its least height keeps its letters at the top.
+            Box(
+                Modifier
                     .padding(start = 10.dp)
                     .defaultMinSize(minWidth = 22.dp, minHeight = 22.dp)
                     .clip(CircleShape)
                     .background(colors.onAccent)
                     .padding(horizontal = 6.dp, vertical = 2.dp),
-                textAlign = TextAlign.Center,
-            )
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    badge.toString(),
+                    style = AppTheme.text.figureNote.copy(fontWeight = FontWeight.SemiBold, color = colors.accent),
+                )
+            }
         }
     }
 }

@@ -220,60 +220,63 @@ private fun MainScaffold(
         // Turned sideways, the camera cutout is at one side: nothing goes under it.
         modifier = Modifier.windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal)),
         topBar = {
-            // Turned sideways, the yearly table needs the height more than its heading.
-            // The guide has a heading of its own.
-            if (!(landscape && route == Tab.YEAR.route) && route != GUIDE_ROUTE) TopBar(
-                title = {
-                    val title = when (route) {
-                        SETTINGS_ROUTE -> R.string.settings_title
-                        PERIOD_ROUTE -> R.string.menu_period
-                        ACCOUNTS_ROUTE -> R.string.menu_accounts
-                        CATEGORIES_ROUTE -> R.string.menu_categories
-                        ITEMS_ROUTE -> R.string.menu_items
-                        LICENSES_ROUTE -> R.string.menu_licenses
-                        IMPORT_ROUTE -> R.string.import_title
-                        ITEM_ROUTE -> if (isNewItem) R.string.item_add_title else R.string.item_edit_title
-                        // The home screen has no title here: its heading is the month.
-                        else -> currentTab?.label?.takeIf { currentTab != Tab.HOME }
-                    }
-                    // The home screen's heading is the month, under the bar.
-                    if (title != null) ScreenTitle(stringResource(title), Modifier.padding(start = 12.dp))
-                },
-                navigationIcon = {
-                    if (inSettings) {
-                        IconButton(onClick = { navController.popBackStack() }) {
-                            Icon(ImageVector.vectorResource(R.drawable.ic_arrow_back), stringResource(R.string.back))
+            // Padded here and not in the bar, so that the banner too is clear of the status bar.
+            Column(Modifier.windowInsetsPadding(WindowInsets.statusBars)) {
+                // The banner is at the very top, on the four tab screens only: between the table and the
+                // tabs it was easily hit by mistake. Kept (hidden) in settings so that it is not loaded
+                // anew on coming back. Turned sideways, the yearly table needs the height: no banner there
+                // (it is not kept, so that it is read anew on turning back).
+                val hideForTable = landscape && route == Tab.YEAR.route
+                if (canRequestAds && !hideForTable) AdBanner(visible = !inSettings)
+                // Turned sideways, the yearly table needs the height more than its heading.
+                // The guide has a heading of its own.
+                if (!(landscape && route == Tab.YEAR.route) && route != GUIDE_ROUTE) TopBar(
+                    title = {
+                        val title = when (route) {
+                            SETTINGS_ROUTE -> R.string.settings_title
+                            PERIOD_ROUTE -> R.string.menu_period
+                            ACCOUNTS_ROUTE -> R.string.menu_accounts
+                            CATEGORIES_ROUTE -> R.string.menu_categories
+                            ITEMS_ROUTE -> R.string.menu_items
+                            LICENSES_ROUTE -> R.string.menu_licenses
+                            IMPORT_ROUTE -> R.string.import_title
+                            ITEM_ROUTE -> if (isNewItem) R.string.item_add_title else R.string.item_edit_title
+                            // The home screen has no title here: its heading is the month.
+                            else -> currentTab?.label?.takeIf { currentTab != Tab.HOME }
                         }
-                    }
-                },
-                actions = {
-                    if (route == Tab.HOME.route) {
-                        IconButton(onClick = { navController.navigate(GUIDE_ROUTE) { launchSingleTop = true } }) {
-                            Icon(
-                                ImageVector.vectorResource(R.drawable.ic_help),
-                                stringResource(R.string.guide_title),
-                                tint = AppTheme.colors.textSub,
-                            )
+                        // The home screen's heading is the month, under the bar.
+                        if (title != null) ScreenTitle(stringResource(title), Modifier.padding(start = 12.dp))
+                    },
+                    navigationIcon = {
+                        if (inSettings) {
+                            IconButton(onClick = { navController.popBackStack() }) {
+                                Icon(ImageVector.vectorResource(R.drawable.ic_arrow_back), stringResource(R.string.back))
+                            }
                         }
-                    }
-                    if (!inSettings) {
-                        IconButton(onClick = {
-                            navController.navigate(SETTINGS_ROUTE) { launchSingleTop = true }
-                        }) {
-                            Icon(Icons.Outlined.Settings, stringResource(R.string.settings_title), tint = AppTheme.colors.textSub)
+                    },
+                    actions = {
+                        if (route == Tab.HOME.route) {
+                            IconButton(onClick = { navController.navigate(GUIDE_ROUTE) { launchSingleTop = true } }) {
+                                Icon(
+                                    ImageVector.vectorResource(R.drawable.ic_help),
+                                    stringResource(R.string.guide_title),
+                                    tint = AppTheme.colors.textSub,
+                                )
+                            }
                         }
-                    }
-                },
-            )
+                        if (!inSettings) {
+                            IconButton(onClick = {
+                                navController.navigate(SETTINGS_ROUTE) { launchSingleTop = true }
+                            }) {
+                                Icon(Icons.Outlined.Settings, stringResource(R.string.settings_title), tint = AppTheme.colors.textSub)
+                            }
+                        }
+                    },
+                )
+            }
         },
         bottomBar = {
             Column {
-                // The banner sits on the tabs, on the four tab screens only. Kept (hidden) in
-                // settings so that it is not loaded anew on coming back.
-                // Turned sideways, the yearly table needs the height: no banner there (it is not kept,
-                // so that it is read anew on turning back).
-                val hideForTable = landscape && route == Tab.YEAR.route
-                if (canRequestAds && !hideForTable) AdBanner(visible = !inSettings)
                 if (!inSettings) {
                     HorizontalDivider(color = AppTheme.colors.line)
                     NavigationBar(containerColor = AppTheme.colors.ground, tonalElevation = 0.dp) {
@@ -309,7 +312,6 @@ private fun MainScaffold(
                     HomeScreen(
                         data,
                         today,
-                        onOpenSettings = ::openSettings,
                         onEnterActuals = { month ->
                             actualMonth = month.key
                             openTab(Tab.ACTUAL)

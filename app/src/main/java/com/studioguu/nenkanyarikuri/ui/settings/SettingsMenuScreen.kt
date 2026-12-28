@@ -38,6 +38,7 @@ import com.studioguu.nenkanyarikuri.domain.csv.CsvForm
 import com.studioguu.nenkanyarikuri.ui.common.ConfirmDialog
 import com.studioguu.nenkanyarikuri.ui.common.Note
 import com.studioguu.nenkanyarikuri.ui.common.NumberField
+import com.studioguu.nenkanyarikuri.ui.common.RadioRow
 import com.studioguu.nenkanyarikuri.ui.common.SectionBreak
 import com.studioguu.nenkanyarikuri.ui.common.SectionHeader
 import com.studioguu.nenkanyarikuri.ui.common.Chevron
@@ -55,10 +56,12 @@ import com.studioguu.nenkanyarikuri.ui.support.findActivity
 import com.studioguu.nenkanyarikuri.ui.support.openContactMail
 import com.studioguu.nenkanyarikuri.ui.support.openStorePage
 import com.studioguu.nenkanyarikuri.ui.support.openWebPage
+import com.studioguu.nenkanyarikuri.ui.theme.ThemeChoice
+import com.studioguu.nenkanyarikuri.ui.theme.ThemeSwitch
 import java.time.format.DateTimeFormatter
 
 enum class SettingsEntry {
-    PERIOD, CARD, THRESHOLD,
+    PERIOD, CARD, THRESHOLD, THEME,
     ACCOUNTS, CATEGORIES, ITEMS,
     EXPORT, IMPORT, RESTORE,
     GUIDE, CONTACT, RATE,
@@ -69,7 +72,7 @@ data class SettingsGroup(@param:StringRes val title: Int, val entries: List<Sett
 
 /** The menu, provisionally arranged: groups, their names and the order of rows are changed here. */
 val SettingsMenu = listOf(
-    SettingsGroup(R.string.group_basic, listOf(SettingsEntry.PERIOD, SettingsEntry.CARD, SettingsEntry.THRESHOLD)),
+    SettingsGroup(R.string.group_basic, listOf(SettingsEntry.PERIOD, SettingsEntry.CARD, SettingsEntry.THRESHOLD, SettingsEntry.THEME)),
     SettingsGroup(
         R.string.group_registry,
         listOf(SettingsEntry.ACCOUNTS, SettingsEntry.CATEGORIES, SettingsEntry.ITEMS),
@@ -94,6 +97,7 @@ fun SettingsMenuScreen(
 ) {
     val context = LocalContext.current
     var editThreshold by rememberSaveable { mutableStateOf(false) }
+    var chooseTheme by rememberSaveable { mutableStateOf(false) }
     var confirmRestore by rememberSaveable { mutableStateOf(false) }
     val adPrivacyRequired by AdConsent.privacyOptionsRequired.collectAsStateWithLifecycle()
     val backupTime = state.backup?.importedAt?.format(DateTimeFormatter.ofPattern("M月d日 H:mm"))
@@ -157,6 +161,11 @@ fun SettingsMenuScreen(
                         R.string.menu_threshold,
                         stringResource(R.string.threshold_value, state.settings.compareThreshold),
                         onClick = { editThreshold = true },
+                    )
+                    SettingsEntry.THEME -> Row(
+                        R.string.menu_theme,
+                        stringResource(ThemeSwitch.current.label),
+                        onClick = { chooseTheme = true },
                     )
                     SettingsEntry.ACCOUNTS -> Row(
                         R.string.menu_accounts,
@@ -241,6 +250,13 @@ fun SettingsMenuScreen(
             onDismiss = { editThreshold = false },
         )
     }
+    if (chooseTheme) {
+        ThemeDialog(
+            current = ThemeSwitch.current,
+            onChoose = { ThemeSwitch.choose(context, it) },
+            onDismiss = { chooseTheme = false },
+        )
+    }
     if (confirmRestore && backupTime != null) {
         ConfirmDialog(
             title = stringResource(R.string.menu_restore),
@@ -250,6 +266,23 @@ fun SettingsMenuScreen(
             onDismiss = { confirmRestore = false },
         )
     }
+}
+
+/** A choice shows at once behind the dialog, which stays open to compare. */
+@Composable
+private fun ThemeDialog(current: ThemeChoice, onChoose: (ThemeChoice) -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.menu_theme)) },
+        text = {
+            Column {
+                ThemeChoice.entries.forEach { choice ->
+                    RadioRow(stringResource(choice.label), selected = choice == current) { onChoose(choice) }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_close)) } },
+    )
 }
 
 @Composable

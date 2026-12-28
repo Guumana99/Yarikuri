@@ -1,6 +1,5 @@
 package com.studioguu.nenkanyarikuri.ui.theme
 
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
@@ -79,7 +78,7 @@ fun materialColors(c: AppColors): ColorScheme {
 
 @Composable
 fun YarikuriTheme(
-    dark: Boolean = isSystemInDarkTheme(),
+    dark: Boolean = ThemeSwitch.current.isDark(),
     accent: Accent = AccentSwitch.current,
     content: @Composable () -> Unit,
 ) {

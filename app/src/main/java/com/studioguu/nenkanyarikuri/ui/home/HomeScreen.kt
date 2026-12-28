@@ -1,6 +1,5 @@
 package com.studioguu.nenkanyarikuri.ui.home
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import com.studioguu.nenkanyarikuri.domain.formatAmount
 import com.studioguu.nenkanyarikuri.ui.common.PAGE_PADDING
@@ -50,7 +49,6 @@ private val AMOUNT_WIDTH = 92.dp
 fun HomeScreen(
     data: LedgerData,
     today: LocalDate,
-    onOpenSettings: () -> Unit,
     onEnterActuals: (BudgetMonth) -> Unit,
 ) {
     val ledger = remember(data, today) { data.ledger(today) }
@@ -74,21 +72,19 @@ fun HomeScreen(
                 modifier = Modifier.align(Alignment.CenterHorizontally),
             )
         }
-        if (data.accounts.isEmpty() || data.items.isEmpty()) SetupNotice(onOpenSettings)
 
-        // What to move into each account this month comes first.
-        if (ledger.accounts.isNotEmpty()) {
-            TableHeader(stringResource(R.string.home_by_account), Modifier.padding(top = 20.dp))
-            ledger.accounts.forEach { account ->
-                val paid = ledger.paidFrom(account.id)
-                val amounts = ledger.amounts(paid, month)
-                AmountRow(
-                    account.name,
-                    stringResource(R.string.home_unconfirmed, ledger.unconfirmedCount(paid, month)),
-                    amounts.plan,
-                    ledger.actualSum(paid, month),
-                )
-            }
+        // What to move into each account this month comes first. The table is there from the start.
+        TableHeader(stringResource(R.string.home_by_account), Modifier.padding(top = 20.dp))
+        if (ledger.accounts.isEmpty()) EmptyNote(stringResource(R.string.home_no_accounts))
+        ledger.accounts.forEach { account ->
+            val paid = ledger.paidFrom(account.id)
+            val amounts = ledger.amounts(paid, month)
+            AmountRow(
+                account.name,
+                stringResource(R.string.home_unconfirmed, ledger.unconfirmedCount(paid, month)),
+                amounts.plan,
+                ledger.actualSum(paid, month),
+            )
         }
 
         TableHeader(stringResource(R.string.home_by_category), Modifier.padding(top = 28.dp))
@@ -96,6 +92,8 @@ fun HomeScreen(
             val amounts = ledger.amounts(ledger.itemsOf(category.id), month)
             AmountRow(category.name, null, amounts.plan, ledger.actualSum(ledger.itemsOf(category.id), month))
         }
+
+        if (data.items.isEmpty()) EmptyNote(stringResource(R.string.home_no_items))
 
         if (ledger.cardEnabled) Cards(ledger, month)
 
@@ -110,15 +108,11 @@ fun HomeScreen(
     }
 }
 
+/** Said inside a table with nothing to list yet, where its rows would be. */
 @Composable
-private fun SetupNotice(onOpenSettings: () -> Unit) {
-    Column(
-        Modifier.fillMaxWidth().padding(horizontal = PAGE_PADDING, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        Text(stringResource(R.string.home_setup_needed), style = MaterialTheme.typography.bodyLarge)
-        QuietButton(stringResource(R.string.home_open_settings), onClick = onOpenSettings)
-    }
+private fun EmptyNote(text: String) {
+    Note(text, Modifier.padding(horizontal = PAGE_PADDING, vertical = 14.dp))
+    HorizontalDivider(Modifier.padding(horizontal = PAGE_PADDING), color = AppTheme.colors.hairline)
 }
 
 @Composable
