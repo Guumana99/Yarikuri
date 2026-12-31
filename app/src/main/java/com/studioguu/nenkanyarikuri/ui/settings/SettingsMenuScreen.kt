@@ -61,7 +61,7 @@ import com.studioguu.nenkanyarikuri.ui.theme.ThemeSwitch
 import java.time.format.DateTimeFormatter
 
 enum class SettingsEntry {
-    PERIOD, CARD, THRESHOLD, THEME,
+    PERIOD, CARD, NOTICE, THRESHOLD, THEME,
     ACCOUNTS, CATEGORIES, ITEMS,
     EXPORT, IMPORT, RESTORE,
     GUIDE, CONTACT, RATE,
@@ -72,7 +72,7 @@ data class SettingsGroup(@param:StringRes val title: Int, val entries: List<Sett
 
 /** The menu, provisionally arranged: groups, their names and the order of rows are changed here. */
 val SettingsMenu = listOf(
-    SettingsGroup(R.string.group_basic, listOf(SettingsEntry.PERIOD, SettingsEntry.CARD, SettingsEntry.THRESHOLD, SettingsEntry.THEME)),
+    SettingsGroup(R.string.group_basic, listOf(SettingsEntry.PERIOD, SettingsEntry.CARD, SettingsEntry.NOTICE, SettingsEntry.THRESHOLD, SettingsEntry.THEME)),
     SettingsGroup(
         R.string.group_registry,
         listOf(SettingsEntry.ACCOUNTS, SettingsEntry.CATEGORIES, SettingsEntry.ITEMS),
@@ -157,6 +157,10 @@ fun SettingsMenuScreen(
                             Modifier.padding(start = PAGE_PADDING, end = PAGE_PADDING, bottom = 8.dp, top = 4.dp),
                         )
                     }
+                    SettingsEntry.NOTICE -> PaydayNoticeRow(
+                        enabled = state.settings.paydayNoticeEnabled,
+                        onEnabledChange = viewModel::setPaydayNoticeEnabled,
+                    )
                     SettingsEntry.THRESHOLD -> Row(
                         R.string.menu_threshold,
                         stringResource(R.string.threshold_value, state.settings.compareThreshold),

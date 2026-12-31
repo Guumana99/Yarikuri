@@ -1,5 +1,6 @@
 package com.studioguu.nenkanyarikuri
 
+import android.content.Intent
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
 import android.os.Bundle
@@ -11,8 +12,11 @@ import androidx.activity.viewModels
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.graphics.toArgb
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.lifecycle.lifecycleScope
 import com.studioguu.nenkanyarikuri.data.ads.AdConsent
 import com.studioguu.nenkanyarikuri.data.transfer.ExportFiles
+import com.studioguu.nenkanyarikuri.notice.PaydayNoticeService
+import com.studioguu.nenkanyarikuri.notice.PaydayNotifier
 import com.studioguu.nenkanyarikuri.ui.AppRoot
 import com.studioguu.nenkanyarikuri.ui.AppViewModel
 import com.studioguu.nenkanyarikuri.ui.theme.AccentSwitch
@@ -21,6 +25,8 @@ import com.studioguu.nenkanyarikuri.ui.theme.YarikuriTheme
 import com.studioguu.nenkanyarikuri.ui.theme.appColors
 import com.studioguu.nenkanyarikuri.ui.theme.isDark
 import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
+import kotlinx.coroutines.launch
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
@@ -32,10 +38,24 @@ class MainActivity : ComponentActivity() {
 
     private val appViewModel: AppViewModel by viewModels()
 
+    @Inject lateinit var paydayNotices: PaydayNoticeService
+
     override fun onStart() {
         super.onStart()
         // Started offline, Google could not be asked; back in the app, ask again.
         if (!AdConsent.canRequestAds.value) AdConsent.gather(this)
+    }
+
+    // The notice tapped while the app is open (the flags bring this same activity forward).
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        takeOpenHome(intent)
+    }
+
+    private fun takeOpenHome(intent: Intent) {
+        val fromRecents = intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
+        if (intent.action == PaydayNotifier.ACTION_OPEN_HOME && !fromRecents) appViewModel.requestHome()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -53,7 +73,12 @@ class MainActivity : ComponentActivity() {
         )
         // Debug builds: the accent colour can be switched (--es accent indigo); release has no switch.
         AccentSwitch.readIntent(intent)
+        // The notice's alarm: set again on every launch (it may be gone after a restore), and
+        // whenever the switch or the month rule changes while the app is open.
+        lifecycleScope.launch { paydayNotices.keepScheduled() }
         ThemeSwitch.load(this)
+        // Opened from the notice: the home tab, this month. Not again when the screen is rebuilt.
+        if (savedInstanceState == null) takeOpenHome(intent)
         enableEdgeToEdge()
         setContent {
             val dark = ThemeSwitch.current.isDark()

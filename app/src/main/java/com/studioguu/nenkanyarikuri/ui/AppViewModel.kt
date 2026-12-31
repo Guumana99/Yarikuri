@@ -10,8 +10,10 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -42,6 +44,19 @@ class AppViewModel @Inject constructor(
             }
             splashDone = true
         }
+    }
+
+    private val homeWanted = MutableStateFlow(false)
+
+    /** The payday notice was tapped: the main screen goes to the home tab, this month, once. */
+    val homeRequested: StateFlow<Boolean> = homeWanted.asStateFlow()
+
+    fun requestHome() {
+        homeWanted.value = true
+    }
+
+    fun homeOpened() {
+        homeWanted.value = false
     }
 
     fun finishOnboarding() {

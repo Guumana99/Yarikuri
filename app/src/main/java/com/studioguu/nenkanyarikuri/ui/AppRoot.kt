@@ -93,6 +93,7 @@ import com.studioguu.nenkanyarikuri.ui.support.LicensesScreen
 import com.studioguu.nenkanyarikuri.ui.support.findActivity
 import com.studioguu.nenkanyarikuri.ui.year.NewItem
 import com.studioguu.nenkanyarikuri.ui.year.YearScreen
+import kotlinx.coroutines.flow.first
 
 private enum class Tab(val route: String, @param:StringRes val label: Int) {
     HOME("home", R.string.tab_home),
@@ -140,6 +141,9 @@ fun AppRoot(
     val settingsState by settingsViewModel.state.collectAsStateWithLifecycle()
     // Set by the first-run setup's "put in the plan": the main screen opens at the yearly table.
     var openYearly by rememberSaveable { mutableStateOf(false) }
+    val homeRequested by viewModel.homeRequested.collectAsStateWithLifecycle()
+    // Not yet set up: there is no home to go to; the setup is left as it is.
+    if (onboardingDone == false && homeRequested) LaunchedEffect(Unit) { viewModel.homeOpened() }
     Surface(Modifier.fillMaxSize(), color = AppTheme.colors.ground) {
         when (onboardingDone) {
             null -> Unit
@@ -160,6 +164,8 @@ fun AppRoot(
                 ledgerViewModel,
                 dataViewModel,
                 startTab = if (openYearly) Tab.YEAR else Tab.HOME,
+                homeRequested = homeRequested,
+                onHomeOpened = viewModel::homeOpened,
             )
         }
     }
@@ -173,6 +179,8 @@ private fun MainScaffold(
     ledgerViewModel: LedgerViewModel,
     dataViewModel: DataViewModel,
     startTab: Tab = Tab.HOME,
+    homeRequested: Boolean = false,
+    onHomeOpened: () -> Unit = {},
     navController: NavHostController = rememberNavController(),
 ) {
     val ledger by ledgerViewModel.data.collectAsStateWithLifecycle()
@@ -212,6 +220,22 @@ private fun MainScaffold(
     fun openSettings() = navController.navigate(SETTINGS_ROUTE) { launchSingleTop = true }
     val backStackEntry by navController.currentBackStackEntryAsState()
     val route = backStackEntry?.destination?.route
+    // From the payday notice: a fresh home (this month), the rest of the stack let go. Not over an
+    // item being edited or a file being imported, whose input would be lost: those stay as they are.
+    LaunchedEffect(homeRequested) {
+        if (!homeRequested) return@LaunchedEffect
+        // The NavHost is set up inside the Scaffold, after this effect starts: wait for its graph.
+        val now = navController.currentBackStackEntryFlow.first().destination.route
+        if (now != ITEM_ROUTE && now != IMPORT_ROUTE) {
+            // The tabs pop up to the start screen: after the setup that was the yearly table, which
+            // this takes away. Home is the start from now on, so that Back from a tab still ends there.
+            navController.graph.setStartDestination(Tab.HOME.route)
+            navController.navigate(Tab.HOME.route) {
+                popUpTo(navController.graph.id) { inclusive = true }
+            }
+        }
+        onHomeOpened()
+    }
     val currentTab = Tab.entries.firstOrNull { it.route == route }
     val inSettings = route?.startsWith(SETTINGS_ROUTE) == true
     val isNewItem = backStackEntry?.arguments?.getLong(ITEM_ID) == 0L

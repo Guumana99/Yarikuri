@@ -29,6 +29,9 @@ data class SettingsEntity(
     @ColumnInfo(defaultValue = "0") val lastUseDay: Long = 0,
     /** When the app last asked for a review on its own, epoch millis; 0 = never. */
     @ColumnInfo(defaultValue = "0") val reviewAskedAt: Long = 0,
+    // Version 5.
+    /** The notice on the morning a budget month starts; off until the user turns it on. Not in CSV. */
+    @ColumnInfo(defaultValue = "0") val paydayNoticeEnabled: Boolean = false,
 ) {
     /** [monthStartDay] is 1..30, or 31 for "month end" (MonthRule.MONTH_END). */
     val monthRule: MonthRule get() = MonthRule(monthStartDay, holidayShift, monthNaming)
